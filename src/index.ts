@@ -321,7 +321,13 @@ function renderHomePage(): string {
     <p id="results-stale-note" class="mp-query-notice" hidden>條件已變更，請重新查詢；以下保留上次查詢結果。</p>
     <div id="query-summary"></div>
     <div id="metadata-section"></div>
-    <ol id="recommendations-list" class="mp-recommendations" aria-label="推薦站點排名"></ol>
+    <div class="mp-results-body">
+      <figure id="results-map" class="mp-results-map" hidden>
+        <div id="results-map-canvas" class="mp-results-map-canvas"></div>
+        <figcaption>路網示意：出發站與推薦站的位置，數字為名次；不代表實際距離或搭乘路線。</figcaption>
+      </figure>
+      <ol id="recommendations-list" class="mp-recommendations" aria-label="推薦站點排名"></ol>
+    </div>
   </section>
 
   <section id="about" class="mp-method mp-container" aria-labelledby="method-heading">
@@ -1179,7 +1185,9 @@ function renderHomePage(): string {
     }
 
     function clearResults() {
-      ['recommendations-list', 'query-summary', 'metadata-section'].forEach(id => byId(id).replaceChildren());
+      ['recommendations-list', 'query-summary', 'metadata-section', 'results-map-canvas'].forEach(id => byId(id).replaceChildren());
+      resultsMapArgs = null;
+      byId('results-map').hidden = true;
       byId('results-section').classList.add('hidden');
       byId('results-stale-note').hidden = true;
       if (mapReady) MRTMap.highlightStations([]);
@@ -1401,6 +1409,7 @@ function renderHomePage(): string {
       byId('query-summary').innerHTML = '<dl class="mp-query-summary"><div><dt>出發站</dt><dd>' + escapeHtml(snapshot.from_station.name) + ' <span>' + escapeHtml(snapshot.from_station.id) + '</span></dd></div><div><dt>時段</dt><dd>' + escapeHtml(snapshot.time_period_label) + '</dd></div><div><dt>偏好</dt><dd>' + escapeHtml(snapshot.preference_label) + '</dd></div><div><dt>資料範圍</dt><dd>' + escapeHtml(rangeText) + '</dd></div></dl>';
       if (!recs.length) {
         byId('recommendations-list').innerHTML = '<li class="mp-query-empty">${iconUse('search-x')}<span>這組條件目前沒有推薦站點。請修改時段、偏好或出發站後再查詢。</span></li>';
+        renderResultsMap(snapshot, []);
         return;
       }
       renderMetadata(data.metadata || {});
@@ -1419,6 +1428,35 @@ function renderHomePage(): string {
           '<details class="mp-score-evidence"><summary>${iconUse('chevron-down', 18, 'mp-disclosure-icon')}<span>查看評分依據</span></summary><p>各項的原始值、換算值與權重。人流連結是本次候選之間的相對值，不是旅客前往機率。</p>' + scoreEvidence(rec) +
           '<p>三項加分相加、扣除旅行成本，就是排序分數（取兩位小數）。計算細節見<a href="#about">推薦方法</a>。</p></details></article></li>';
       }).join('');
+      renderResultsMap(snapshot, recs);
+    }
+
+    // 結果路網縮圖：沿用主路線圖的路網資料，只亮出發站與推薦站；尺寸改變時重畫，維持標記與字級大小
+    let resultsMapArgs = null;
+    let resultsMapObserver = null;
+    function renderResultsMap(snapshot, recs) {
+      resultsMapArgs = recs.length ? [snapshot, recs] : null;
+      const figure = byId('results-map');
+      if (!resultsMapArgs || typeof MRTMap === 'undefined' || typeof MRTMap.renderSnapshot !== 'function') {
+        figure.hidden = true;
+        return;
+      }
+      figure.hidden = false;
+      const ok = MRTMap.renderSnapshot('results-map-canvas', snapshot.from_station.id, recs.map(rec => rec.station?.id));
+      figure.hidden = !ok;
+      if (!ok) return;
+      const label = '路網示意：從' + snapshot.from_station.name + '出發；' + recs.map(rec => rec.rank + ' ' + (rec.station?.name_zh || '站名未知')).join('、') + '。';
+      byId('results-map-canvas').querySelector('svg').setAttribute('aria-label', label);
+      if (!resultsMapObserver && typeof ResizeObserver !== 'undefined') {
+        let lastWidth = byId('results-map-canvas').clientWidth;
+        resultsMapObserver = new ResizeObserver(() => {
+          const width = byId('results-map-canvas').clientWidth;
+          if (!resultsMapArgs || !width || Math.abs(width - lastWidth) < 8) return;
+          lastWidth = width;
+          renderResultsMap(...resultsMapArgs);
+        });
+        resultsMapObserver.observe(byId('results-map-canvas'));
+      }
     }
 
     function renderMetadata(meta) {

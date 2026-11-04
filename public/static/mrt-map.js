@@ -1056,6 +1056,107 @@ const MRTMap = (() => {
     updateHighlight();
   }
 
+  // ============================================================
+  // 推薦結果縮圖：靜態、不可互動。淡化全路網，只亮出發站與推薦站，並縮放到這幾站的範圍。
+  // 只標位置，不畫站間連線——沒有已核實的搭乘路線資料，不暗示走法。
+  // ============================================================
+  function renderSnapshot(containerId, originId, rankedIds) {
+    const container = document.getElementById(containerId);
+    if (!container) return false;
+    const groups = _stationGroups.length ? _stationGroups : buildStationGroups();
+    const groupById = new Map();
+    groups.forEach(group => group.ids.forEach(id => groupById.set(id, group)));
+    const origin = groupById.get(originId);
+    const ranked = rankedIds.map(id => groupById.get(id) || null);
+    if (!origin || !ranked.some(Boolean)) {
+      container.replaceChildren();
+      return false;
+    }
+
+    const points = [origin, ...ranked.filter(Boolean)];
+    const pad = 70;
+    // 左右多留空間給站名標籤
+    const minX = Math.min(...points.map(p => p.x)) - pad - 30;
+    const maxX = Math.max(...points.map(p => p.x)) + pad + 30;
+    const minY = Math.min(...points.map(p => p.y)) - pad;
+    const maxY = Math.max(...points.map(p => p.y)) + pad;
+    const cw = container.clientWidth || 600;
+    const ch = container.clientHeight || 375;
+    const aspect = cw / ch;
+    let width = Math.max(maxX - minX, 300);
+    let height = Math.max(maxY - minY, 200);
+    if (width / height < aspect) width = height * aspect; else height = width / aspect;
+    const view = { x: (minX + maxX - width) / 2, y: (minY + maxY - height) / 2, width, height };
+    // 以螢幕像素換算 SVG 單位，讓標記與字級不受縮放倍率影響
+    const unit = 1 / Math.min(cw / view.width, ch / view.height);
+
+    const svg = createSVGElement('svg', {
+      viewBox: viewBoxText(view), preserveAspectRatio: 'xMidYMid meet',
+      width: '100%', height: '100%', role: 'img', 'class': 'mrt-snapshot',
+    });
+    svg.style.fontFamily = "'Noto Sans TC', 'Microsoft JhengHei', 'PingFang TC', sans-serif";
+
+    const context = createSVGElement('g', { opacity: '0.3' });
+    drawLines(context);
+    groups.forEach(group => context.appendChild(createSVGElement('circle', {
+      cx: group.x, cy: group.y, r: 2.5 * unit, fill: '#FFFFFF', stroke: '#687780', 'stroke-width': unit,
+    })));
+    svg.appendChild(context);
+
+    const labelFor = (group) => group.ids.find(id => !SKIP_LABEL.has(id)) || group.ids[0];
+    const r = 11 * unit;
+    const fontSize = 13 * unit;
+    // 先畫全部標記，再逐一替標籤找不與標記、其他標籤重疊的位置（相鄰站如西門／台北車站常會撞在一起）
+    const boxes = [];
+    const overlaps = (a, b) => a.x1 < b.x2 && a.x2 > b.x1 && a.y1 < b.y2 && a.y2 > b.y1;
+    const marked = [{ group: origin, text: '出發｜' + getStationName(labelFor(origin)) }];
+    ranked.forEach((group, index) => {
+      if (!group || group === origin) return;
+      svg.appendChild(createSVGElement('circle', {
+        cx: group.x, cy: group.y, r, fill: '#FFFFFF', stroke: '#172B32', 'stroke-width': 2 * unit,
+      }));
+      svg.appendChild(createText(group.x, group.y, String(index + 1), {
+        'font-size': 12 * unit, 'font-weight': '700', fill: '#172B32',
+        'text-anchor': 'middle', 'dominant-baseline': 'central',
+      }));
+      marked.push({ group, text: getStationName(labelFor(group)) });
+    });
+    svg.appendChild(createSVGElement('circle', {
+      cx: origin.x, cy: origin.y, r, fill: '#172B32', stroke: '#FFFFFF', 'stroke-width': 2 * unit,
+    }));
+    marked.forEach(({ group }) => boxes.push({ x1: group.x - r, y1: group.y - r, x2: group.x + r, y2: group.y + r }));
+
+    marked.forEach(({ group, text }) => {
+      // 估算字寬：中日韓字約 1em，其他約 0.6em
+      const w = Array.from(text).reduce((sum, ch) => sum + (/[⺀-￿]/.test(ch) ? 1 : 0.6), 0) * fontSize;
+      const h = fontSize * 1.25;
+      const gap = r + 4 * unit;
+      const { x, y } = group;
+      const candidates = [
+        { tx: x + gap, ty: y, anchor: 'start', box: { x1: x + gap, y1: y - h / 2, x2: x + gap + w, y2: y + h / 2 } },
+        { tx: x, ty: y - gap - h / 2, anchor: 'middle', box: { x1: x - w / 2, y1: y - gap - h, x2: x + w / 2, y2: y - gap } },
+        { tx: x, ty: y + gap + h / 2, anchor: 'middle', box: { x1: x - w / 2, y1: y + gap, x2: x + w / 2, y2: y + gap + h } },
+        { tx: x - gap, ty: y, anchor: 'end', box: { x1: x - gap - w, y1: y - h / 2, x2: x - gap, y2: y + h / 2 } },
+        { tx: x + r, ty: y - gap - h / 2, anchor: 'start', box: { x1: x + r, y1: y - gap - h, x2: x + r + w, y2: y - gap } },
+        { tx: x + r, ty: y + gap + h / 2, anchor: 'start', box: { x1: x + r, y1: y + gap, x2: x + r + w, y2: y + gap + h } },
+        { tx: x - r, ty: y - gap - h / 2, anchor: 'end', box: { x1: x - r - w, y1: y - gap - h, x2: x - r, y2: y - gap } },
+        { tx: x - r, ty: y + gap + h / 2, anchor: 'end', box: { x1: x - r - w, y1: y + gap, x2: x - r, y2: y + gap + h } },
+      ];
+      const inView = (b) => b.x1 >= view.x && b.x2 <= view.x + view.width && b.y1 >= view.y && b.y2 <= view.y + view.height;
+      const pick = candidates.find(c => inView(c.box) && !boxes.some(b => overlaps(c.box, b)))
+        || candidates.find(c => !boxes.some(b => overlaps(c.box, b))) || candidates[0];
+      boxes.push(pick.box);
+      svg.appendChild(createText(pick.tx, pick.ty, text, {
+        'font-size': fontSize, 'font-weight': '700', fill: '#172B32', 'text-anchor': pick.anchor,
+        'dominant-baseline': 'middle', stroke: '#FFFFFF', 'stroke-width': 4 * unit,
+        'paint-order': 'stroke', 'stroke-linejoin': 'round',
+      }));
+    });
+
+    container.replaceChildren(svg);
+    return true;
+  }
+
   function createSVGElement(tag, attrs = {}) {
     const el = document.createElementNS('http://www.w3.org/2000/svg', tag);
     Object.entries(attrs).forEach(([k, v]) => el.setAttribute(k, v));
@@ -1082,5 +1183,6 @@ const MRTMap = (() => {
     resetView,
     getViewState,
     closeStationChoice,
+    renderSnapshot,
   };
 })();

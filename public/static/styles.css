@@ -420,6 +420,19 @@ input { caret-color: var(--mp-accent); }
 [data-part="pr"] { --mp-score-part: var(--mp-score-pr); }
 [data-part="flow"] { --mp-score-part: var(--mp-score-flow); }
 [data-part="pref"] { --mp-score-part: var(--mp-score-pref); }
+.mp-results-body { display: grid; gap: 1rem; margin-top: 1.5rem; }
+.mp-results-map { margin: 0; }
+.mp-results-body > .mp-recommendations { margin-top: 0; }
+.mp-results-map-canvas { aspect-ratio: 16 / 10; overflow: hidden; background: var(--mp-surface); border-block: 1px solid var(--mp-border); }
+.mp-results-map-canvas svg { display: block; }
+.mp-results-map figcaption { margin-top: .5rem; color: var(--mp-text-muted); font-size: var(--mp-type-caption); line-height: 1.5; }
+@media (min-width: 1024px) {
+  /* 桌機：縮圖固定在清單右側，捲動五張卡時位置對照一直看得到 */
+  .mp-results-body { grid-template-columns: minmax(0, 1fr) minmax(320px, 400px); column-gap: var(--mp-space-8); align-items: start; }
+  .mp-results-map { grid-column: 2; grid-row: 1; position: sticky; top: var(--mp-query-scroll-offset, 96px); }
+  .mp-results-map-canvas { aspect-ratio: 1 / 1; }
+  .mp-results-body > .mp-recommendations { grid-column: 1; grid-row: 1; }
+}
 .mp-recommendations { list-style: none; margin: 1rem 0 0; padding: 0; }
 .mp-recommendation { display: grid; grid-template-columns: 2.5rem minmax(0, 1fr); gap: 1rem; padding-block: 2rem; border-bottom: 1px solid var(--mp-border); }
 /* 名次用站號牌語彙：外框方牌，第 1 名實心 */
