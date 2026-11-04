@@ -323,7 +323,9 @@ input { caret-color: var(--mp-accent); }
 .mp-home #range-month-panel, .mp-home #range-year-panel, .mp-home #range-holiday-panel { margin-top: 4px; }
 .mp-home #range-holiday-panel .mp-query-control + .mp-query-control { margin-top: 8px; }
 .mp-home .mp-query-chip { min-width: 0; min-height: 48px; display: flex; align-items: center; justify-content: center; gap: 6px; padding: 8px 4px; border: 1px solid var(--mp-border-strong); border-radius: var(--mp-radius-md); font-size: 16px; line-height: 1.5; cursor: pointer; }
-.mp-home .mp-query-chip input { appearance: auto; flex: 0 0 16px; width: 16px; height: 16px; margin: 0; accent-color: var(--mp-accent); }
+.mp-home .mp-query-chip { position: relative; white-space: nowrap; }
+/* 選中狀態由外框、底色與粗體表示；原生圓點視覺隱藏以免窄螢幕擠斷字（如「夜生活」），仍可用鍵盤操作 */
+.mp-home .mp-query-chip input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; }
 .mp-home .mp-query-chip-content { display: inline-flex; min-width: 0; align-items: center; justify-content: center; gap: .375rem; }
 .mp-home .mp-query-chip-content > .mp-icon { color: var(--mp-text-muted); }
 .mp-home .mp-query-chip:has(input:checked) .mp-query-chip-content > .mp-icon { color: var(--mp-text); }
@@ -331,7 +333,14 @@ input { caret-color: var(--mp-accent); }
 .mp-home .mp-query-chip:has(input:focus-visible) { outline: 3px solid var(--mp-accent); outline-offset: 3px; }
 .mp-home .mp-query-chip input:focus-visible { outline: none; }
 .mp-home .mp-query-map-panel { min-width: 0; }
-.mp-home .mp-query-map-toggle { width: 100%; }
+.mp-home .mp-query-map-toggle { margin-top: 8px; }
+.mp-home .mp-range-details > summary { display: flex; align-items: center; gap: .5rem; min-height: 48px; padding: 8px 12px; border: 1px solid var(--mp-border-strong); border-radius: var(--mp-radius-md); background: var(--mp-surface); font-weight: 600; cursor: pointer; list-style: none; }
+.mp-home .mp-range-details > summary::-webkit-details-marker { display: none; }
+.mp-home .mp-range-details > summary::after { content: ""; width: .5rem; height: .5rem; margin-left: auto; border-right: 2px solid currentColor; border-bottom: 2px solid currentColor; transform: translateY(-2px) rotate(45deg); }
+.mp-home .mp-range-details[open] > summary::after { transform: translateY(2px) rotate(-135deg); }
+.mp-home .mp-range-details > summary > span { min-width: 0; overflow-wrap: anywhere; }
+.mp-home .mp-range-details > summary #range-summary { font-weight: 400; }
+.mp-home .mp-range-details > fieldset { min-width: 0; margin: 12px 0 0; padding: 0; border: 0; }
 .mp-home .mp-query-map-area { margin-top: 16px; padding: 0; border: 0; border-radius: 0; background: transparent; }
 .mp-home .mp-query-map-area .mp-query-title { margin-bottom: 8px; }
 .mp-home .mp-query-map-canvas { width: 100%; aspect-ratio: 1140 / 820; position: relative; }
@@ -381,6 +390,10 @@ input { caret-color: var(--mp-accent); }
   .mp-home .mp-map-toolbar { position: sticky; z-index: 5; top: 4.75rem; padding-block: .75rem; background: var(--mp-bg-page); border-bottom: 1px solid var(--mp-border); }
   .mp-home .mp-map-toolbar .mp-query-secondary { flex: 1 1 5rem; min-height: 44px; padding-block: 8px; }
   .mp-home .mp-map-selection > div > button { flex: 1 1 8rem; }
+  /* 手機與平板：表單在畫面中時，「查看推薦」固定在底部拇指區，不必捲到表單底才能送出 */
+  .mp-home #recommend-btn { position: sticky; z-index: 20; bottom: max(12px, env(safe-area-inset-bottom)); box-shadow: 0 4px 16px rgb(23 43 50 / 18%); }
+  /* 地圖模式的確認列固定在底部，點站後不必往下捲就能「使用此站」 */
+  .mp-home .mp-map-selection { position: sticky; z-index: 5; bottom: calc(-1 * max(1rem, env(safe-area-inset-bottom))); margin-inline: calc(-1 * max(1rem, env(safe-area-inset-left))) calc(-1 * max(1rem, env(safe-area-inset-right))); padding: .75rem max(1rem, env(safe-area-inset-right)) max(1rem, env(safe-area-inset-bottom)) max(1rem, env(safe-area-inset-left)); background: var(--mp-bg-page); border-bottom: 0; }
   .mp-home .mp-map-search-alternative { width: 100%; }
   .mrt-station-choice { position: sticky; inset-inline: auto; bottom: .5rem; max-width: none; margin: -9rem .5rem 0; }
 }

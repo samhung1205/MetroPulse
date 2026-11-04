@@ -218,6 +218,7 @@ function renderHomePage(): string {
         <p id="station-search-status" class="mp-query-help" role="status" aria-live="polite" aria-atomic="true"></p>
         <p id="stations-data-status" class="mp-query-help" role="status" aria-live="polite">正在載入站點清單…</p>
         <button type="button" id="retry-stations" class="mp-query-secondary" hidden>${iconUse('refresh')}<span>重新載入站點</span></button>
+        <button type="button" id="map-toggle" class="mp-query-secondary mp-query-map-toggle" aria-expanded="false" aria-controls="map-area">${iconUse('map', 16)}<span>從路線圖選站</span></button>
       </div>
 
       <div class="mp-query-field">
@@ -232,30 +233,6 @@ function renderHomePage(): string {
         </select>
       </div>
 
-      <fieldset class="mp-query-field" id="range-field" hidden>
-        <legend><span class="mp-inline-icon-label">${iconUse('calendar')}<span>資料範圍</span></span></legend>
-        <div id="range-mode-options" class="mp-query-preferences mp-range-mode-options">
-          <label class="mp-query-chip"><input type="radio" name="range_mode" value="month" checked><span class="mp-query-chip-content">月份</span></label>
-          <label class="mp-query-chip"><input type="radio" name="range_mode" value="year"><span class="mp-query-chip-content">年度</span></label>
-          <label class="mp-query-chip"><input type="radio" name="range_mode" value="holiday"><span class="mp-query-chip-content">連假</span></label>
-        </div>
-        <div id="range-month-panel">
-          <select id="sel-data-month" class="mp-query-control" aria-label="選擇資料月份"></select>
-          <p class="mp-query-help">預設使用最新已匯入月份；可改選其他月份查看該月推薦。</p>
-        </div>
-        <div id="range-year-panel" hidden>
-          <select id="sel-data-year" class="mp-query-control" aria-label="選擇資料年度"></select>
-          <p id="range-year-help" class="mp-query-help">年度推薦需要完整 365（閏年 366）天的逐日資料才會計算，可能少於已匯入的月份數。</p>
-          <p id="range-year-unavailable" class="mp-query-help" role="status" hidden>目前沒有完整年度資料可用，請改用月份查詢。</p>
-        </div>
-        <div id="range-holiday-panel" hidden>
-          <select id="sel-data-holiday-event" class="mp-query-control" aria-label="選擇連假"></select>
-          <select id="sel-data-holiday-year" class="mp-query-control" aria-label="選擇連假年份"></select>
-          <p id="range-holiday-help" class="mp-query-help">連假推薦需要整段連假期間每一天、每個時段的資料都完整才會計算。</p>
-          <p id="range-holiday-unavailable" class="mp-query-help" role="status" hidden>目前沒有完整連假資料可用，請改用月份或年度查詢。</p>
-        </div>
-        <p id="range-mode-error" class="mp-query-error" role="alert" hidden></p>
-      </fieldset>
 
       <fieldset class="mp-query-field">
         <legend><span class="mp-inline-icon-label">${iconUse('compass')}<span>偏好</span></span></legend>
@@ -269,6 +246,34 @@ function renderHomePage(): string {
         </div>
       </fieldset>
 
+      <details class="mp-query-field mp-range-details" id="range-field" hidden>
+        <summary>${iconUse('calendar', 16)}<span>資料期間：<span id="range-summary">最新月份（自動）</span></span></summary>
+        <fieldset>
+          <legend class="sr-only">資料範圍</legend>
+          <div id="range-mode-options" class="mp-query-preferences mp-range-mode-options">
+            <label class="mp-query-chip"><input type="radio" name="range_mode" value="month" checked><span class="mp-query-chip-content">月份</span></label>
+            <label class="mp-query-chip"><input type="radio" name="range_mode" value="year"><span class="mp-query-chip-content">年度</span></label>
+            <label class="mp-query-chip"><input type="radio" name="range_mode" value="holiday"><span class="mp-query-chip-content">連假</span></label>
+          </div>
+          <div id="range-month-panel">
+            <select id="sel-data-month" class="mp-query-control" aria-label="選擇資料月份"></select>
+            <p class="mp-query-help">預設使用最新已匯入月份；可改選其他月份查看該月推薦。</p>
+          </div>
+          <div id="range-year-panel" hidden>
+            <select id="sel-data-year" class="mp-query-control" aria-label="選擇資料年度"></select>
+            <p id="range-year-help" class="mp-query-help">年度推薦需要完整 365（閏年 366）天的逐日資料才會計算，可能少於已匯入的月份數。</p>
+            <p id="range-year-unavailable" class="mp-query-help" role="status" hidden>目前沒有完整年度資料可用，請改用月份查詢。</p>
+          </div>
+          <div id="range-holiday-panel" hidden>
+            <select id="sel-data-holiday-event" class="mp-query-control" aria-label="選擇連假"></select>
+            <select id="sel-data-holiday-year" class="mp-query-control" aria-label="選擇連假年份"></select>
+            <p id="range-holiday-help" class="mp-query-help">連假推薦需要整段連假期間每一天、每個時段的資料都完整才會計算。</p>
+            <p id="range-holiday-unavailable" class="mp-query-help" role="status" hidden>目前沒有完整連假資料可用，請改用月份或年度查詢。</p>
+          </div>
+          <p id="range-mode-error" class="mp-query-error" role="alert" hidden></p>
+        </fieldset>
+      </details>
+
       <p id="query-changed" class="mp-query-notice" role="status" hidden>條件已變更，請重新查詢</p>
       <button type="submit" id="recommend-btn" class="mp-query-primary" aria-busy="false">查看推薦</button>
       <p id="query-status" class="mp-query-help" role="status" aria-live="polite" aria-atomic="true"></p>
@@ -279,7 +284,6 @@ function renderHomePage(): string {
     </form>
 
     <aside class="mp-query-map-panel" aria-label="從路線圖選站">
-      <button type="button" id="map-toggle" class="mp-query-secondary mp-query-map-toggle" aria-expanded="false" aria-controls="map-area">從路線圖選站</button>
       <div id="map-area" class="mp-query-map-area" hidden>
         <div class="mp-map-mode-header">
           <h2 id="map-heading" class="mp-query-title mp-heading-with-icon" tabindex="-1">${iconUse('map')}<span>從路線圖選站</span></h2>
@@ -405,6 +409,8 @@ function renderHomePage(): string {
     let activeSuggestion = -1;
     let composing = false;
     let compositionJustEnded = false;
+    let suppressFocusSuggestions = false;
+    const coarsePointer = window.matchMedia('(pointer: coarse)');
     let mapOpen = false;
     let mapReady = false;
     let mapDraftOrigin = null;
@@ -427,6 +433,7 @@ function renderHomePage(): string {
       await Promise.all([loadStations(), loadDataMonths(), loadDataYears(), loadDataHolidays()]);
       updateRangeFieldVisibility();
       applyRangeContextFromUrl();
+      updateRangeSummary();
       // Do not overwrite a station the user started entering while the list loaded.
       const fromId = new URLSearchParams(window.location.search).get('from');
       const restoreResults = new URLSearchParams(window.location.search).get('restore') === 'recommendations';
@@ -640,6 +647,19 @@ function renderHomePage(): string {
     // 不影響月份推薦。
     function updateRangeFieldVisibility() {
       byId('range-field').hidden = !availableDataMonths.length;
+      updateRangeSummary();
+    }
+
+    // 收合的「資料期間」摘要顯示目前選擇，不展開也知道這次用哪段資料
+    function updateRangeSummary() {
+      const selectedText = (id) => {
+        const select = byId(id);
+        return select.selectedIndex >= 0 ? select.options[select.selectedIndex].text : '';
+      };
+      const mode = queryState.draftQuery.rangeMode;
+      byId('range-summary').textContent = mode === 'year' ? (selectedText('sel-data-year') || '年度')
+        : mode === 'holiday' ? ([selectedText('sel-data-holiday-event'), selectedText('sel-data-holiday-year')].filter(Boolean).join(' ') || '連假')
+        : (selectedText('sel-data-month') || '最新月份（自動）');
     }
 
     function applyQueryFromUrl() {
@@ -730,7 +750,11 @@ function renderHomePage(): string {
         handleOriginInput();
       });
       input.addEventListener('input', handleOriginInput);
-      input.addEventListener('focus', () => { if (!composing && !queryState.committedOrigin) showStationDropdown(); });
+      input.addEventListener('focus', () => {
+        // 驗證失敗時移入焦點只是為了指出錯誤，不展開清單，避免蓋住錯誤訊息
+        if (suppressFocusSuggestions) { suppressFocusSuggestions = false; return; }
+        if (!composing && !queryState.committedOrigin) showStationDropdown();
+      });
       input.addEventListener('keydown', event => {
         if (composing || compositionJustEnded || event.isComposing || event.keyCode === 229) {
           if (event.key === 'Enter') event.preventDefault();
@@ -738,7 +762,7 @@ function renderHomePage(): string {
         }
         if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
           event.preventDefault();
-          if (byId('station-dropdown').hidden) showStationDropdown();
+          if (byId('station-dropdown').hidden) showStationDropdown({ browseAll: true });
           if (!suggestions.length) return;
           activeSuggestion = event.key === 'ArrowDown'
             ? (activeSuggestion + 1) % suggestions.length
@@ -988,8 +1012,14 @@ function renderHomePage(): string {
       if (!composing) showStationDropdown();
     }
 
-    function showStationDropdown() {
+    function showStationDropdown({ browseAll = false } = {}) {
       const filter = queryState.draftInput.trim().toLowerCase();
+      // 空白欄位聚焦時不倒出全部站點；鍵盤按下方向鍵（browseAll）才列出全部，瀏覽也可改用路線圖
+      if (!filter && !browseAll) {
+        closeSuggestions();
+        suggestions = [];
+        return;
+      }
       // 完全符合站名或站碼排最前，其次是開頭符合，最後是包含；同一層維持路線順序。
       const matchRank = (group) => {
         if (!filter) return 2;
@@ -1023,7 +1053,7 @@ function renderHomePage(): string {
       byId('station-search').setAttribute('aria-expanded', String(!list.hidden));
       byId('station-search').removeAttribute('aria-activedescendant');
       byId('station-search-status').textContent = suggestions.length
-        ? '找到 ' + suggestions.length + ' 個站點，使用上下方向鍵選擇，Enter 確認。'
+        ? '找到 ' + suggestions.length + ' 個站點，' + (coarsePointer.matches ? '點選一個即可。' : '使用上下方向鍵選擇，Enter 確認。')
         : stationsLoading ? '正在載入站點…' : allStations.length ? '找不到符合的站點，請換個站名或代碼。' : '';
     }
 
@@ -1106,6 +1136,8 @@ function renderHomePage(): string {
       byId('origin-error').textContent = message;
       byId('origin-error').hidden = false;
       byId('station-search').setAttribute('aria-invalid', 'true');
+      closeSuggestions();
+      suppressFocusSuggestions = document.activeElement !== byId('station-search');
       focusAndReveal(byId('station-search'));
     }
 
@@ -1130,6 +1162,7 @@ function renderHomePage(): string {
         queryState.phase = 'idle';
         byId('query-status').textContent = '條件已變更，先前查詢已取消。';
       }
+      updateRangeSummary();
       const changed = !!queryState.submittedQuery && !matchesDraft(queryState.submittedQuery);
       byId('query-changed').hidden = !changed;
       byId('results-stale-note').hidden = !changed;
@@ -1162,12 +1195,14 @@ function renderHomePage(): string {
       if (rangeMode === 'year' && !queryState.draftQuery.yearValue) {
         byId('range-mode-error').textContent = '目前沒有完整年度資料可用，請改選月份查詢。';
         byId('range-mode-error').hidden = false;
+        byId('range-field').open = true;
         focusAndReveal(byId('sel-data-year'));
         return;
       }
       if (rangeMode === 'holiday' && (!queryState.draftQuery.holidayEventKey || !queryState.draftQuery.holidayYearValue)) {
         byId('range-mode-error').textContent = '目前沒有完整連假資料可用，請改選月份或年度查詢。';
         byId('range-mode-error').hidden = false;
+        byId('range-field').open = true;
         focusAndReveal(byId('sel-data-holiday-event'));
         return;
       }
