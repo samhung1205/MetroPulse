@@ -1,4 +1,8 @@
-# MetroPulse — Production Release (2026-09)
+# MetroPulse｜2026-09 正式發布報告
+
+> 文件類型：歷史實作／驗收報告。原文的狀態、測試資料、指令、檔案行號與「目前」皆屬當時階段，不能直接當作現在的正式環境操作。
+> 閱讀導覽：[分類索引](README.md)｜[文件總覽](../README.md)｜[部署操作手冊](../operations/deployment.md)。
+> 後續更新：本文記錄 2026-09-19 發布；當時「月資料維護尚無自動化」已由後續月份檢查與人工觸發匯入 workflow 更新。
 
 日期：2026-09-19
 狀態：**RELEASE COMPLETE**。`main` 已 merge、push，`metro-go` Pages project 已部署最新版本，public smoke test 全數通過，README／AGENTS.md 已更新（README 已 commit+push；AGENTS.md 為本 repo 既有慣例的 gitignored 本地檔案，已更新但不進版控）。

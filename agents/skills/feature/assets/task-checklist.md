@@ -1,9 +1,11 @@
-# Feature task checklist
+# 功能工作檢查清單
 
-- [ ] Read AGENTS.md and PROJECT_CONTEXT.md
-- [ ] Inspect relevant files first
-- [ ] State the smallest useful change
-- [ ] List files to modify before coding
-- [ ] Keep stack unchanged
-- [ ] Keep plan small and concrete
-- [ ] Explain validation steps after the change
+- [ ] 閱讀 `AGENTS.md`、`PROJECT_CONTEXT.md` 與[專案概覽](../../../../docs/project-overview.md)。
+- [ ] 先確認現有行為與相關程式。
+- [ ] 說明最小有用變更，列出預計修改的檔案。
+- [ ] 保留現有技術架構，計畫短而具體。
+- [ ] 結構性或反覆問題先提出重構計畫。
+- [ ] 說明功能／推薦行為的使用者影響。
+- [ ] 依[開發指南](../../../../docs/development/README.md)執行適當驗證。
+- [ ] 同步 README 或相關現行手冊。
+- [ ] 必要時新增有日期的實作／驗收報告，保留未測限制。

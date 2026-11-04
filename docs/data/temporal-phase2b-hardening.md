@@ -1,4 +1,7 @@
-# MetroPulse — Temporal Phase 2B: Operational Hardening
+# MetroPulse｜第 2B 階段：遠端匯入與維運強化報告
+
+> 文件類型：歷史實作／驗收報告。原文的狀態、測試資料、指令、檔案行號與「目前」皆屬當時階段，不能直接當作現在的正式環境操作。
+> 閱讀導覽：[分類索引](README.md)｜[文件總覽](../README.md)｜[資料維運手冊](../operations/data-maintenance.md)。
 
 日期：2026-09-17
 狀態：已在**可拋棄的 remote 測試資料庫**上完整驗證，測試資料庫已刪除；**未動 production remote 資料庫、未 deploy**

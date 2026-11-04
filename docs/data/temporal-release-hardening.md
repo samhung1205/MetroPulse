@@ -1,4 +1,7 @@
-# MetroPulse — Temporal Release Hardening
+# MetroPulse｜時間範圍功能發布前強化報告
+
+> 文件類型：歷史實作／驗收報告。原文的狀態、測試資料、指令、檔案行號與「目前」皆屬當時階段，不能直接當作現在的正式環境操作。
+> 閱讀導覽：[分類索引](README.md)｜[文件總覽](../README.md)｜[資料維運手冊](../operations/data-maintenance.md)。
 
 日期：2026-09-18
 狀態：**只處理 temporal-final-audit.md 剩餘 P1，不新增產品功能、不 redesign、未部署 production**

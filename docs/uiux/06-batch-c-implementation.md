@@ -1,111 +1,107 @@
-# MetroPulse UI/UX Redesign — Batch C Implementation
+# MetroPulse｜C 批：站點詳情與分析中心實作報告
 
-## Scope
+> 文件類型：歷史實作／驗收報告。本批的測試資料、狀態與限制屬當時階段，不代表目前正式環境。原報告未標註完成日期；2026-10-13 整理為繁體中文，英文原文另存供核對。
+> 閱讀導覽：[介面歷程索引](README.md)｜[文件總覽](../README.md)｜[使用說明書](../../README.md)｜[英文原文](../history/uiux-batch-c-original.md)。
 
-Batch C only changes Station Detail and Analytics. It preserves the Batch A query-state architecture and Batch B homepage, recommendation list, score evidence, methodology, tokens, shared header, and MRT route semantics. It does not change recommendation ranking, weights, normalization, PageRank, gamma, station identity, D1 schema, or real/synthetic selection.
+## 範圍
 
-## Files changed
+C 批只修改站點詳情（Station Detail）與分析中心（Analytics）。保留 A 批查詢狀態架構、B 批首頁、推薦清單、評分依據、研究方法、設計標記、共用導覽與捷運路線語意；不更改推薦排序、權重、正規化、PageRank、gamma、站點識別、D1 schema 或真實／合成來源選擇。
 
-- `src/index.ts`: recommendation-context links and restoration; Station Detail and Analytics page structure, rendering, states, chart behavior, and keyboard interactions.
-- `public/static/styles.css`: shared light-system layouts and responsive styles for Station Detail and Analytics.
-- `src/routes/station-detail.ts`: additive preference availability and source metadata only; existing query and aggregation semantics remain unchanged.
-- `src/lib/types.ts`: aligns the Y route token with the approved Batch B semantic color.
-- `README.md`: current page behavior, project structure, and usage guidance.
-- `docs/uiux/06-batch-c-implementation.md`: this implementation record.
+## 異動檔案
 
-## Station Detail information architecture
+- `src/index.ts`：推薦脈絡連結與返回還原，詳情／分析的結構、呈現、狀態、圖表與鍵盤操作。
+- `public/static/styles.css`：詳情與分析的共用淺色版面與響應式樣式。
+- `src/routes/station-detail.ts`：只新增偏好資料可用性與來源 metadata；既有查詢、聚合語意不變。
+- `src/lib/types.ts`：讓 Y 路線色彩標記與 B 批核准的語意色一致。
+- `README.md`：同步頁面行為、結構與使用說明。
+- `docs/uiux/06-batch-c-implementation.md`：本批實作紀錄。
 
-The detail page now follows this order:
+## 站點詳情資訊順序
 
-1. Return to the current recommendation, or start a recommendation for a direct deep link.
-2. Station identity: Chinese and English names, route code badges, district, and transfer information supported by current station data.
-3. Relationship to the current query, only when validated recommendation context exists.
-4. Station features and tag reasons, with the current preference first.
-5. Secondary “use this station as origin” action.
-6. Supporting evidence in PageRank, preference, then flow order.
+1. 返回本次推薦；若直接進入詳情，提供開始推薦入口。
+2. 站點身分：中英文名稱、路線站碼、行政區與現有資料支持的轉乘資訊。
+3. 與本次查詢的關係；只在有效推薦脈絡存在時呈現。
+4. 站點特徵與標籤理由，優先列出當次偏好。
+5. 次要操作「改以此站出發」。
+6. PageRank、偏好、人流的佐證資料。
 
-Charts no longer precede the identity, recommendation relationship, or station features. The page uses typography, spacing, dividers, definition rows, and only necessary surfaces instead of a dashboard card stack.
+圖表不再排在站點身分、推薦關係與特徵之前。頁面透過字級、間距、分隔線、定義列與必要容器組織內容，避免堆疊儀表板卡片。
 
-## Recommendation context and navigation
+## 推薦脈絡與返回
 
-Recommendation-result links include the validated `from`, `time_period`, and `preference` values plus an explicit `context=recommendation` marker. The Detail page validates the station-code format and the allowed period/preference values before showing query-specific content.
+結果連結帶入已驗證的 `from`、`time_period`、`preference`，以及明確的 `context=recommendation`。詳情先驗證站碼格式與時段／偏好列舉，才顯示查詢相關內容。
 
-“返回本次推薦” is a deterministic URL rather than a history-only action:
+「返回本次推薦」使用明確 URL，不只依賴瀏覽器歷史：
 
 ```text
 /?from={origin}&time_period={period}&preference={preference}&restore=recommendations#results-section
 ```
 
-The homepage loads the station list, restores the selected origin and controls, re-runs the recommendation, and focuses the result heading. A direct `/station/:id` shows “返回開始推薦” and does not invent a prior query. “改以此站出發” replaces only `from`; when context exists it keeps the previous period and preference without submitting automatically.
+首頁載入站點後還原起站與控制值、重新查詢，並聚焦結果標題。直接進入 `/station/:id` 顯示「返回開始推薦」，不假造先前查詢。「改以此站出發」只替換 `from`；有脈絡時保留時段／偏好，不自動送出。
 
-## Station data explanation and chart accessibility
+## 資料說明與圖表可及性
 
-- The recommendation relationship reuses exact API reasons and relative connection evidence. It does not estimate station count, transfer count, or travel time.
-- PageRank uses the complete six-period order and calls out the highest PageRank period as relative network importance, not real-time crowding or a best visiting time.
-- Preference tags/reasons appear before charts. The API now supplies an additive `availability` array, allowing the UI to say “資料不足” when a tag is missing instead of presenting the legacy fallback zero as an observed zero.
-- The preference radar remains supporting evidence. Every dimension is repeated in a text/data table.
-- Flow labels distinguish `本站 → 目的地` from `來源站 → 本站`. The UI discloses that outbound prioritizes afternoon (otherwise the first available period), while inbound selects each origin's maximum across periods. Each displayed row includes its actual period.
-- The Detail API does not expose connection-month provenance. The UI states this as unknown and identifies the existing `pagerank_scores` and `transition_matrix` sources without inferring a shared month.
-- Each canvas has an accessible name, a visible heading and explanation, and a same-source table or data list. Animation is disabled when `prefers-reduced-motion: reduce` is active.
+- 推薦關係沿用 API 的實際理由與相對連結證據，不額外推估站數、轉乘或旅行時間。
+- PageRank 依完整六時段排序。最高 PR 時段指相對路網重要性，不是即時人潮或最佳到訪時間。
+- 偏好標籤／理由先於圖表。API 新增 `availability` 陣列，讓缺標籤顯示「資料不足」，不把舊補值零冒充觀測零。
+- 偏好雷達是佐證，各維度另列於文字／資料表。
+- 人流標示區分「本站 → 目的地」與「來源站 → 本站」。流出優先下午，否則第一可用時段；流入則對各來源站取跨時段最大值。每列顯示實際時段。
+- 當時詳情 API 不提供連結月份來源追溯。介面標示未知並說明 `pagerank_scores`、`transition_matrix` 來源，不推論它們共用真實月份。
+- 每個 canvas 有可及性名稱、可見標題、說明及同源表格／清單。`prefers-reduced-motion: reduce` 下停用動畫。
 
-## Analytics information architecture
+## 分析中心資訊順序
 
-Analytics is now a secondary MetroPulse workspace in the same shared light header, background, typography, and token system. The content order is:
+分析中心是共用淺色導覽、背景、字體與設計標記的次要工作區：
 
-1. Analysis controls for month, period, and Top N.
-2. A live summary of the current data scope.
-3. Ranking and comparison tabs.
-4. Station/month data and multi-month trend when available.
-5. Data definitions and limitations.
+1. 月份、時段與 Top N 控制。
+2. 目前範圍的動態摘要。
+3. 排名與比較頁籤。
+4. 單站月份資料；有多月份時才提供趨勢。
+5. 資料定義與限制。
 
-The station selector accepts an explicit station code or an unambiguous station name. Duplicate names are not mapped to a guessed canonical station; the UI asks for a station code.
+站點可輸入明確站碼或無歧義站名。同名轉乘站不猜代表站，要求改用站碼。
 
-## Analytics correctness fixes
+## 分析正確性修正
 
-- Ranking rows and the horizontal comparison chart both use the selected Top 10, 20, or 30. The chart takeaway states the actual count and highest station.
-- One available month is labelled “月份資料” and explicitly says it is insufficient for trend interpretation. “跨月份 PageRank 趨勢” and the line chart appear only with two or more months.
-- Ranking and station-month requests use abortable request identity checks. Loading, empty, and error states are inline; controls remain available, stale rows/charts are cleared, and retry actions preserve the current inputs.
-- Tabs implement `tablist`, `tab`, `tabpanel`, `aria-selected`, `aria-controls`, roving `tabindex`, arrow keys, and Home/End. The active state uses shape/underline and text weight in addition to color.
-- Ordinary ranking bars use one neutral accent. MRT route colors are reserved for code badges. Charts avoid gradients, glow, and decorative multi-color encoding.
-- Axis units, visible titles, concise takeaways, accessible canvas names, and readable row/table alternatives keep tooltips from being the only numeric source.
+- 排名列與水平長條圖使用相同 Top 10／20／30；摘要說明實際筆數與最高站點。
+- 只有一個月份時稱為「月份資料」並註明不足判讀趨勢；兩個以上才呈現趨勢標題與折線。
+- 排名、單站月份請求可取消，使用請求識別防止舊回應覆蓋新結果。載入、空資料與錯誤在原位顯示，保留控制值，清除舊列／圖表，重試保留輸入。
+- 頁籤實作 `tablist`、`tab`、`tabpanel`、`aria-selected`、`aria-controls`、可移動 `tabindex`、方向鍵與 Home／End。選中狀態同時用底線／形狀及字重，不只依賴顏色。
+- 排名長條使用單一中性重點色；捷運路線色保留給站碼標示，不用漸層、光暈或裝飾多色圖表。
+- 軸單位、標題、摘要、canvas 名稱與表格替代，避免 tooltip 成為唯一數值來源。
 
-## Verification
+## 驗證紀錄
 
-### Build
+### 建置
 
-- `npm run build`: passed with Vite 6.4.2; 37 modules transformed.
+`npm run build` 通過，Vite 6.4.2，轉換 37 個模組。
 
-### Station Detail
+### 站點詳情
 
-- Tested `BL11 → night → food`, opened the first result `BL12 台北車站`, then returned through the deterministic link.
-- The homepage restored `BL11`, night, food, the result heading focus, and the same five results/scores: BL12 0.79, BL10 0.38, R11 0.38, BL18 0.37, BL15 0.33.
-- Direct `/station/BL12` rendered correctly with “返回開始推薦” and no fabricated relationship section.
-- “改以此站出發” produced `/?from=BL12&time_period=night&preference=food`, restored all controls, and did not auto-submit.
-- PageRank, radar, data alternatives, flow directions, inline error, and successful retry were checked in a real browser.
+- 測試 `BL11 → night → food`，進入第一名 `BL12 台北車站`，再用返回連結回首頁。
+- 還原起站、時段、偏好與焦點；五站／分數為 BL12 0.79、BL10 0.38、R11 0.38、BL18 0.37、BL15 0.33。
+- 直接 `/station/BL12` 正常呈現「返回開始推薦」，沒有捏造推薦關係。
+- 改起站產生 `/?from=BL12&time_period=night&preference=food`，保留控制值，不自動查詢。
+- 以真實瀏覽器檢查 PageRank、雷達、資料替代、人流方向、錯誤與成功重試。
 
-### Analytics
+上述分數是當時資料的證據；現行固定回歸測試另明確鎖定 2026-01，不可套到任意最新月份。
 
-- Top 10/20/30 produced exactly 10/20/30 ranking rows and 10/20/30 chart labels.
-- `BL12` morning peak returned one row, “月份資料”, the insufficient-trend message, and no trend chart.
-- Tab arrow and Home/End navigation, station selection, controls, loading, empty, simulated HTTP failure, and successful retry were checked in a real browser.
+### 分析中心
 
-### Responsive and accessibility checks
+- Top 10／20／30 的排名列數與圖表標籤各自一致。
+- BL12 晨峰只有一個月，顯示不足判讀趨勢，沒有趨勢圖。
+- 瀏覽器檢查方向鍵、Home／End、選站、控制、loading、空資料、模擬 HTTP 失敗與成功重試。
 
-- Station Detail with and without recommendation context, and Analytics, were checked at 320, 375, 390, 768, 1024, and 1440 CSS-pixel widths. No page-level horizontal overflow was found; two-dimensional tables use local scrolling.
-- Heading hierarchy, main/navigation/footer landmarks, labelled controls, live status regions, route code plus color, chart names, data alternatives, focus restoration, keyboard tabs, and reduced-motion chart settings were checked.
-- Physical VoiceOver/NVDA and Safari testing remains a final manual verification; this implementation does not claim site-wide WCAG certification.
+### 響應式與可及性
 
-## Deferred to Batch D — Advanced Map UX
+詳情（有／無脈絡）與分析於 320、375、390、768、1024、1440 CSS px 檢查，未出現全頁水平溢出；二維表格局部捲動。確認標題層級、main／navigation／footer、控制標籤、即時狀態區、路線碼＋顏色、圖表名稱、資料替代、焦點恢復、鍵盤頁籤與減少動態設定。
 
-- Complete map pan/zoom interaction.
-- Canonical transfer-station identity redesign.
-- Station-coordinate rewrite.
-- Keyboard navigation for 100+ map stations.
+實體 VoiceOver／NVDA 與 Safari 仍需人工檢查，本批不宣稱全站 WCAG 認證。
 
-## Data issues intentionally not changed
+## 當時延後到 D 批的地圖工作
 
-- The Detail endpoint's outbound and inbound data use different existing period-selection/aggregation behavior; Batch C discloses it rather than changing `src/db/queries.ts` semantics.
-- Detail connection-month provenance is unavailable.
-- Some legacy tag scores use zero as a fallback; the additive availability flag separates missing presentation without changing stored scores.
-- Station identity and transfer duplicates remain as currently modelled.
-- Recommendation ranking, weights, normalization, PageRank calculation, gamma, real/synthetic selection, D1 schema, and existing data selection remain untouched.
+完整 pan／zoom、轉乘站識別重設、站點座標重寫、100 多站的鍵盤導覽，均未在 C 批實作。後續實際採用項目與限制應讀[D 批報告](07-batch-d-map-implementation.md)，不能把此待辦清單當成現在全部未完成。
+
+## 本批保留的資料問題
+
+詳情流入／流出的時段選擇不同，本批說明限制而不改查詢語意；連結月份來源不可用；舊標籤零補值以新增可用性旗標區分展示。站點識別與轉乘重複維持原模型，推薦、權重、正規化、PageRank、gamma、資料選擇與 D1 schema 不變。

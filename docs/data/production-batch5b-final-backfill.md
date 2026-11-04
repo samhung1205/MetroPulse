@@ -1,4 +1,8 @@
-# MetroPulse — Batch 5B (2026-05~08) + Final v1 Backfill Checkpoint
+# MetroPulse｜第 5B 批匯入與歷史資料回補完成報告
+
+> 文件類型：歷史實作／驗收報告。原文的狀態、測試資料、指令、檔案行號與「目前」皆屬當時階段，不能直接當作現在的正式環境操作。
+> 閱讀導覽：[分類索引](README.md)｜[文件總覽](../README.md)｜[資料維運手冊](../operations/data-maintenance.md)。
+> 後續更新：末段連假數量摘要與第 7 節統計不完全一致；保留原始紀錄，完成清單應交叉參照第 7 節與 final-production-data-gate.md。
 
 日期：2026-09-18
 狀態：**production 已完成 v1 backfill 全部範圍**（2025-01～2025-12、2026-01～2026-08，共 20 個月）。Dragon Boat 2026 已 materialize。未執行 2026-09 以後任何匯入、未 retention purge、未 deploy、未 materialize `year:2026`。

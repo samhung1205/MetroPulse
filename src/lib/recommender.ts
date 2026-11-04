@@ -56,6 +56,7 @@ interface CandidateData {
  * @param candidates - 所有候選站資料
  * @param weights - 權重設定（預設使用 DEFAULT_WEIGHTS）
  * @param topN - 返回數量
+ * @param excludeFromRanking - 不列入推薦名次的站碼（出發站所在實體站的其他站碼，如 BL12 的 R10）
  * @returns 排序後的推薦結果
  */
 export function computeRecommendations(
@@ -64,7 +65,8 @@ export function computeRecommendations(
   preference: PreferenceCategory,
   candidates: CandidateData[],
   weights: RecommendationWeights = DEFAULT_WEIGHTS,
-  topN: number = 5
+  topN: number = 5,
+  excludeFromRanking: string[] = []
 ): RecommendationResult[] {
   
   // 排除出發站自身
@@ -106,9 +108,13 @@ export function computeRecommendations(
     };
   });
 
-  // Step 3: 按總分排序，取 Top N
+  // Step 3: 按總分排序，排除出發站所在的實體站後取 Top N。
+  // 只在排名時排除、不從 Step 1 的正規化範圍移除，既有分數因此不會漂移。
   scoredCandidates.sort((a, b) => b.totalScore - a.totalScore);
-  const topResults = scoredCandidates.slice(0, topN);
+  const excluded = new Set(excludeFromRanking);
+  const topResults = scoredCandidates
+    .filter(item => !excluded.has(item.candidate.station.id))
+    .slice(0, topN);
 
   // Step 4: 生成推薦理由
   return topResults.map((item, index) => ({

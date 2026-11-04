@@ -1,4 +1,7 @@
-# MetroPulse — Temporal Final Gate
+# MetroPulse｜時間範圍功能最終驗收報告
+
+> 文件類型：歷史實作／驗收報告。原文的狀態、測試資料、指令、檔案行號與「目前」皆屬當時階段，不能直接當作現在的正式環境操作。
+> 閱讀導覽：[分類索引](README.md)｜[文件總覽](../README.md)｜[資料維運手冊](../operations/data-maintenance.md)。
 
 日期：2026-09-18
 狀態：**獨立驗證關卡，非新開發**——只重新驗證 temporal-final-audit.md 列出的 P0/P1 是否已全數關閉，判定能否進入 production preparation。不新增功能、不 redesign、不修改 P2、未 deploy。

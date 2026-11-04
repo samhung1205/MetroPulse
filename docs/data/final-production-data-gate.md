@@ -1,4 +1,8 @@
-# MetroPulse — Final Production Data Gate
+# MetroPulse｜正式資料最終驗收報告
+
+> 文件類型：歷史實作／驗收報告。原文的狀態、測試資料、指令、檔案行號與「目前」皆屬當時階段，不能直接當作現在的正式環境操作。
+> 閱讀導覽：[分類索引](README.md)｜[文件總覽](../README.md)｜[資料維運手冊](../operations/data-maintenance.md)。
+> 後續更新：本次驗收後已另行清理逐日明細，見 production-retention-purge-2026-09.md；不要用清理前的列數判定現況。
 
 日期：2026-09-19
 狀態：**PASS**。確認 production `mrt-rank-db` 資料完整性、retention 安全性（僅 dry-run）、無 test data。未執行 purge、未 merge、未 push、未 deploy。

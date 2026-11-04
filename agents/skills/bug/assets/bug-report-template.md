@@ -1,15 +1,21 @@
-# Bug report template
+# 錯誤報告範本
 
-## Summary
+填寫日期、版本／commit 與環境，避免把本地 fixture 與正式資料混為一談。排查方式見[開發指南](../../../../docs/development/README.md)。
 
-## Expected behavior
+## 問題摘要
 
-## Actual behavior
+## 發生環境與資料範圍
 
-## Steps to reproduce
+## 預期行為
 
-## Likely affected files
+## 實際行為
 
-## Proposed plan
+## 重現步驟
 
-## Validation after fix
+## 可能受影響的檔案
+
+## 修正計畫
+
+## 修正內容與使用者影響
+
+## 驗證結果與未測限制

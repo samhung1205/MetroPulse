@@ -1,6 +1,9 @@
-⚠️ DEGRADED: single-context — 兩個獨立 Astra High 審查均因用量限制未能完成；本報告由主審完成，不宣稱已通過雙人獨立覆核。
+# MetroPulse｜介面發布前最終驗收報告
 
-# MetroPulse Final Release Audit
+> 文件類型：歷史實作／驗收報告。原文的狀態、測試資料、指令、檔案行號與「目前」皆屬當時階段，不能直接當作現在的正式環境操作。
+> 閱讀導覽：[分類索引](README.md)｜[文件總覽](../README.md)｜[使用說明書](../../README.md)。
+
+⚠️ DEGRADED: single-context — 兩個獨立 Astra High 審查均因用量限制未能完成；本報告由主審完成，不宣稱已通過雙人獨立覆核。
 
 日期：2026-09-16（Asia/Taipei）
 範圍：Batch A～D 整合後的本地 production build；沒有部署 production。

@@ -1,4 +1,7 @@
-# MetroPulse UI/UX — Implementation Batch B
+# MetroPulse｜B 批：視覺系統、推薦結果與方法說明實作報告
+
+> 文件類型：歷史實作／驗收報告。原文的狀態、測試資料、指令、檔案行號與「目前」皆屬當時階段，不能直接當作現在的正式環境操作。
+> 閱讀導覽：[分類索引](README.md)｜[文件總覽](../README.md)｜[使用說明書](../../README.md)。
 
 完成日期：2026-09-15。範圍：**Visual System + Homepage Recommendation Experience + Methodology**。
 

@@ -1,19 +1,11 @@
-# deploy-app reference
+# 部署參考（deploy-app）
 
-## Current scripts snapshot
-Key scripts currently include:
-- `npm run build`
-- `npm run preview`
-- `npm run deploy`
-- `npm run deploy:prod`
-- local D1 migration / seed / reset scripts
+## 現有指令
 
-These are already defined in `package.json`, so deployment work should align with them instead of replacing them. fileciteturn3file0
+`package.json` 已定義 `npm run build`、`npm run preview`、`npm run deploy`、`npm run deploy:prod` 與本地 D1 工具。沿用既有流程；一般部署入口是 `npm run deploy`，明確正式部署使用 `npm run deploy:prod`。
 
-## Wrangler notes
-`wrangler.jsonc` defines:
-- Pages output directory
-- compatibility date
-- D1 database binding
+## 正式目標與設定
 
-When changing deploy flow, make sure build output and DB binding assumptions stay correct.
+`wrangler.jsonc` 定義 Pages 建置目錄、相容日期與 D1 binding。正式專案固定為 `metro-go`，分支 `main`，`mrt_rank_db` 綁定 `mrt-rank-db`；不新增第二個正式專案或隨意改 binding。
+
+建置、預覽、發布及檢查見[部署操作手冊](../../../../docs/operations/deployment.md)。schema／seed／匯入會寫 D1，須另外按[資料維運手冊](../../../../docs/operations/data-maintenance.md)處理。

@@ -921,11 +921,14 @@ const MRTMap = (() => {
   function handleStationGroupClick(event, group) {
     if (_suppressNextStationClick) return;
     hideTooltip();
-    if (group.ids.length > 1) {
+    // 同名轉乘站（如 BL12／R10 台北車站）是同一個實體站，直接選代表站碼；
+    // 只有不同站名共用同一節點時才請使用者選擇（目前路網沒有這種節點，保留作為防護）。
+    const names = new Set(group.ids.map(getStationName));
+    if (names.size > 1) {
       openStationChoice(group, event.currentTarget);
       return;
     }
-    chooseStation(group.ids[0]);
+    chooseStation(group.ids.find(id => _stationData[id]) || group.ids[0]);
   }
 
   function chooseStation(id) {

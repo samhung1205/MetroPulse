@@ -1,4 +1,8 @@
-# MetroPulse — Temporal Architecture Design
+# MetroPulse｜時間範圍資料架構設計報告
+
+> 文件類型：歷史設計／規劃報告。原文的狀態、測試資料、指令、檔案行號與「目前」皆屬當時階段，不能直接當作現在的正式環境操作。
+> 閱讀導覽：[分類索引](README.md)｜[文件總覽](../README.md)｜[資料維運手冊](../operations/data-maintenance.md)。
+> 後續更新：這是分階段初始設計，部分 schema 命名、年度聚合路徑、部分年度展示、自訂日期與 API 提案未按原案全部採用；實際契約以現行手冊及程式為準。
 
 日期：2026-09-16
 狀態：**設計文件，未實作、未 migration、未 deploy**

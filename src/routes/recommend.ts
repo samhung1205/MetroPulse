@@ -24,6 +24,7 @@ import { computeRecommendations } from '../lib/recommender';
 import {
   getRecommendationCandidates,
   getStationById,
+  getSameStationIds,
   getLatestDataMonth,
   getDataMonth,
   getDataMonths,
@@ -48,6 +49,18 @@ type DataMode = 'auto' | 'real' | 'synthetic';
 // 資料範圍模式：month（既有 Phase 1 行為，預設）/ year（Phase 3A）/ holiday（Phase 3B，generalized range）
 type RangeType = 'month' | 'year' | 'holiday';
 const VALID_RANGE_TYPES: RangeType[] = ['month', 'year', 'holiday'];
+
+/**
+ * 轉乘站在 stations 表每條線各一列（如 BL12／R10 都是台北車站），但 ETL 只用主線代表站碼寫入
+ * real_*／range_* 表。從同一實體站的站碼中挑出真的出現在 PageRank 結果裡的那個；找不到就沿用原站碼。
+ */
+function pickDataStationId(
+  sameStationIds: string[],
+  prMap: Map<string, unknown>,
+  fallback: string
+): string {
+  return sameStationIds.find(id => prMap.has(id)) ?? fallback;
+}
 
 /**
  * GET /api/recommend
@@ -218,6 +231,10 @@ recommend.get('/', async (c) => {
       }, 404);
     }
 
+    // 同一實體站的所有站碼：用來找出有資料的代表站碼（dataFromId），並且不把出發站本身推薦回去
+    const sameStationIds = await getSameStationIds(c.env.mrt_rank_db, fromStation.name_zh);
+    let dataFromId = from;
+
     // Step 3: 決定資料來源（真實 vs 合成；range_type=year/holiday 走完全獨立的 generalized range 路徑）
     let usedRealData = false;
     let realDataMonth: { year: number; month: number; label: string } | null = null;
@@ -266,12 +283,12 @@ recommend.get('/', async (c) => {
       }
 
       if (dataMode === 'real' || dataMode === 'auto') {
-        const [prMap, transMap] = await Promise.all([
-          getRangePageRankMap(c.env.mrt_rank_db, rangeId, timePeriod),
-          getRangeTransitionMap(c.env.mrt_rank_db, from, rangeId, timePeriod),
-        ]);
+        const prMap = await getRangePageRankMap(c.env.mrt_rank_db, rangeId, timePeriod);
+        const transFromId = pickDataStationId(sameStationIds, prMap, from);
+        const transMap = await getRangeTransitionMap(c.env.mrt_rank_db, transFromId, rangeId, timePeriod);
         if (prMap.size > 0) {
           usedRealData = true;
+          dataFromId = transFromId;
           realPrMap = prMap;
           realTransMap = transMap;
           holidayRangeLabel = dateRange.label || `${requestedYear}年${holidayEvent.name_zh}`;
@@ -312,12 +329,12 @@ recommend.get('/', async (c) => {
       }
 
       if (dataMode === 'real' || dataMode === 'auto') {
-        const [prMap, transMap] = await Promise.all([
-          getRangePageRankMap(c.env.mrt_rank_db, rangeId, timePeriod),
-          getRangeTransitionMap(c.env.mrt_rank_db, from, rangeId, timePeriod),
-        ]);
+        const prMap = await getRangePageRankMap(c.env.mrt_rank_db, rangeId, timePeriod);
+        const transFromId = pickDataStationId(sameStationIds, prMap, from);
+        const transMap = await getRangeTransitionMap(c.env.mrt_rank_db, transFromId, rangeId, timePeriod);
         if (prMap.size > 0) {
           usedRealData = true;
+          dataFromId = transFromId;
           realPrMap = prMap;
           realTransMap = transMap;
           yearRangeLabel = dateRange.label || `${requestedYear}年（全年）`;
@@ -350,12 +367,12 @@ recommend.get('/', async (c) => {
       }
 
       if (targetMonth && (dataMode === 'real' || dataMode === 'auto')) {
-        const [prMap, transMap] = await Promise.all([
-          getRealPageRankMap(c.env.mrt_rank_db, targetMonth.year, targetMonth.month, timePeriod),
-          getRealTransitionMap(c.env.mrt_rank_db, from, targetMonth.year, targetMonth.month, timePeriod),
-        ]);
+        const prMap = await getRealPageRankMap(c.env.mrt_rank_db, targetMonth.year, targetMonth.month, timePeriod);
+        const transFromId = pickDataStationId(sameStationIds, prMap, from);
+        const transMap = await getRealTransitionMap(c.env.mrt_rank_db, transFromId, targetMonth.year, targetMonth.month, timePeriod);
         if (prMap.size > 0) {
           usedRealData = true;
+          dataFromId = transFromId;
           realDataMonth = targetMonth;
           realPrMap = prMap;
           realTransMap = transMap;
@@ -363,10 +380,10 @@ recommend.get('/', async (c) => {
       }
     }
 
-    // Step 4: 取得候選資料
+    // Step 4: 取得候選資料（以有資料的代表站碼查詢，R10 出發與 BL12 出發得到相同結果）
     const candidates = await getRecommendationCandidates(
       c.env.mrt_rank_db,
-      from,
+      dataFromId,
       timePeriod
     );
 
@@ -386,7 +403,7 @@ recommend.get('/', async (c) => {
         const realTrans = realTransMap.get(candidate.station.id);
         if (realTrans) {
           candidate.transitionProb = {
-            from_station_id: from,
+            from_station_id: dataFromId,
             to_station_id: candidate.station.id,
             time_period: timePeriod,
             raw_flow: realTrans.flow_count,
@@ -399,12 +416,13 @@ recommend.get('/', async (c) => {
 
     // Step 5: 計算推薦
     const recommendations = computeRecommendations(
-      from,
+      dataFromId,
       timePeriod,
       preference,
       candidates,
       DEFAULT_WEIGHTS,
-      topN
+      topN,
+      sameStationIds
     );
 
     // Step 6: 組裝回應

@@ -49,6 +49,17 @@ export async function getStationById(db: D1Database, id: string): Promise<Statio
   return result;
 }
 
+/**
+ * 取得同一實體站的所有站碼。轉乘站在 `stations` 表每條線各一列（如 BL12／R10 都是台北車站），
+ * 以 name_zh 對應同一實體站——與 resolveRangeStationId 使用同一規則。
+ */
+export async function getSameStationIds(db: D1Database, nameZh: string): Promise<string[]> {
+  const result = await db.prepare(
+    'SELECT id FROM stations WHERE name_zh = ? ORDER BY line, station_number'
+  ).bind(nameZh).all<{ id: string }>();
+  return (result.results ?? []).map(row => row.id);
+}
+
 /** 搜尋站點（支援中英文模糊搜尋） */
 export async function searchStations(db: D1Database, keyword: string): Promise<Station[]> {
   const result = await db.prepare(
@@ -318,6 +329,60 @@ export async function getRealOdFlow(
      LIMIT ?`
   ).bind(fromStationId, year, month, period, topN).all<RealOdFlowRow>();
   return result.results ?? [];
+}
+
+/**
+ * 把任意 `stations.id` 解析成它在某個月份 real_pagerank 實際使用的代表站碼。
+ * 與 resolveRangeStationId 同一規則（同名站碼視為同一實體站），只是查的是月份表；找不到回傳 null。
+ */
+export async function resolveMonthStationId(
+  db: D1Database,
+  stationId: string,
+  year: number,
+  month: number
+): Promise<string | null> {
+  const result = await db.prepare(
+    `SELECT r.station_id
+     FROM stations s1
+     JOIN stations s2 ON s2.name_zh = s1.name_zh
+     JOIN real_pagerank r ON r.station_id = s2.id AND r.year = ? AND r.month = ?
+     WHERE s1.id = ?
+     ORDER BY (s2.id = s1.id) DESC
+     LIMIT 1`
+  ).bind(year, month, stationId).first<{ station_id: string }>();
+  return result?.station_id ?? null;
+}
+
+/** 真實 OD 流量（某站出發，含所有時段；Station Detail 月份連結證據用，形狀與 getRangeOdFlowFrom 相同） */
+export async function getRealOdFlowFrom(
+  db: D1Database,
+  year: number,
+  month: number,
+  fromStationId: string
+): Promise<{ to_station_id: string; period: string; flow_count: number; name_zh: string; line: string; line_color: string }[]> {
+  const result = await db.prepare(
+    `SELECT f.to_station_id, f.period, f.flow_count, s.name_zh, s.line, s.line_color
+     FROM real_od_flow f
+     JOIN stations s ON f.to_station_id = s.id
+     WHERE f.from_station_id = ? AND f.year = ? AND f.month = ?`
+  ).bind(fromStationId, year, month).all();
+  return (result.results ?? []) as any;
+}
+
+/** 真實 OD 流量（流向某站，含所有時段；Station Detail 月份連結證據用） */
+export async function getRealOdFlowTo(
+  db: D1Database,
+  year: number,
+  month: number,
+  toStationId: string
+): Promise<{ from_station_id: string; period: string; flow_count: number; name_zh: string; line: string; line_color: string }[]> {
+  const result = await db.prepare(
+    `SELECT f.from_station_id, f.period, f.flow_count, s.name_zh, s.line, s.line_color
+     FROM real_od_flow f
+     JOIN stations s ON f.from_station_id = s.id
+     WHERE f.to_station_id = ? AND f.year = ? AND f.month = ?`
+  ).bind(toStationId, year, month).all();
+  return (result.results ?? []) as any;
 }
 
 /** 站點 PR 跨月趨勢 */

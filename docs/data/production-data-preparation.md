@@ -1,4 +1,8 @@
-# MetroPulse — Production Data Preparation
+# MetroPulse｜正式資料準備與隔離演練報告
+
+> 文件類型：歷史實作／驗收報告。原文的狀態、測試資料、指令、檔案行號與「目前」皆屬當時階段，不能直接當作現在的正式環境操作。
+> 閱讀導覽：[分類索引](README.md)｜[文件總覽](../README.md)｜[資料維運手冊](../operations/data-maintenance.md)。
+> 後續更新：後續已完成正式匯入與發布；本文的空正式庫、fixture、來源可下載月份與方案狀態是演練當下快照。
 
 日期：2026-09-18
 狀態：**Inventory ＋ 正式資料規劃 ＋ disposable dry run**，未對 production `mrt-rank-db` 寫入、未部署網站、未修改推薦演算法、未新增功能。

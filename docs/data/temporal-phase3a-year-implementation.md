@@ -1,4 +1,7 @@
-# MetroPulse — Temporal Phase 3A: Monthly + Year Recommendation
+# MetroPulse｜第 3A 階段：年度推薦實作報告
+
+> 文件類型：歷史實作／驗收報告。原文的狀態、測試資料、指令、檔案行號與「目前」皆屬當時階段，不能直接當作現在的正式環境操作。
+> 閱讀導覽：[分類索引](README.md)｜[文件總覽](../README.md)｜[資料維運手冊](../operations/data-maintenance.md)。
 
 日期：2026-09-17
 狀態：已在本地完整驗證（含一個合成但結構真實的完整年度 fixture）；**未 deploy production、未對 remote D1 寫入任何 Phase 3A 資料**

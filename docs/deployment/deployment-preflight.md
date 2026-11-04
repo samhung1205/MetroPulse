@@ -1,4 +1,7 @@
-# MetroPulse — Deployment Preflight（Existing Pages Target / Automation / Git Readiness）
+# MetroPulse｜正式部署前檢查報告
+
+> 文件類型：歷史實作／驗收報告。原文的狀態、測試資料、指令、檔案行號與「目前」皆屬當時階段，不能直接當作現在的正式環境操作。
+> 閱讀導覽：[分類索引](README.md)｜[文件總覽](../README.md)｜[部署操作手冊](../operations/deployment.md)。
 
 日期：2026-09-19
 狀態：**Audit only**。未 deploy、未 merge、未 push、未新增自動化、未修改 README／AGENTS.md。

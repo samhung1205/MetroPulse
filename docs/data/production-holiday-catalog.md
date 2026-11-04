@@ -1,4 +1,8 @@
-# MetroPulse — Production Holiday Catalog
+# MetroPulse｜正式連假名冊研究與規劃報告
+
+> 文件類型：歷史設計／規劃報告。原文的狀態、測試資料、指令、檔案行號與「目前」皆屬當時階段，不能直接當作現在的正式環境操作。
+> 閱讀導覽：[分類索引](README.md)｜[文件總覽](../README.md)｜[資料維運手冊](../operations/data-maintenance.md)。
+> 後續更新：後續正式登錄與匯入結果見 production-batch5a-holiday.md、production-batch5b-final-backfill.md；本文保留規劃當下的判斷。
 
 日期：2026-09-18
 狀態：**研究與規劃文件，本身不對 production 執行任何寫入**。未 INSERT `holiday_events`、未修改任何既有列、未執行 Batch 4、未 deploy。

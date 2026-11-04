@@ -1,4 +1,8 @@
-# MetroPulse — Temporal Data Capability Audit
+# MetroPulse｜時間範圍功能初始稽核報告
+
+> 文件類型：歷史實作／驗收報告。原文的狀態、測試資料、指令、檔案行號與「目前」皆屬當時階段，不能直接當作現在的正式環境操作。
+> 閱讀導覽：[分類索引](README.md)｜[文件總覽](../README.md)｜[資料維運手冊](../operations/data-maintenance.md)。
+> 後續更新：本文「不支援」描述的是功能擴充前的稽核狀態；後續已完成指定月份、年度、連假與跨年比較。
 
 日期：2026-09-16
 範圍：`uiux-redesign` 分支（`main` 尚未合併此分支；`main` 完全不含 `real_*` 資料表、`/api/analytics/*`、月份分析頁與 [08-final-release-audit.md](../uiux/08-final-release-audit.md)，該文件只存在於 `uiux-redesign`）。本稽核僅讀取程式與 migrations，未執行 import、未修改推薦公式、未部署。

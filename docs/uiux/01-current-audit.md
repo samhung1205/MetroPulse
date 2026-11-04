@@ -1,4 +1,7 @@
-# MetroPulse — Current UI/UX Audit
+# MetroPulse｜介面與操作體驗初始稽核報告
+
+> 文件類型：歷史實作／驗收報告。原文的狀態、測試資料、指令、檔案行號與「目前」皆屬當時階段，不能直接當作現在的正式環境操作。
+> 閱讀導覽：[分類索引](README.md)｜[文件總覽](../README.md)｜[使用說明書](../../README.md)。
 
 Method: dual-agent（A: `/root/design_review` · B: `/root/technical_audit`），主評估者交叉驗證與整合。
 

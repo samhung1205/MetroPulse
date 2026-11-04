@@ -1,4 +1,8 @@
-# MetroPulse — Production Initialization Runbook
+# MetroPulse｜首次正式資料初始化計畫
+
+> 文件類型：歷史設計／規劃報告。原文的狀態、測試資料、指令、檔案行號與「目前」皆屬當時階段，不能直接當作現在的正式環境操作。
+> 閱讀導覽：[分類索引](README.md)｜[文件總覽](../README.md)｜[資料維運手冊](../operations/data-maintenance.md)。
+> 後續更新：首次回補已完成。本文的「待執行」與批次指令保留為當時計畫，不供例行重跑；現在新月份流程另見資料維運手冊。
 
 日期：2026-09-18
 狀態：**待執行的正式 runbook**，本文件本身未對 production `mrt-rank-db` 寫入、未部署網站。

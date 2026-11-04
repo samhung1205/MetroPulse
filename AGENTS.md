@@ -1,4 +1,6 @@
-# AGENTS.md
+# MetroPulse｜AI 開發協作規則
+
+此檔保留在根目錄供 AI 工具載入；下方英文規則保留原有約束。一般使用請讀 [README 使用說明書](README.md)，開發請讀[開發指南](docs/development/README.md)，正式資料操作請讀[資料維運手冊](docs/operations/data-maintenance.md)。歷程報告由 [docs 文件總覽](docs/README.md)分類閱讀。
 
 ## Project
 MetroPulse
@@ -42,7 +44,7 @@ existing lunar-new-year entries. Treat any script or query touching this databas
 production state, not a disposable sandbox — local `.wrangler/state/v3/d1` and any `--db-name`
 other than `mrt-rank-db` are the safe places to experiment.
 
-Temporal data model (five tables, see README "生產環境與資料維運" for full detail):
+Temporal data model (five tables, see [docs/operations/data-maintenance.md](docs/operations/data-maintenance.md) for full detail):
 - `daily_od_flow` — rolling 18-month window, sole input for range materialization.
 - `range_od_flow` / `range_pagerank` — permanent, pre-aggregated per `range_id`
   (`month:YYYY-MM` / `year:YYYY` / `holiday:<event_key>:YYYY`). Production queries read these,
