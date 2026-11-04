@@ -284,7 +284,7 @@ export async function getRealPageRank(
   const result = await db.prepare(
     `SELECT r.station_id, r.period, r.year, r.month,
             r.pr_value, r.pr_rank, r.normalized_score,
-            s.name_zh, s.line, s.line_color, s.is_transfer_station
+            s.name_zh, s.line, s.line_color, s.is_transfer_station, s.transfer_lines
      FROM real_pagerank r
      JOIN stations s ON r.station_id = s.id
      WHERE r.year = ? AND r.month = ? AND r.period = ?
@@ -556,7 +556,7 @@ export async function getRangePageRank(
   const result = await db.prepare(
     `SELECT r.station_id, r.period, r.range_id,
             r.pr_value, r.pr_rank, r.normalized_score,
-            s.name_zh, s.line, s.line_color, s.is_transfer_station
+            s.name_zh, s.line, s.line_color, s.is_transfer_station, s.transfer_lines
      FROM range_pagerank r
      JOIN stations s ON r.station_id = s.id
      WHERE r.range_id = ? AND r.period = ?

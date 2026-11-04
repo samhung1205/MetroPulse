@@ -815,6 +815,23 @@ const MRTMap = (() => {
     };
     svg.addEventListener('pointerup', finishPointer);
     svg.addEventListener('pointercancel', finishPointer);
+    // 手機上站點圓點只有幾個像素：點在站點附近（22px 內，即 44px 觸控目標）就選最近的站
+    svg.addEventListener('click', event => {
+      if (_suppressNextStationClick || event.target.closest('.mrt-station-hit')) return;
+      const ctm = svg.getScreenCTM();
+      if (!ctm || !ctm.a) return;
+      const point = new DOMPoint(event.clientX, event.clientY).matrixTransform(ctm.inverse());
+      const threshold = 22 / ctm.a;
+      let nearest = null;
+      let nearestDistance = Infinity;
+      _stationGroups.forEach(group => {
+        const distance = Math.hypot(group.x - point.x, group.y - point.y);
+        if (distance < nearestDistance) { nearest = group; nearestDistance = distance; }
+      });
+      if (!nearest || nearestDistance > threshold) return;
+      const opener = svg.querySelector('[data-station-target="' + nearest.key + '"]');
+      handleStationGroupClick({ currentTarget: opener }, nearest);
+    });
   }
 
   function drawHitTargets(svg) {

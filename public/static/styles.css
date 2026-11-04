@@ -230,7 +230,7 @@ input { caret-color: var(--mp-accent); }
 .mp-panel-heading { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: .5rem 1.5rem; padding-bottom: var(--mp-space-4); }
 .mp-panel-heading span { color: var(--mp-text-muted); font-size: var(--mp-type-small); }
 .mp-ranking-list { border-top: 1px solid var(--mp-border); }
-.mp-ranking-row { display: grid; grid-template-columns: 2rem 2.5rem minmax(0, 1fr) auto; align-items: center; gap: .75rem; min-height: 64px; padding-block: .75rem; border-bottom: 1px solid var(--mp-border); }
+.mp-ranking-row { display: grid; grid-template-columns: 2rem 4.5rem minmax(0, 1fr) auto; align-items: center; gap: .75rem; min-height: 64px; padding-block: .75rem; border-bottom: 1px solid var(--mp-border); }
 .mp-ranking-rank { color: var(--mp-text-muted); text-align: end; font-variant-numeric: tabular-nums; }
 .mp-ranking-station { min-width: 0; }
 .mp-ranking-station > a { color: var(--mp-text); font-weight: 700; text-decoration: underline; text-underline-offset: 3px; }
@@ -268,7 +268,7 @@ input { caret-color: var(--mp-accent); }
   .mp-detail-action .mp-btn-secondary { width: 100%; }
   .mp-detail-chart { height: 280px; }
   .mp-data-table { min-width: 30rem; }
-  .mp-ranking-row { grid-template-columns: 1.5rem 2.5rem minmax(0, 1fr); }
+  .mp-ranking-row { grid-template-columns: 1.5rem 4.5rem minmax(0, 1fr); }
   .mp-ranking-row > strong { grid-column: 3; }
   .mp-tabs { gap: 0 1rem; }
 }
@@ -303,7 +303,9 @@ input { caret-color: var(--mp-accent); }
 .mp-home .mp-query-secondary:hover:not(:disabled) { background: var(--mp-bg-elevated); }
 .mp-home .mp-query-primary:hover:not(:disabled) { background: var(--mp-accent-hover); }
 .mp-home .mp-query-secondary:disabled { cursor: default; color: var(--mp-border-strong); border-color: var(--mp-border-strong); }
-.mp-home .mp-query-primary:disabled { cursor: wait; background: var(--mp-disabled-text); border-color: var(--mp-disabled-text); }
+/* 停用與啟用要一眼分得出來；查詢中（aria-busy）則保持深色，表示正在處理而不是不能按 */
+.mp-home .mp-query-primary:disabled { cursor: not-allowed; background: var(--mp-disabled-bg); border-color: var(--mp-border-strong); color: var(--mp-disabled-text); box-shadow: none; }
+.mp-home .mp-query-primary[aria-busy="true"]:disabled { cursor: wait; background: var(--mp-accent-hover); border-color: var(--mp-accent-hover); color: var(--mp-on-accent); }
 .mp-home .mp-query-help { margin-top: 8px; color: var(--mp-text-muted); font-size: 14px; line-height: 1.6; }
 .mp-home .mp-query-help:empty { display: none; }
 .mp-home .mp-query-error { color: var(--mp-error); margin-top: 8px; font-size: 14px; line-height: 1.6; }
@@ -361,6 +363,9 @@ input { caret-color: var(--mp-accent); }
 .mp-home #map-heading,
 .mp-home #map-toggle,
 .mp-home #results-heading { scroll-margin-top: var(--mp-query-scroll-offset); }
+/* 驗證失敗時捲動到欄位：保留 sticky header 高度，控制項再多留一行讓標籤可見 */
+.mp-home .mp-query-field { scroll-margin-top: var(--mp-query-scroll-offset, 140px); }
+.mp-home .mp-query-control { scroll-margin-top: calc(var(--mp-query-scroll-offset, 140px) + 2.5rem); }
 .mp-home .mp-query-layout :is(button, input, select, a):focus-visible,
 .mp-home #edit-query:focus-visible,
 .mp-home #results-heading:focus-visible,
@@ -409,29 +414,33 @@ input { caret-color: var(--mp-accent); }
 .mp-query-summary dt { font-size: var(--mp-type-small); color: var(--mp-text-muted); }
 .mp-query-summary dd { font-weight: 600; }
 .mp-query-summary dd span { font-weight: 400; font-size: var(--mp-type-small); }
-.mp-data-note { margin-top: 1.5rem; max-width: 48rem; }
+.mp-data-note { max-width: 48rem; }
 .mp-data-note p:first-child { font-weight: 600; }
 .mp-data-note p + p, .mp-score-note { color: var(--mp-text-muted); font-size: var(--mp-type-small); margin-top: .5rem; }
 .mp-score-note a { display: inline-flex; min-height: 44px; align-items: center; margin-left: .5rem; text-decoration: underline; text-underline-offset: 4px; }
-.mp-score-key { margin-top: 1rem; }
 .mp-score-legend { display: flex; flex-wrap: wrap; gap: .25rem 1.25rem; font-size: var(--mp-type-small); font-weight: 600; }
 .mp-score-legend span { display: inline-flex; align-items: center; gap: .375rem; }
 .mp-score-legend span::before { content: ""; width: .875rem; height: .5rem; border-radius: 1px; background: var(--mp-score-part); }
 [data-part="pr"] { --mp-score-part: var(--mp-score-pr); }
 [data-part="flow"] { --mp-score-part: var(--mp-score-flow); }
 [data-part="pref"] { --mp-score-part: var(--mp-score-pref); }
-.mp-results-body { display: grid; gap: 1rem; margin-top: 1.5rem; }
-.mp-results-map { margin: 0; }
-.mp-results-body > .mp-recommendations { margin-top: 0; }
+/* 手機：圖例一行 → 推薦卡 → 路網縮圖 → 資料說明，送出後第一屏就看得到第 1 名 */
+.mp-results-body { display: flex; flex-direction: column; gap: 1rem; margin-top: 1.5rem; }
+.mp-results-body > .mp-score-legend { order: 1; }
+.mp-results-body > .mp-recommendations { order: 2; margin-top: 0; }
+.mp-results-map { order: 3; margin: 0; }
+.mp-results-meta { order: 4; }
 .mp-results-map-canvas { aspect-ratio: 16 / 10; overflow: hidden; background: var(--mp-surface); border-block: 1px solid var(--mp-border); }
 .mp-results-map-canvas svg { display: block; }
 .mp-results-map figcaption { margin-top: .5rem; color: var(--mp-text-muted); font-size: var(--mp-type-caption); line-height: 1.5; }
 @media (min-width: 1024px) {
-  /* 桌機：縮圖固定在清單右側，捲動五張卡時位置對照一直看得到 */
-  .mp-results-body { grid-template-columns: minmax(0, 1fr) minmax(320px, 400px); column-gap: var(--mp-space-8); align-items: start; }
-  .mp-results-map { grid-column: 2; grid-row: 1; position: sticky; top: var(--mp-query-scroll-offset, 96px); }
+  /* 桌機：資料說明與圖例在清單上方，縮圖固定在右側，捲動五張卡時位置對照一直看得到 */
+  .mp-results-body { display: grid; grid-template-columns: minmax(0, 1fr) minmax(320px, 400px); grid-template-areas: "meta map" "legend map" "list map"; grid-template-rows: auto auto 1fr; column-gap: var(--mp-space-8); align-items: start; }
+  .mp-results-meta { grid-area: meta; }
+  .mp-results-body > .mp-score-legend { grid-area: legend; }
+  .mp-results-body > .mp-recommendations { grid-area: list; }
+  .mp-results-map { grid-area: map; position: sticky; top: var(--mp-query-scroll-offset, 96px); }
   .mp-results-map-canvas { aspect-ratio: 1 / 1; }
-  .mp-results-body > .mp-recommendations { grid-column: 1; grid-row: 1; }
 }
 .mp-recommendations { list-style: none; margin: 1rem 0 0; padding: 0; }
 .mp-recommendation { display: grid; grid-template-columns: 2.5rem minmax(0, 1fr); gap: 1rem; padding-block: 2rem; border-bottom: 1px solid var(--mp-border); }
@@ -468,6 +477,8 @@ input { caret-color: var(--mp-accent); }
 /* Methodology is documentation, not a second dashboard. */
 .mp-method { padding-block: 2rem 3rem; border-top: 1px solid var(--mp-border); scroll-margin-top: var(--mp-query-scroll-offset, 140px); }
 .mp-method h2 { font-size: var(--mp-type-section); line-height: 1.35; font-weight: 700; }
+.mp-method .mp-text-link { margin-top: .5rem; }
+.mp-method-page-body { border-top: 0; padding-top: var(--mp-space-8); }
 .mp-method-lead { max-width: 44rem; margin-top: 1rem; font-size: 1rem; }
 .mp-method-section { display: grid; gap: 1rem; padding-top: 2rem; margin-top: 2rem; border-top: 1px solid var(--mp-border); }
 .mp-method h3 { font-weight: 700; font-size: var(--mp-type-station); line-height: 1.4; }
