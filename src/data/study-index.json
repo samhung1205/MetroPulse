@@ -1,0 +1,215 @@
+{
+ "months": [
+  "202501",
+  "202502",
+  "202503",
+  "202504",
+  "202505",
+  "202506",
+  "202507",
+  "202508",
+  "202509",
+  "202510",
+  "202511",
+  "202512",
+  "202601",
+  "202602",
+  "202603",
+  "202604",
+  "202605",
+  "202606",
+  "202607",
+  "202608",
+  "202609",
+  "202610",
+  "202611"
+ ],
+ "leaders": {
+  "morning_peak": [
+   "台北車站",
+   "南京復興",
+   "市政府"
+  ],
+  "morning": [
+   "台北車站",
+   "市政府",
+   "忠孝復興"
+  ],
+  "noon": [
+   "台北車站",
+   "西門",
+   "中山"
+  ],
+  "afternoon": [
+   "台北車站",
+   "西門",
+   "中山"
+  ],
+  "evening_peak": [
+   "台北車站",
+   "西門",
+   "板橋"
+  ],
+  "night": [
+   "台北車站",
+   "西門",
+   "板橋"
+  ]
+ },
+ "ranges": [
+  {
+   "id": "year-2025",
+   "type": "year",
+   "label": "2025年",
+   "start": "2025-01-01",
+   "end": "2025-12-31",
+   "days": 365
+  },
+  {
+   "id": "lunar-new-year-2025",
+   "type": "holiday",
+   "label": "2025年春節",
+   "start": "2025-01-25",
+   "end": "2025-02-02",
+   "days": 9
+  },
+  {
+   "id": "peace-memorial-day-2025",
+   "type": "holiday",
+   "label": "2025年和平紀念日",
+   "start": "2025-02-28",
+   "end": "2025-03-02",
+   "days": 3
+  },
+  {
+   "id": "qingming-childrens-day-2025",
+   "type": "holiday",
+   "label": "2025年兒童節及民族掃墓節",
+   "start": "2025-04-03",
+   "end": "2025-04-06",
+   "days": 4
+  },
+  {
+   "id": "dragon-boat-2025",
+   "type": "holiday",
+   "label": "2025年端午節",
+   "start": "2025-05-30",
+   "end": "2025-06-01",
+   "days": 3
+  },
+  {
+   "id": "mid-autumn-2025",
+   "type": "holiday",
+   "label": "2025年中秋節",
+   "start": "2025-10-04",
+   "end": "2025-10-06",
+   "days": 3
+  },
+  {
+   "id": "national-day-2025",
+   "type": "holiday",
+   "label": "2025年國慶日",
+   "start": "2025-10-10",
+   "end": "2025-10-12",
+   "days": 3
+  },
+  {
+   "id": "lunar-new-year-2026",
+   "type": "holiday",
+   "label": "2026年春節",
+   "start": "2026-02-14",
+   "end": "2026-02-22",
+   "days": 9
+  },
+  {
+   "id": "peace-memorial-day-2026",
+   "type": "holiday",
+   "label": "2026年和平紀念日",
+   "start": "2026-02-27",
+   "end": "2026-03-01",
+   "days": 3
+  },
+  {
+   "id": "qingming-childrens-day-2026",
+   "type": "holiday",
+   "label": "2026年兒童節及清明節",
+   "start": "2026-04-03",
+   "end": "2026-04-06",
+   "days": 4
+  },
+  {
+   "id": "dragon-boat-2026",
+   "type": "holiday",
+   "label": "2026年端午節",
+   "start": "2026-06-19",
+   "end": "2026-06-21",
+   "days": 3
+  },
+  {
+   "id": "mid-autumn-2026",
+   "type": "holiday",
+   "label": "2026年中秋節",
+   "start": "2026-09-25",
+   "end": "2026-09-28",
+   "days": 4
+  },
+  {
+   "id": "national-day-2026",
+   "type": "holiday",
+   "label": "2026年國慶日",
+   "start": "2026-10-09",
+   "end": "2026-10-11",
+   "days": 3
+  }
+ ],
+ "events": [
+  {
+   "key": "lunar-new-year",
+   "name": "春節",
+   "ranges": [
+    "lunar-new-year-2025",
+    "lunar-new-year-2026"
+   ]
+  },
+  {
+   "key": "peace-memorial-day",
+   "name": "和平紀念日",
+   "ranges": [
+    "peace-memorial-day-2025",
+    "peace-memorial-day-2026"
+   ]
+  },
+  {
+   "key": "qingming-childrens-day",
+   "name": "兒童節和清明節",
+   "ranges": [
+    "qingming-childrens-day-2025",
+    "qingming-childrens-day-2026"
+   ]
+  },
+  {
+   "key": "dragon-boat",
+   "name": "端午節",
+   "ranges": [
+    "dragon-boat-2025",
+    "dragon-boat-2026"
+   ]
+  },
+  {
+   "key": "mid-autumn",
+   "name": "中秋節",
+   "ranges": [
+    "mid-autumn-2025",
+    "mid-autumn-2026"
+   ]
+  },
+  {
+   "key": "national-day",
+   "name": "國慶日",
+   "ranges": [
+    "national-day-2025",
+    "national-day-2026"
+   ]
+  }
+ ]
+}

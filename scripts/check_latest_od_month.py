@@ -8,14 +8,14 @@ MetroPulse — monthly OD data availability checker（只讀，不寫 D1／R2，
 人工觸發時機，而不是每次都要手動去官網確認。
 
 做的事：
-  1. 透過 production 網站自己的公開唯讀 API（GET /api/analytics/months，不需要任何
-     Cloudflare 憑證）取得目前 production 已匯入的最新月份。
+  1. 讀正式網站首頁（GET /，不需要任何 Cloudflare 憑證），從 <body data-month="YYYYMM"> 取得
+     網站目前使用的月份。新版網站全是靜態檔，沒有 /api。
   2. 算出下一個月，用與 import_od_data.py 完全相同的 URL 規則（直接 import 該函式，
      避免規則兩邊各自維護、日後漂移）組出候選 CSV URL。
   3. 對候選 URL 發 HTTP HEAD（不是 GET），只看是否存在與檔案大小，不下載任何 CSV 內容。
 
 明確不做的事：不寫 daily_od_flow／range_*／holiday_events，不上傳 R2，不下載 CSV 本體，
-不觸發 import_od_data.py。這支腳本的唯一輸出是「有沒有新月份可以匯入」這個判斷。
+不觸發 import_od_data.py 或 update_month.py。唯一輸出是「網站是不是比官方資料舊」這個判斷。
 
 用法：
   python3 scripts/check_latest_od_month.py
@@ -32,8 +32,8 @@ Exit code：
 """
 
 import argparse
-import json
 import os
+import re
 import sys
 import time
 import urllib.error
@@ -84,15 +84,13 @@ def next_month(year: int, month: int) -> tuple[int, int]:
 
 
 def get_latest_production_month(base_url: str, timeout: int) -> tuple[int, int]:
-    """讀 production 網站自己的公開唯讀 API，取得目前已匯入的最新月份。不需要任何 Cloudflare 憑證——
-    這是給一般使用者用的 HTTPS 公開端點，跟直接查詢 D1 資料庫是兩回事。"""
-    url = f"{base_url.rstrip('/')}/api/analytics/months"
-    req = urllib.request.Request(url, headers={'User-Agent': 'metropulse-availability-checker'})
-    payload = read_http_with_retries(req, timeout, json.load)
-    if not payload.get('success') or not payload.get('months'):
-        raise RuntimeError(f"/api/analytics/months 回應不含任何月份資料：{json.dumps(payload, ensure_ascii=False)[:200]}")
-    latest = max(payload['months'], key=lambda m: (m['year'], m['month']))
-    return latest['year'], latest['month']
+    """讀正式網站首頁標示的資料月份。只讀公開的靜態頁，不查詢 D1。"""
+    req = urllib.request.Request(base_url.rstrip('/') + '/', headers={'User-Agent': 'metropulse-availability-checker'})
+    page = read_http_with_retries(req, timeout, lambda resp: resp.read()).decode('utf-8', 'replace')
+    found = re.search(r'<body[^>]*\bdata-month="(20\d{2})(0[1-9]|1[0-2])"', page)
+    if not found:
+        raise RuntimeError('首頁沒有 data-month，無法判斷網站使用的月份')
+    return int(found[1]), int(found[2])
 
 
 def check_upstream_availability(year: int, month: int, timeout: int) -> tuple[bool, dict]:
@@ -154,7 +152,7 @@ def main() -> int:
             latest_year, latest_month = args.year, args.month
             print(f"[1/2] 使用手動指定的目前最新月份：{latest_year}-{latest_month:02d}（略過查詢 {args.base_url}）")
         else:
-            print(f"[1/2] 查詢 production 目前最新月份（{args.base_url}/api/analytics/months）...")
+            print(f"[1/2] 查詢 production 目前最新月份（{args.base_url}/）...")
             latest_year, latest_month = get_latest_production_month(args.base_url, args.timeout)
             print(f"  production 目前最新月份：{latest_year}-{latest_month:02d}")
 
@@ -171,7 +169,7 @@ def main() -> int:
 
         result = 'NEW_MONTH_AVAILABLE' if available else 'NO_NEW_DATA'
         print(f"\n{'✅' if available else 'ℹ️ '} {result}"
-              + (f"：{n_year}-{n_month:02d} 資料已發布，可安排 production import。"
+              + (f"：{n_year}-{n_month:02d} 資料已發布，網站還沒有。"
                  if available else f"：{n_year}-{n_month:02d} 尚未發布，暫無需動作。"))
 
         write_github_output({

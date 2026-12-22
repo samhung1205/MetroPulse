@@ -169,7 +169,7 @@ def main():
     # 2. yearly PageRank 全站 correctness
     # ------------------------------------------------------------
     print("\n[2/3] yearly PageRank 全站 correctness")
-    # 用 ETL 實際使用的「去重後站點清單」長度做基準（118 站），不是 stations 表的原始列數（136 列，
+    # 用 ETL 實際使用的「去重後站點清單」長度做基準（119 站），不是 stations 表的原始列數（136 列，
     # 含 STATION_MAP 別名對應到同一站碼前去重的重複列）——PageRank 計算的宇宙是前者，不是後者。
     station_count = len(get_all_station_ids())
     pr_rows = d1_query(

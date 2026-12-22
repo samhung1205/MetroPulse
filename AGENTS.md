@@ -1,227 +1,29 @@
-# MetroPulse｜AI 開發協作規則
+# MetroPulse 開發指引
 
-此檔保留在根目錄供 AI 工具載入；下方英文規則保留原有約束。一般使用請讀 [README 使用說明書](README.md)，開發請讀[開發指南](docs/development/README.md)，正式資料操作請讀[資料維運手冊](docs/operations/data-maintenance.md)。歷程報告由 [docs 文件總覽](docs/README.md)分類閱讀。
+以歷史旅運資料，依出發站、時段、偏好提供可解釋的前五站推薦。不要把結果描述為即時擁擠度。保留 Hono、TypeScript、Vite、Cloudflare Pages、D1 與 Wrangler 的現有路由及部署方式，未明確要求遷移時不換框架。
 
-## Project
-MetroPulse
+## 先確認影響範圍
 
-## One-line Summary
-MetroPulse is a Taipei Metro recommendation web app extended from an academic PageRank-based passenger-flow research project.
+- 操作看 [README](README.md)，開發看 [開發指南](docs/development/README.md)，其他報告查 [文件索引](docs/README.md)。先查相關實作，簡述現況、風險與計畫。保留展示流程，避免無關搬移、改名或重寫。反覆出現結構問題、阻礙開發或使用者要求時才規劃大幅重構。
+- **遠端 D1 的匯入和清理暫停，部署要人工同意**。新版網站是純靜態檔，不讀 D1。碰 D1 前先讀 [D1 額度檢查](docs/operations/d1-budget.md) 與 [維運手冊](docs/operations/data-maintenance.md)，確認成本與人工授權。預算通知不會阻止超額。實驗使用已確認隔離的本機 D1，其他庫名不保證安全。
+- 分清新版靜態網站、保留的舊版程式和已部署的版本。正式資料涵蓋日期、完整度與版本需查當前證據。
 
-## Current Stack
-Keep and extend the existing stack unless explicitly asked to change it:
-- Hono
-- TypeScript
-- Vite
-- Cloudflare Pages
-- Cloudflare D1
-- Wrangler
+## 推薦與資料契約
 
-Do **not** rewrite the project into React/Next.js or another stack unless the task explicitly requires a migration plan.
+- 新版頁面在 `src/home/`、`src/study/`、`src/city/`、`src/station/`、`src/method/`，公式在 `src/lib/trial.ts`，資料在 `public/data/`。舊版入口 `src/index.ts`，路由 `src/routes/`，查詢 `src/db/`。依 [研究方法](docs/research/recommendation-method.md) 核對各版本評分。保留 `p_ij = 0.85 * e_ij / s_i + 0.15 / n` 與冪次法。區分 PageRank、方向流量、偏好與旅行成本，真實模式缺值不可混入展示資料。說明排名變更的理由及使用者影響。
+- 維持六時段。23 時與凌晨 0 到 6 時排除，跨夜營運另做特定活動分析。
+- `daily_od_flow` 預設滾動保留 18 個月。正式範圍查詢讀永久的 `range_od_flow` 與 `range_pagerank`。完整度查 `date_ranges`，假期定義以 `holiday_events` 為準。
+- 月份與連假由每日流量聚合。年度按時段加總 12 個月 OD，重建矩陣並重跑冪次法，禁止平均月排名或以單次全年逐日掃描取代。年度與連假遇已完成範圍須拒絕重算並回傳非零。
+- 用 `scripts/` 的 `verify_range_parity.py`、`verify_year_parity.py`、`verify_holiday_parity.py` 核對各時段與獨立逐日加總一致，119 站齊全（新北投獨立為 `R22A`）、排名 1–119 無重複、機率總和約 1。
 
-## Core Product Goal
-Build and improve a demo-ready, explainable recommendation website where users can:
-- choose an origin station
-- choose a time period
-- choose a preference type
-- receive Top 5 recommended stations with reasons
+## 正式維運限制
 
-## Core Research Logic
-The project must preserve the original research background:
-- `e_ij`: passenger flow from station `i` to station `j`
-- `s_i`: total outbound flow from station `i`
-- `p_ij = gamma * (e_ij / s_i) + (1 - gamma) * (1 / n)`
-- `gamma = 0.85`
-- Power Method computes PageRank
-- `PR_j` represents station popularity / importance in a given time period
+- `.github/workflows/monthly-data-check.yml` 只查可用性與更新 Issue。`monthly-static-update.yml` 執行 `npm run update:month`，只產生靜態檔並開 PR，不碰 D1、不部署，見[每月更新](docs/operations/monthly-update.md)。`monthly-data-import.yml` 僅人工觸發，保留全域序列化、`cancel-in-progress: false`、預算預檢、匯入、原始 CSV 歸檔至 `metropulse-raw-od-archive`、月度驗證 6/6、年度與選用連假物化及驗證、推薦基準。任一步失敗即停。
+- 僅匯入新月份。下載、歸檔及寫入前攔截 `MONTH_ALREADY_IMPORTED` 和 `MONTH_IMPORT_STATE_CONFLICT`。後續驗證失敗時先查現況，禁止自動覆寫。`--maintenance-reimport` 限人工維護，不能放進例行工作流。
+- `scripts/retention.py` 只能清除 `daily_od_flow`。未物化或未完整的關聯年度或連假阻擋清除，保留明示 `--acknowledge-unmaterialized-ranges` 例外。用 `--batch-days` 分批（預設 7 天），中斷後依剩餘範圍續跑。
+- 正式刪除、清理或 schema 變更先 `--dry-run` 並人工審閱，執行前立即以 `wrangler d1 time-travel info <db>` 留存新復原書籤。僅試跑可排程，永不自動 `--purge`。
+- 部署依[部署手冊](docs/operations/deployment.md)，只上傳 `scripts/output/site.nosync`，不上傳 `dist/`。只用既有 Pages `metro-go`（Direct Upload，正式分支 `main`），維持 `mrt_rank_db` → `mrt-rank-db`。不新增網站或主機名，不自行換庫。R2 只歸檔，線上查詢不加 R2 binding。
 
-## Production Data & Temporal Architecture
-Production `mrt-rank-db` (Cloudflare D1) holds **real passenger-flow data**, not test fixtures —
-as of this writing, daily granularity covers 2025-03-19..2026-08-31 (rolling 18-month retention
-window on `daily_od_flow`; 2025-01-01..2025-03-18 daily rows were already purged per policy),
-`year:2025` is fully materialized, and `holiday_events` has 10 confirmed holiday ranges plus the
-existing lunar-new-year entries. Treat any script or query touching this database as touching real
-production state, not a disposable sandbox — local `.wrangler/state/v3/d1` and any `--db-name`
-other than `mrt-rank-db` are the safe places to experiment.
+## 驗證
 
-Temporal data model (five tables, see [docs/operations/data-maintenance.md](docs/operations/data-maintenance.md) for full detail):
-- `daily_od_flow` — rolling 18-month window, sole input for range materialization.
-- `range_od_flow` / `range_pagerank` — permanent, pre-aggregated per `range_id`
-  (`month:YYYY-MM` / `year:YYYY` / `holiday:<event_key>:YYYY`). Production queries read these,
-  never `daily_od_flow` directly.
-- `date_ranges` — completeness/coverage bookkeeping per range.
-- `holiday_events` — human-maintained holiday metadata; the only source of truth for which
-  holidays exist and their date ranges.
-
-**Year aggregation must be rebuilt from monthly `range_od_flow`, never from averaging monthly
-PageRank values.** PageRank is not a linearly additive quantity — the only correct way to compute
-`year:YYYY` is to sum the 12 months' `range_od_flow` (batched by period to avoid a remote D1 CPU
-limit on scanning ~22M+ row `daily_od_flow` in one query), rebuild the transition matrix, and rerun
-Power Method from scratch. `materialize_year_range.py` already does this correctly — do not
-"optimize" it back into a direct full-year `daily_od_flow` scan or into averaging per-month
-`pr_value`.
-
-Every temporal script's correctness is judged against these invariants (see `verify_range_parity.py`
-/ `verify_year_parity.py` / `verify_holiday_parity.py`):
-- **OD conservation**: aggregated `range_od_flow` totals per period must exactly match an
-  independent `daily_od_flow` scan.
-- **118-station coverage**: PageRank output must cover all 118 stations with no gaps, `pr_value`
-  summing to ≈1.0 (Power Method normalization invariant), `pr_rank` a complete 1..118 permutation.
-- **No silent downgrade**: `materialize_year_range.py` / `materialize_holiday_range.py` must refuse
-  (non-zero exit) to recompute a range that is already `is_complete=1` — this protects a completed
-  range from ever being accidentally clobbered by a re-run.
-
-## Retention & Purge Rules
-`daily_od_flow` retention is `scripts/retention.py`, rolling 18-month window by default. It only
-ever deletes from `daily_od_flow` — `range_*` / `date_ranges` / `holiday_events` / `real_*` /
-`data_months` / `stations` have no delete path in this script and must never gain one without an
-explicit, separate decision.
-- **A connected holiday/year still marked incomplete in `date_ranges` (including one that has
-  never been materialized at all) blocks purge of any date it covers**, unless the caller passes
-  `--acknowledge-unmaterialized-ranges` explicitly — never make this the default.
-- Production-scale purges must be **batch-deleted** (`--batch-days`, default 7) — a single
-  unbatched DELETE over the full window can exceed D1's CPU time limit (code 7429) and be rolled
-  back cleanly, but wastes the run. Batches are resumable: re-running after a partial failure picks
-  up from whatever is still in scope, no manual bookkeeping needed.
-- **Any production destructive operation (purge, large DELETE, schema change) requires a
-  `--dry-run` first and a fresh Cloudflare D1 Time Travel recovery bookmark
-  (`wrangler d1 time-travel info <db>`) captured immediately before executing** — this is not
-  optional process, it's how every purge in this project's history has actually been run.
-- `--purge` must never be wired into an unattended automated schedule. `--dry-run` can be
-  scheduled; a human reviews the output before anyone runs `--purge`.
-
-## R2 Archive Role
-Cloudflare R2 bucket `metropulse-raw-od-archive` stores the raw monthly CSVs
-(`import_od_data.py --archive-to-r2`) for provenance and future re-import — it is **not** read by
-the deployed Worker at request time (no R2 binding in `wrangler.jsonc`). D1 is the only production
-query path.
-
-## Monthly Maintenance SOP
-- **Availability check is automated**: `.github/workflows/monthly-data-check.yml` runs on a
-  biweekly schedule (plus manual `workflow_dispatch`), calling `scripts/check_latest_od_month.py`
-  (read-only — no Cloudflare credentials, just the site's own public `/api/analytics/months` and a
-  HEAD request against the official CSV). It only opens/updates a GitHub Issue when a new month is
-  published; it never imports anything.
-- **Production import requires human approval to trigger, but the run itself is automated**:
-  `.github/workflows/monthly-data-import.yml` is `workflow_dispatch`-only (year/month required,
-  optional `holiday_event_key`). It runs import → R2 archive → `verify_range_parity.py` (must be
-  6/6 PASS) → `materialize_year_range.py` (safe no-op if the year isn't complete yet) →
-  `verify_year_parity.py` → optional `materialize_holiday_range.py` /
-  `verify_holiday_parity.py` → `verify_recommend_baseline.py`. Any failing step stops the job.
-- **Normal monthly import is new-month-only**: before downloading the CSV, archiving to R2, or
-  writing D1, `import_od_data.py` queries the target month in D1. A complete existing month exits
-  non-zero with `MONTH_ALREADY_IMPORTED`; any partial/inconsistent footprint exits with
-  `MONTH_IMPORT_STATE_CONFLICT`. Re-running a workflow after D1 import succeeded but a later parity
-  or smoke step failed must stop at this preflight and must not rewrite the month automatically.
-- **Maintenance re-import is a separate, explicit human operation**: an already imported month
-  must never be re-imported with the normal workflow. `--maintenance-reimport` is intentionally
-  absent from `monthly-data-import.yml`; use it only after investigating the existing state and
-  deliberately choosing the documented manual maintenance procedure.
-- **Production monthly runs are serialized**: the workflow keeps one global production-import
-  concurrency group with `cancel-in-progress: false` (which also avoids concurrent year
-  materialization from different months). A later same-month duplicate waits instead of cancelling
-  an import that may already be writing; when it starts, the D1 preflight blocks it.
-- **Retention purge is never automated** — see Retention & Purge Rules above; it has no workflow
-  and must stay that way.
-- If proposing further automation, keep the human-approval gate before any write step and never
-  wire `--purge` into a schedule.
-
-## Recommendation Philosophy
-The recommendation system should remain explainable.
-Prefer rule-based or interpretable scoring over black-box models.
-
-Default recommendation shape:
-`Score(j) = w1 * PR_j + w2 * p_ij + w3 * PreferenceMatch_j - w4 * TravelCost_ij`
-
-Any change to recommendation behavior should explain:
-1. what changed
-2. why it changed
-3. what user-facing effect it causes
-
-## How to Work on This Repo
-Before making code changes:
-1. inspect the relevant files first
-2. summarize the current implementation briefly
-3. propose a short plan
-4. default to minimal necessary changes
-5. if the issue is structural or repeatedly recurring, propose a refactor plan first
-6. end with validation steps and expected result
-
-## Change Strategy
-Prefer **smallest useful change**, not broad refactors.
-
-That means:
-- do not rename many files unless necessary
-- do not move code across the project without strong reason
-- do not rewrite working modules just for style consistency
-- preserve current stack and routing style
-- optimize for project continuity and demo reliability
-
-Larger refactors are allowed only when:
-- there is a recurring structural problem
-- the current code blocks further progress
-- the user explicitly asks for refactoring or migration
-
-## Most Common Task Types
-Typical tasks in this repo:
-- improve homepage UI
-- fix API or rendering bugs
-- refine recommendation formula and explanations
-- improve station detail page
-- adjust D1 schema / queries / seed flow
-- prepare deployment and smoke-test checks
-
-## Files Likely Relevant by Task
-- entry / page behavior: `src/index.ts`
-- API routes: `src/routes/`
-- recommendation logic / shared logic: `src/lib/`
-- DB access and queries: `src/db/`
-- scripts and deployment: `package.json`, `wrangler.jsonc`
-- production data ETL / validation / retention: `scripts/*.py`
-- monthly automation: `.github/workflows/monthly-data-check.yml`, `.github/workflows/monthly-data-import.yml`
-
-## Deployment Rules
-Use the existing deploy flow first.
-Default deploy entry is:
-- `npm run deploy`
-
-Production deploy may use the explicit production script (`npm run deploy:prod`) when needed.
-Do not invent a new deployment workflow unless asked.
-
-**The production deployment target is always the existing `metro-go` Cloudflare Pages project**
-(Direct Upload, no Git integration, production branch `main`, D1 binding `mrt_rank_db` →
-`mrt-rank-db`, no R2 binding). `npm run deploy:prod` already targets it explicitly
-(`--project-name metro-go --branch main`) — never create a second Pages project, never create a
-second production hostname, and never change the D1 binding to point at a different database
-without an explicit, separate decision from the user.
-
-## Overnight Time Window (Future Backlog Rule)
-The six time periods (see README) deliberately exclude 23:00 and 00:00–06:00 — this is intentional,
-not a gap to "fix" by extending the period list. Ordinary nights have no stable, comparable
-ridership pattern worth recommending on. If a future task asks for overnight analysis, it should be
-scoped as an **event-specific** analysis (e.g. New Year's Eve extended/overnight service), separate
-from and **not a modification of** the existing six-period model.
-
-## Documentation Sync Rule
-Whenever a code change affects user-facing behavior, project structure, setup steps, deployment flow, API behavior, recommendation logic, or any README-described feature, update `README.md` in the same task.
-
-Do not assume README updates are optional.
-After making changes, explicitly check whether the README content is still accurate.
-If it is no longer accurate, update it before finishing the task.
-
-## Quality Bar
-Every meaningful change should try to preserve or improve:
-- demo readiness
-- explainability
-- maintainability
-- compatibility with current stack
-- clear user-facing behavior
-
-## Communication Style for AI Agents
-When responding in this repo:
-- be concrete
-- explain current state first
-- then propose a short plan
-- avoid dumping huge rewrites
-- call out risks or assumptions clearly
-- keep suggestions practical for a student project
+改網站後執行 `npm run build:site` 和 `scripts/test_*` 對應的測試。舊版程式用 `npm run build`。路網變更用 Node 24 執行 `node scripts/test_network.mjs`。核對 README，同步更新使用流程、結構、設定、部署、API 與推薦變化。回報預期、實測和未驗證部分。

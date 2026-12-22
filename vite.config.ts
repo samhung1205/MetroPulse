@@ -6,7 +6,8 @@ import { defineConfig } from 'vite'
 export default defineConfig({
   plugins: [
     build({
-      entry: 'src/index.ts'
+      entry: 'src/index.ts',
+      emptyOutDir: true
     }),
     devServer({
       adapter,

@@ -17,7 +17,7 @@ MetroPulse — daily_od_flow rolling retention（decision 2）
   python3 scripts/retention.py --dry-run                              # 預設：只回報，不刪除
   python3 scripts/retention.py --dry-run --window-months 24           # 調整保留窗口再預覽
   python3 scripts/retention.py --purge                                # 實際刪除窗口外的 daily_od_flow 列
-  python3 scripts/retention.py --purge --remote --db-name mrt-rank-db
+  正式操作暫停，--remote 在連線前停止，包含 dry-run。
 """
 
 import argparse
@@ -164,6 +164,8 @@ def main():
     )
     args = parser.parse_args()
 
+    if args.remote:
+        parser.error('D1_BUDGET_BLOCKED 正式清理與遠端試跑暫停。請先用 maintenance_budget.py 離線評估。')
     do_purge = args.purge
     project_root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 

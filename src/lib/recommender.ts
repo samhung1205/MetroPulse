@@ -15,12 +15,12 @@
  * - 推薦理由基於各維度的分數自動生成，保持可解釋性
  */
 
+import { tripLabel, type NetworkTrip } from './network';
 import {
   Station,
   PageRankScore,
   TransitionRecord,
   StationTag,
-  TravelCost,
   TimePeriod,
   PreferenceCategory,
   RecommendationWeights,
@@ -44,7 +44,7 @@ interface CandidateData {
   prScore: PageRankScore | null;
   transitionProb: TransitionRecord | null;
   tags: StationTag[];
-  travelCost: TravelCost | null;
+  travelCost: NetworkTrip | null;
 }
 
 /**
@@ -77,14 +77,16 @@ export function computeRecommendations(
   // Step 1: 收集各維度的原始值，用於正規化
   const prValues = filteredCandidates.map(c => c.prScore?.pr_value ?? 0);
   const transValues = filteredCandidates.map(c => c.transitionProb?.transition_prob ?? 0);
-  const costValues = filteredCandidates.map(c => c.travelCost?.cost_score ?? 0.5);
+  // Exclude same-station aliases and missing routes from cost normalization.
+  const costValues = filteredCandidates.flatMap(c =>
+    c.travelCost && c.travelCost.cost_score > 0 ? [c.travelCost.cost_score] : []);
   
   const prMin = Math.min(...prValues);
   const prMax = Math.max(...prValues);
   const transMin = Math.min(...transValues);
   const transMax = Math.max(...transValues);
-  const costMin = Math.min(...costValues);
-  const costMax = Math.max(...costValues);
+  const costMin = costValues.length ? Math.min(...costValues) : 0;
+  const costMax = costValues.length ? Math.max(...costValues) : 0;
 
   // Step 2: 計算每個候選站的分數
   const scoredCandidates = filteredCandidates.map(candidate => {
@@ -122,6 +124,9 @@ export function computeRecommendations(
     station: item.candidate.station,
     total_score: item.totalScore,
     score_breakdown: item.breakdown,
+    trip: item.candidate.travelCost
+      ? { ...item.candidate.travelCost, label: tripLabel(item.candidate.travelCost) }
+      : null,
     reasons: generateReasons(
       item.candidate,
       item.breakdown,
@@ -166,14 +171,14 @@ function computeScoreBreakdown(
   
   // 2. 連結性 (轉移機率)
   const transRaw = candidate.transitionProb?.transition_prob ?? 0;
-  const transNorm = normalizeValue(transRaw, ranges.transMin, ranges.transMax);
+  const transNorm = candidate.transitionProb ? normalizeValue(transRaw, ranges.transMin, ranges.transMax) : 0;
   
   // 3. 偏好匹配度
   const prefMatch = computePreferenceMatch(candidate.tags, preference);
   
   // 4. 旅行成本
   const costRaw = candidate.travelCost?.cost_score ?? 0.5;
-  const costNorm = normalizeValue(costRaw, ranges.costMin, ranges.costMax);
+  const costNorm = candidate.travelCost ? normalizeValue(costRaw, ranges.costMin, ranges.costMax) : 0.5;
 
   return {
     popularity: {
@@ -258,7 +263,7 @@ function generateReasons(
     } else if (rank && rank <= 15) {
       reasons.push(`📈 ${periodLabel}熱門度排名第 ${rank} 名，屬熱門站點`);
     } else if (breakdown.popularity.normalized >= 0.3) {
-      reasons.push(`📊 該時段有穩定的旅客流量`);
+      reasons.push(`📊 該時段的相對熱門度較高`);
     }
   }
 
@@ -273,7 +278,7 @@ function generateReasons(
   if (preference !== 'all') {
     const emoji = PREFERENCE_EMOJI[preference];
     const label = PREFERENCE_LABELS[preference];
-    const matchScore = Math.round(breakdown.preference_match.raw * 100);
+    const matchScore = Math.round((breakdown.preference_match.raw ?? 0) * 100);
     
     const matchedTag = candidate.tags.find(t => t.tag_category === preference);
     if (matchedTag && matchedTag.tag_reason) {
@@ -299,17 +304,7 @@ function generateReasons(
 
   // 理由 4：旅行成本
   if (candidate.travelCost) {
-    const { station_count, transfer_count, estimated_time } = candidate.travelCost;
-    let costDesc = `🚇 距離 ${station_count} 站`;
-    if (transfer_count > 0) {
-      costDesc += `，需轉乘 ${transfer_count} 次`;
-    } else {
-      costDesc += '，無需轉乘';
-    }
-    if (estimated_time) {
-      costDesc += `，約 ${estimated_time} 分鐘`;
-    }
-    reasons.push(costDesc);
+    reasons.push('🚇 ' + tripLabel(candidate.travelCost));
   }
 
   // 若理由太少，補充一條通用理由

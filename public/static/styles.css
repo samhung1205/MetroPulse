@@ -57,7 +57,7 @@
   --mp-gutter: 1rem;
 }
 * { box-sizing: border-box; }
-[hidden] { display: none !important; }
+[hidden], .hidden { display: none !important; }
 body.mp-font { margin: 0; font-family: var(--mp-font-sans); font-size: var(--mp-type-body); line-height: 1.65; }
 .mp-page, .mp-page-analytics-bg { min-height: 100vh; background: var(--mp-bg-page); color: var(--mp-text); }
 .mp-font { font-family: var(--mp-font-sans); }
@@ -513,7 +513,76 @@ input { caret-color: var(--mp-accent); }
   .mp-rec-rank { width: 2rem; height: 2rem; font-size: 1rem; }
   .mp-tab-icon { display: none; }
 }
+/* Shared select: native picker for touch; richer, keyboard-operated list for desktop. */
+.mp-select { position: relative; width: 100%; min-width: 0; }
+.mp-select-field-label { display: block; margin-block: .75rem .5rem; font-weight: 600; }
+.mp-select select.mp-select-native {
+  appearance: none; width: 100%; min-height: 48px; margin: 0;
+  padding: .625rem 2.75rem .625rem .875rem; border: 1px solid var(--mp-border-strong);
+  border-radius: var(--mp-radius-md); background: var(--mp-surface); color: var(--mp-text);
+  font: inherit; font-size: 1rem; line-height: 1.65; text-overflow: ellipsis; cursor: pointer;
+}
+.mp-select-native-chevron { position: absolute; inset-inline-end: .875rem; top: 50%; transform: translateY(-50%); pointer-events: none; }
+.mp-select-chevron { width: 18px; height: 18px; flex-shrink: 0; color: var(--mp-text-muted); }
+.mp-select-trigger {
+  display: none; width: 100%; min-height: 48px; gap: .75rem; align-items: center;
+  padding: .625rem .875rem; border: 1px solid var(--mp-border-strong);
+  border-radius: var(--mp-radius-md); background: var(--mp-surface); color: var(--mp-text);
+  font: inherit; font-size: 1rem; line-height: 1.65; text-align: start; cursor: pointer;
+  transition: border-color var(--mp-transition-fast), background-color var(--mp-transition-fast);
+}
+.mp-select-value { display: flex; flex: 1 1 auto; min-width: 0; align-items: baseline; justify-content: space-between; gap: .75rem; }
+.mp-select-title { min-width: 0; overflow-wrap: anywhere; }
+.mp-select-value-stacked { flex-direction: column; align-items: start; gap: .125rem; }
+.mp-select-value-stacked .mp-select-detail { flex-shrink: 1; overflow-wrap: anywhere; }
+.mp-select-detail { flex-shrink: 0; color: var(--mp-text-muted); font-size: var(--mp-type-small); font-variant-numeric: tabular-nums; }
+.mp-select-trigger:hover:not(:disabled) { border-color: var(--mp-accent); background: var(--mp-bg-page); }
+.mp-select.is-open .mp-select-trigger { border-color: var(--mp-accent); background: var(--mp-accent-soft); }
+.mp-select.is-open .mp-select-chevron { transform: rotate(180deg); }
+.mp-select-trigger:disabled, .mp-select select:disabled { cursor: not-allowed; background: var(--mp-disabled-bg); color: var(--mp-disabled-text); }
+.mp-select:has(select:disabled) > .mp-select-native-chevron { color: var(--mp-disabled-text); }
+.mp-select-trigger[aria-invalid="true"], .mp-select select[aria-invalid="true"] { border-color: var(--mp-error); }
+.mp-select-popup {
+  position: fixed; z-index: 60; margin: 0; padding: .375rem; overflow-y: auto; overscroll-behavior: contain;
+  border: 1px solid var(--mp-border); border-radius: var(--mp-radius-md);
+  background: var(--mp-surface); color: var(--mp-text); box-shadow: var(--mp-shadow-popup);
+  font-family: var(--mp-font-sans); font-size: 1rem; line-height: 1.65;
+  scrollbar-width: thin; scrollbar-color: var(--mp-border-strong) var(--mp-surface);
+}
+.mp-select-group-label { padding: .625rem .625rem .375rem; color: var(--mp-text-muted); font-size: var(--mp-type-small); font-weight: 600; }
+.mp-select-group + .mp-select-group { margin-top: .375rem; border-top: 1px solid var(--mp-border); }
+.mp-select-option { display: flex; min-height: 48px; gap: .75rem; align-items: center; padding: .625rem; border-radius: var(--mp-radius-badge); cursor: pointer; }
+.mp-select-option > svg { width: 18px; height: 18px; flex: 0 0 18px; visibility: hidden; }
+.mp-select-option[aria-selected="true"] { background: var(--mp-accent-soft); font-weight: 600; }
+.mp-select-option[aria-selected="true"] > svg { visibility: visible; }
+.mp-select-option.is-active { outline: 2px solid var(--mp-accent); outline-offset: -2px; }
+.mp-select-option[aria-disabled="true"] { color: var(--mp-disabled-text); cursor: not-allowed; }
+.mp-select-option[aria-disabled="true"] .mp-select-value { opacity: .65; }
+@media (min-width: 768px) and (pointer: fine) {
+  .mp-select select.mp-select-native { display: none; }
+  .mp-select-trigger { display: flex; }
+  .mp-select-native-chevron { display: none; }
+}
+@media (forced-colors: active) {
+  .mp-select-option[aria-selected="true"] { border: 1px solid Highlight; }
+  .mp-select-option.is-active { outline-color: Highlight; }
+  .mp-select-option[aria-disabled="true"] { color: GrayText; }
+}
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { scroll-behavior: auto !important; }
+  .mp-select-trigger { transition: none; }
   .spinner { animation: none; }
 }
+
+/* Station recommendations · nearby places */
+.mp-nearby { margin: 1rem 0 .5rem; max-width: 36rem; background: var(--mp-accent-soft); padding: .25rem 1rem; border-radius: var(--mp-radius-md); }
+.mp-nearby summary { cursor: pointer; min-height: 44px; padding-block: .6rem; font-weight: 600; }
+.mp-nearby summary span { margin-left: .75rem; font-size: .875rem; color: var(--mp-success); white-space: nowrap; }
+.mp-nearby ul { margin: 0; padding: 0; list-style: none; }
+.mp-nearby li { display: grid; grid-template-columns: minmax(0,1fr) auto; align-items: baseline; gap: .2rem .5rem; border-top: 1px solid #cddbd8; padding: .7rem 0; overflow-wrap: anywhere; }
+.mp-nearby li small { display: block; }
+.mp-nearby .mp-place-route { font-size: .875rem; color: var(--mp-success); font-weight: 600; display: inline-flex; align-items: center; min-height: 44px; white-space: nowrap; text-decoration: underline; text-underline-offset: .2em; }
+.mp-nearby .mp-place-route:focus-visible { outline: 2px solid currentColor; outline-offset: 2px; }
+.mp-nearby strong { grid-column: 1 / -1; color: var(--mp-success); font-size: .875rem; font-variant-numeric: tabular-nums; }
+.mp-nearby small, .mp-nearby p { grid-column: 1 / -1; font-size: .8125rem; color: var(--mp-text-muted); }
+.mp-nearby p { padding: .6rem 0; margin: 0; border-top: 1px solid #cddbd8; }

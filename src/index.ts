@@ -15,12 +15,22 @@ import pagerankRoute from './routes/pagerank';
 import recommendRoute from './routes/recommend';
 import stationDetailRoute from './routes/station-detail';
 import analyticsRoute from './routes/analytics';
+import { renderMethod } from './method/page';
+import { HOME_MONTH_LABEL, renderHome, renderNotFound } from './home/page';
+import { renderCity } from './city/page';
+import { renderStation } from './station/page';
+import { renderStudy } from './study/page';
 
 const app = new Hono<{ Bindings: Env }>();
 
 // ============================================================
 // 中介層
 // ============================================================
+// Pages _headers only applies to static files. Re-evaluate dynamic ranges after each release.
+app.use(async (c, next) => {
+  await next();
+  c.header('Cache-Control', 'no-store');
+});
 app.use('/api/*', cors());
 
 /** 子路由 /api/stations 等需要 D1；排除 GET /api 說明端點 */
@@ -57,7 +67,7 @@ app.get('/api', (c) => {
     version: '2.0.0',
     description: '台北捷運智慧推薦系統 — 基於 PageRank 演算法（含真實旅運量資料）',
     endpoints: {
-      'GET /api/recommend': '核心推薦 API（?data_mode=auto|real|synthetic）',
+      'GET /api/recommend': '核心推薦 API（data_mode=auto|real|synthetic，model=fixed|diverse|trial，首頁使用 trial）',
       'GET /api/recommend/options': '表單選項',
       'GET /api/stations': '站點列表',
       'GET /api/stations/:id': '站點詳情',
@@ -77,10 +87,24 @@ app.get('/api', (c) => {
 // ============================================================
 // 前端頁面路由
 // ============================================================
-app.get('/', (c) => c.html(renderHomePage()));
-app.get('/station/:id', (c) => c.html(renderStationDetailPage(c.req.param('id'))));
-app.get('/analytics', (c) => c.html(renderAnalyticsPage()));
-app.get('/method', (c) => c.html(renderMethodPage()));
+// Only the local split build serves a static index and a separate dynamic form.
+declare const __STATIC_HOME__: boolean;
+const staticHome = typeof __STATIC_HOME__ !== 'undefined' && __STATIC_HOME__;
+// 舊版離線套件（RC1、RC2）仍用 renderHomePage。網站首頁改由 home/page.ts 產生，部署時輸出成靜態 index.html。
+if (staticHome) app.get('/full', (c) => c.html(renderHomePage()));
+else app.get('/', (c) => c.html(renderHome()));
+if (staticHome) app.get('/station/:id', (c) => c.html(renderStationDetailPage(c.req.param('id'))));
+else {
+  app.get('/station/:id', (c) => { const page = renderStation(c.req.param('id')); return page ? c.html(page) : c.html(renderNotFound(), 404); });
+  app.get('/city', (c) => c.html(renderCity()));
+}
+// 舊版離線套件保留原本的旅運量分析。網站改成研究頁，舊網址轉過去。
+if (staticHome) app.get('/analytics', (c) => c.html(renderAnalyticsPage()));
+else {
+  app.get('/study', (c) => c.html(renderStudy()));
+  app.get('/analytics', (c) => c.redirect('/study' + new URL(c.req.url).search));
+}
+app.get('/method', (c) => c.html(renderMethod()));
 
 // ============================================================
 // 共用 HTML 元件
@@ -97,7 +121,7 @@ function mpFontLinks(): string {
 
 function tailwindRuntimeConfig(): string {
   return `<script>
-    tailwind.config = {
+    if (window.tailwind) window.tailwind.config = {
       theme: { extend: { colors: {
         'mrt-blue': '#0070BD', 'mrt-red': '#E3002C',
         'mrt-green': '#1A803F', 'mrt-orange': '#F5A623', 'mrt-brown': '#C48C31',
@@ -115,6 +139,7 @@ function htmlHead(title: string, extra = '', extraHead = ''): string {
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>${title}</title>
   ${mpFontLinks()}
+  <script src="/static/select.js" defer></script>
   <script src="https://cdn.tailwindcss.com"></script>
   ${tailwindRuntimeConfig()}
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
@@ -162,17 +187,27 @@ function htmlNav(active: 'home' | 'analytics' | 'detail' | 'method' = 'home', va
       <a href="/" class="mp-wordmark"><span class="mp-wordmark-name">Metro<span>Pulse</span></span><span class="mp-wordmark-sub">台北捷運智慧推薦</span></a>
       <div class="mp-nav-links">
         <a href="/" ${active === 'home' ? 'aria-current="page"' : ''}>開始推薦</a>
-        <a href="/analytics" ${active === 'analytics' ? 'aria-current="page"' : ''}>旅運量分析</a>
+        ${staticHome ? `<a href="/analytics" ${active === 'analytics' ? 'aria-current="page"' : ''}>旅運量分析</a>` : '<a href="/city">城市的一天</a><a href="/study">研究</a>'}
         <a href="/method" ${active === 'method' ? 'aria-current="page"' : ''}>推薦方法</a>
       </div>
     </div>
   </nav>`;
 }
 
-function htmlFooter(): string {
+function htmlFooter(showSources = true): string {
   return `<footer class="mp-footer"><div class="mp-container">
     <p>MetroPulse — 台北捷運智慧推薦</p>
     <p>基於 PageRank 與旅運資料的可解釋推薦；學術專題延伸作品。</p>
+    ${showSources ? `<p>© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a><a href="https://opendatacommons.org/licenses/odbl/1-0/">ODbL 1.0</a></p>
+    <details id="data-credits">
+      <summary>政府開放資料來源與使用條款</summary>
+      <p>臺北大眾捷運股份有限公司</p>
+      <a href="https://data.taipei/dataset/detail?id=63f31c7e-7fc3-418b-bd82-b95158755b4d">臺北捷運各站分時進出量統計（2025、2026 月檔）</a>
+      <a href="https://data.gov.tw/dataset/128428">臺北捷運車站出入口座標（2026 年快照）</a>
+      <p>交通部觀光署</p>
+      <a href="https://data.gov.tw/dataset/7777">景點－觀光資訊資料庫（2026 年快照）</a>
+      <p>以上資料依<a href="https://data.gov.tw/license">政府資料開放授權條款第 1 版</a>公開，遵守條款即可利用。本站自行整理、分類及計算推薦，提供機關未為結果背書。</p>
+    </details>` : ''}
     <a href="/method">推薦方法</a><a href="/api">API 說明</a>
   </div></footer>`;
 }
@@ -180,8 +215,9 @@ function htmlFooter(): string {
 // ============================================================
 // 首頁（查詢 + 路線圖 + 推薦結果）
 // ============================================================
-function renderHomePage(): string {
-  return `${htmlHead('MetroPulse — 台北捷運智慧推薦')}
+export function renderHomePage(offline = false, hostedHead = ''): string {
+  const hosted = Boolean(hostedHead);
+  return `${hosted ? '<!DOCTYPE html><html lang="zh-TW"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"><title>MetroPulse — 台北捷運智慧推薦</title>' + hostedHead + '</head>' : htmlHead('MetroPulse — 台北捷運智慧推薦')}
 <body class="mp-home mp-font mp-page antialiased">
   <a class="mp-query-skip" href="#station-search">跳至推薦查詢</a>
   ${htmlNav('home', 'light')}
@@ -190,7 +226,7 @@ function renderHomePage(): string {
   <!-- 查詢優先：所有裝置共用同一份表單與 state -->
   <section class="mp-query-intro">
     <h1 class="mp-h1">搭捷運，下一站去哪？</h1>
-    <p>選擇出發站、時段與偏好，找出值得探索的站點。</p>
+    <p>${hosted ? '依歷史人流推薦，預設使用 2026 年 5 月，不代表即時人潮。<a class="mp-text-link" href="/full">查詢其他月份、年度、連假與站點詳情</a>' : '選擇出發站、時段與偏好，找出值得探索的站點。'}</p>
   </section>
 
   <section class="mp-query-layout" aria-label="設定推薦條件">
@@ -244,7 +280,7 @@ function renderHomePage(): string {
       </fieldset>
 
       <details class="mp-query-field mp-range-details" id="range-field" hidden>
-        <summary>${iconUse('calendar', 16)}<span>資料期間：<span id="range-summary">最新月份（自動）</span></span></summary>
+        <summary>${iconUse('calendar', 16)}<span>資料期間：<span id="range-summary">${hosted ? "2026 年 05 月（預設）" : "最新月份（自動）"}</span></span></summary>
         <fieldset>
           <legend class="sr-only">資料範圍</legend>
           <div id="range-mode-options" class="mp-query-preferences mp-range-mode-options">
@@ -253,16 +289,20 @@ function renderHomePage(): string {
             <label class="mp-query-chip"><input type="radio" name="range_mode" value="holiday"><span class="mp-query-chip-content">連假</span></label>
           </div>
           <div id="range-month-panel">
+            <label for="sel-data-month" class="mp-select-field-label">資料月份</label>
             <select id="sel-data-month" class="mp-query-control" aria-label="選擇資料月份"></select>
-            <p class="mp-query-help">預設使用最新已匯入月份；可改選其他月份查看該月推薦。</p>
+            <p class="mp-query-help">${hosted ? '提供 2025 年 7、9、11、12 月及 2026 年 2、5 月。廣慈／奉天宮於這些月份尚未通車，僅供試算。' : '預設使用最新已匯入月份；可改選其他月份查看該月推薦。'}</p>
           </div>
           <div id="range-year-panel" hidden>
+            <label for="sel-data-year" class="mp-select-field-label">資料年度</label>
             <select id="sel-data-year" class="mp-query-control" aria-label="選擇資料年度"></select>
             <p id="range-year-help" class="mp-query-help">年度推薦需要完整 365（閏年 366）天的逐日資料才會計算，可能少於已匯入的月份數。</p>
             <p id="range-year-unavailable" class="mp-query-help" role="status" hidden>目前沒有完整年度資料可用，請改用月份查詢。</p>
           </div>
           <div id="range-holiday-panel" hidden>
+            <label for="sel-data-holiday-event" class="mp-select-field-label">連假</label>
             <select id="sel-data-holiday-event" class="mp-query-control" aria-label="選擇連假"></select>
+            <label for="sel-data-holiday-year" class="mp-select-field-label">連假年份與日期</label>
             <select id="sel-data-holiday-year" class="mp-query-control" aria-label="選擇連假年份"></select>
             <p id="range-holiday-help" class="mp-query-help">連假推薦需要整段連假期間每一天、每個時段的資料都完整才會計算。</p>
             <p id="range-holiday-unavailable" class="mp-query-help" role="status" hidden>目前沒有完整連假資料可用，請改用月份或年度查詢。</p>
@@ -330,12 +370,12 @@ function renderHomePage(): string {
 
   <section id="about" class="mp-method mp-container" aria-labelledby="method-heading">
     <h2 id="method-heading">推薦方法</h2>
-    <p class="mp-method-lead">排序分數由三項加分組成：時段熱門度（PageRank）、與出發站的人流連結、偏好匹配，再扣除旅行成本。分數只用來排列這次的候選站。</p>
+    <p class="mp-method-lead">先挑出符合偏好的站，再看三項加分：偏好、這個時段比平常熱門多少、從出發站是否特別常去，最後扣除旅行成本。分數只用來排列這次的候選站。</p>
     <a class="mp-text-link mp-icon-link" href="/method">了解完整推薦方法${iconUse('arrow-right', 16)}</a>
   </section>
 
   </main>
-  ${htmlFooter()}
+  ${htmlFooter(!offline || hosted)}
 
   <!-- SVG Map Module -->
   <script src="/static/mrt-map.js"></script>
@@ -373,8 +413,19 @@ function renderHomePage(): string {
     const desktopQuery = window.matchMedia('(min-width: 1024px)');
     const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
     const byId = (id) => document.getElementById(id);
+    const offlineMode = ${offline};
+    const hostedMode = ${hosted};
+    const homeRequest = offlineMode ? (...args) => window.MetroOffline.request(...args) : window.fetch.bind(window);
 
     document.addEventListener('DOMContentLoaded', async () => {
+      if (offlineMode && !window.MetroOffline?.request) {
+        byId('query-panel').addEventListener('submit', event => event.preventDefault());
+        byId('recommend-btn').disabled = true;
+        byId('query-error-message').textContent = '推薦程式載入失敗，請重新載入頁面。';
+        byId('query-error').hidden = false;
+        byId('retry-recommend').onclick = () => window.location.reload();
+        return;
+      }
       setupEventListeners();
       updateMapVisibility();
       desktopQuery.addEventListener('change', handleMapBreakpointChange);
@@ -383,16 +434,34 @@ function renderHomePage(): string {
       updateOffset();
       if (nav && typeof ResizeObserver !== 'undefined') new ResizeObserver(updateOffset).observe(nav);
       applyQueryFromUrl();
-      await Promise.all([loadStations(), loadDataMonths(), loadDataYears(), loadDataHolidays()]);
+      window.MetroSelect?.refresh();
+      if (offlineMode) {
+        byId('range-mode-options').hidden = true;
+        await Promise.all([loadStations(), loadDataMonths()]);
+      } else {
+        await Promise.all([loadStations(), loadDataMonths(), loadDataYears(), loadDataHolidays()]);
+      }
       updateRangeFieldVisibility();
       applyRangeContextFromUrl();
+      const restoredMonth = queryState.draftQuery.monthValue;
+      if (hostedMode && !restoredMonth) queryState.draftQuery.monthValue = byId('sel-data-month').value;
       updateRangeSummary();
+      window.MetroSelect?.refresh();
       // Do not overwrite a station the user started entering while the list loaded.
       const fromId = new URLSearchParams(window.location.search).get('from');
       const restoreResults = new URLSearchParams(window.location.search).get('restore') === 'recommendations';
       if (fromId && !queryState.draftInput && !queryState.committedOrigin) {
         const selected = selectStation(fromId);
-        if (selected && restoreResults) submitRecommendation();
+        if (selected && restoreResults) {
+          const params = new URLSearchParams(window.location.search);
+          if (offlineMode && ((params.has('range_type') && params.get('range_type') !== 'month')
+              || ((params.has('year') || params.has('month')) && !restoredMonth))) {
+            byId('query-error-message').textContent = '此頁沒有指定的資料期間，請選擇可用月份後重新查詢。';
+            byId('query-error').hidden = false;
+            return;
+          }
+          submitRecommendation();
+        }
       }
     });
 
@@ -404,7 +473,7 @@ function renderHomePage(): string {
       const controller = new AbortController();
       const timeout = setTimeout(() => controller.abort(), 10000);
       try {
-        const response = await fetch(url, { signal: controller.signal });
+        const response = await homeRequest(url, { signal: controller.signal });
         if (!response.ok) throw new Error('Station list unavailable');
         return await response.json();
       } finally { clearTimeout(timeout); }
@@ -512,14 +581,15 @@ function renderHomePage(): string {
       const latestOption = document.createElement('option');
       latestOption.value = '';
       latestOption.textContent = '最新月份（自動）';
-      select.appendChild(latestOption);
-      availableDataMonths.forEach(month => {
+      if (!hostedMode) select.appendChild(latestOption);
+      availableDataMonths.forEach((month,index) => {
         const option = document.createElement('option');
         option.value = month.year + '-' + String(month.month).padStart(2, '0');
         option.textContent = month.label || (month.year + '年' + month.month + '月');
+        if (hostedMode && index === 0) option.textContent += '（預設）';
         select.appendChild(option);
       });
-      select.value = queryState.draftQuery.monthValue || '';
+      if (!hostedMode) select.value = queryState.draftQuery.monthValue || '';
     }
 
     async function loadDataYears() {
@@ -584,6 +654,11 @@ function renderHomePage(): string {
         const option = document.createElement('option');
         option.value = String(y.year);
         option.textContent = y.label || (y.year + '年');
+        if (y.start_date && y.end_date) {
+          option.dataset.title = option.textContent;
+          option.dataset.description = y.start_date + ' – ' + y.end_date;
+          option.textContent += '（' + option.dataset.description + '）';
+        }
         yearSelect.appendChild(option);
       });
       const hasYears = years.length > 0;
@@ -1222,7 +1297,8 @@ function renderHomePage(): string {
       request.timeout = setTimeout(() => { request.timedOut = true; request.controller.abort(); }, 20000);
       const isCurrent = () => queryState.currentRequest === request && matchesDraft(snapshot);
       try {
-        const params = new URLSearchParams({ from: snapshot.from_station.id, time_period: snapshot.time_period, preference: snapshot.preference, top_n: String(snapshot.top_n) });
+        const params = new URLSearchParams({ from: snapshot.from_station.id, time_period: snapshot.time_period, preference: snapshot.preference, model: offlineMode ? 'diverse' : 'trial', top_n: String(snapshot.top_n) });
+        if (offlineMode) params.set('places', '1'); // 舊的離線檔只有 diverse 結果
         if (snapshot.range_mode === 'holiday' && snapshot.requested_event_key && snapshot.requested_year != null) {
           params.set('range_type', 'holiday');
           params.set('event_key', snapshot.requested_event_key);
@@ -1234,7 +1310,7 @@ function renderHomePage(): string {
           params.set('year', String(snapshot.requested_year));
           params.set('month', String(snapshot.requested_month));
         }
-        const response = await fetch('/api/recommend?' + params, { signal: request.controller.signal });
+        const response = await homeRequest('/api/recommend?' + params, { signal: request.controller.signal });
         const data = await response.json();
         if (!isCurrent()) return;
         if (response.status === 404 && data && data.error) throw new Error(data.error, { cause: 'not-found' });
@@ -1250,7 +1326,9 @@ function renderHomePage(): string {
         queryState.phase = 'error';
         byId('query-status').textContent = '';
         byId('query-error').hidden = false;
-        byId('query-error-message').textContent = error && error.cause === 'not-found'
+        byId('query-error-message').textContent = offlineMode
+          ? (error?.cause === 'not-found' ? error.message : '推薦資料無法讀取，請重試或使用新版瀏覽器。')
+          : error && error.cause === 'not-found'
           ? error.message + (snapshot.range_mode === 'holiday' ? '，請改選其他連假或年份。' : snapshot.range_mode === 'year' ? '，請改選其他年度。' : '，請改選其他月份。')
           : request.timedOut
             ? '查詢等候時間較長，條件已保留，請重試。'
@@ -1291,19 +1369,79 @@ function renderHomePage(): string {
       return tags.length ? '站點標籤：' + tags.join('、') + '。可從這些特色開始探索。' : '目前缺少具體站點特色說明，可展開評分依據了解排序。';
     }
 
+    function nearbyList(rec, first) {
+      if (!Array.isArray(rec.nearby)) return '';
+      if (!rec.nearby.length) return '<p class="mp-data-limit">目前沒有符合此時段和偏好的地點資料，可試試其他時段。</p>';
+      const point = xy => Array.isArray(xy) && xy.length === 2 && xy.every(Number.isFinite)
+        && xy[0] > 24 && xy[0] < 26 && xy[1] > 121 && xy[1] < 123;
+      const weekdays = {Mo:'週一',Tu:'週二',We:'週三',Th:'週四',Fr:'週五',Sa:'週六',Su:'週日',PH:'國定假日',off:'休息',closed:'休息'};
+      const hoursLabel = text => text === '24/7' ? '每天 24 小時' : text
+        .replace(/Mo-Su/g,'每天')
+        .replace(/Mo|Tu|We|Th|Fr|Sa|Su|PH|off|closed/g, word => weekdays[word])
+        .replace(/-(2[4-9]|30):([0-5][0-9])/g, (_,h,m) => '–次日' + String(Number(h)-24).padStart(2,'0') + ':' + m);
+      const items = rec.nearby.map(place => {
+        const hours = place.opening_hours
+          ? (place.hours_status === 'overlap' ? escapeHtml(hoursLabel(place.opening_hours))
+             : escapeHtml(place.opening_hours) + '（未判讀時段）')
+          : '時間未提供';
+        const cuisine = Array.isArray(place.cuisine) ? place.cuisine.map(escapeHtml) : [];
+        const tags = [escapeHtml(place.kind), ...cuisine].join(' · ');
+        const source = place.source === 'tourism' ? '觀光署' : 'OSM';
+        const directions = point(place.position) && point(place.exit_position);
+        const exit = place.exit_code ? escapeHtml(place.exit_code) + ' 出口' : '出口未編號';
+        const route = directions ? new URLSearchParams({
+          api:'1', origin:place.exit_position.join(','), destination:place.position.join(','), travelmode:'walking'
+        }) : null;
+        const link = route ? '<a class="mp-place-route" href="https://www.google.com/maps/dir/?' +
+          escapeHtml(route.toString()) + '" target="_blank" rel="noopener noreferrer" aria-label="用 Google 地圖開啟步行路線到' +
+          escapeHtml(place.name) + '（另開分頁）">步行導航 ↗</a>' : '';
+        return '<li><div><b>' + escapeHtml(place.name) + '</b><small>' + tags +
+          '</small></div>' + link + '<strong>' + (directions ? exit + ' · ' : '') + '直線約 ' +
+          Math.max(1, Math.round(place.nearest_exit_m)) + ' 公尺</strong><small>' + source + ' · ' + hours + '</small></li>';
+      }).join('');
+      const note = rec.nearby.some(p => point(p.exit_position) && point(p.position))
+        ? '點「步行導航」才會連到 Google 地圖，傳送出口和目的地座標。最近出口按直線估算，可能不是最佳步行路線。'
+        : '距離按最近出口直線估算。';
+      return '<details class="mp-nearby"' + (first ? ' open' : '') + '><summary>到站後去哪裡？<span>' +
+        rec.nearby.length + ' 個地點</span></summary><ul>' + items +
+        '</ul><p>' + note + ' 營業時間與場次請再確認。未判讀的時間依原文顯示。</p></details>';
+    }
+
+    // 兩套公式共用同一組欄位，名稱依本次回應的公式顯示。
+    let scoreModel = 'fixed';
+    const partName = key => scoreModel === 'trial'
+      ? ({ popularity: '時段熱度', connectivity: '特別常去', preference_match: '偏好', travel_cost: '旅行成本' })[key]
+      : ({ popularity: '熱門度', connectivity: '人流連結', preference_match: '偏好', travel_cost: '旅行成本' })[key];
+
     function scoreEvidence(rec) {
       const breakdown = rec.score_breakdown || {};
-      const dimensions = [['popularity', '熱門度（PageRank）'], ['connectivity', '人流連結'], ['preference_match', '偏好'], ['travel_cost', '旅行成本']];
+      const dimensions = [['popularity', scoreModel === 'trial' ? '時段熱度（這個時段 ÷ 六時段平均）' : '熱門度（PageRank）'], ['connectivity', partName('connectivity')], ['preference_match', '偏好'], ['travel_cost', '旅行成本']];
       return dimensions.map(([key, label]) => {
+        if (key === 'connectivity' && ['no_pair', 'no_origin'].includes(rec.flow_status)) {
+          return '<div class="mp-evidence-row"><h4>' + partName(key) + '</h4><p>缺少這段旅次的觀測資料，本項不加分。不能據此判斷旅客多寡。</p></div>';
+        }
         const dim = breakdown[key] || {};
+        if (scoreModel === 'trial' && dim.raw === null) {
+          return '<div class="mp-evidence-row"><h4>' + label + '</h4><p>資料不足，本項不加分。</p></div>';
+        }
         const contribution = typeof dim.weighted === 'number' && Number.isFinite(dim.weighted)
           ? (dim.weighted === 0 ? '0.0000' : (key === 'travel_cost' ? '−' : '+') + numberText(dim.weighted, 4)) : '未知';
         return '<div class="mp-evidence-row"><h4>' + label + '</h4><dl>' +
           '<div><dt>原始值</dt><dd>' + numberText(dim.raw, 4) + '</dd></div>' +
-          '<div><dt>' + (key === 'preference_match' ? '標籤評分（0–1）' : '換算值（0–1）') + '</dt><dd>' + numberText(dim.normalized) + '</dd></div>' +
+          '<div><dt>' + (key === 'preference_match' ? '偏好評分（0–1）' : '換算值（0–1）') + '</dt><dd>' + numberText(dim.normalized) + '</dd></div>' +
           '<div><dt>權重</dt><dd>' + numberText(dim.weight) + '</dd></div>' +
           '<div><dt>加權分數</dt><dd>' + contribution + '</dd></div></dl></div>';
       }).join('');
+    }
+
+    function selectionNote(rec) {
+      const evidence = rec.place_evidence;
+      if (!evidence || rec.rank === 1) return '';
+      const comparison = evidence.max_overlap === null
+        ? '地點樣本不足，按最大重疊保守計算'
+        : '與已選站點的地點重疊最高約 ' + Math.round(evidence.max_overlap * 100) + '%';
+      return '<p>基礎排名第 ' + escapeHtml(evidence.base_rank) + '。' + comparison +
+        '。基礎分扣除重疊調整後，本輪選站分為 ' + numberText(evidence.selection_score, 4) + '。</p>';
     }
 
     // 結果卡的「主要加分」與分數組成條：只呈現 API 回傳的 score_breakdown，不在前端重新計分。
@@ -1315,9 +1453,10 @@ function renderHomePage(): string {
     }
 
     function leadReason(rec, snapshot) {
+      if (rec.place_evidence?.count === 0) return '地點樣本不足，偏好暫採中間分數。';
       const phrases = {
-        popularity: String(snapshot.time_period_label || '').split(' ')[0] + '熱門度',
-        connectivity: '與' + snapshot.from_station.name + '的人流連結',
+        popularity: String(snapshot.time_period_label || '').split(' ')[0] + (scoreModel === 'trial' ? '比平常熱門' : '熱門度'),
+        connectivity: scoreModel === 'trial' ? '從' + snapshot.from_station.name + '特別常去' : '與' + snapshot.from_station.name + '的人流連結',
         preference_match: snapshot.preference === 'all' ? '整體站點特色' : '「' + snapshot.preference_label + '」偏好',
       };
       const ranked = SCORE_PARTS.map(([key]) => [key, weightedOf(rec, key)]).sort((a, b) => b[1] - a[1]);
@@ -1335,7 +1474,7 @@ function renderHomePage(): string {
         return value > 0 ? '<span class="mp-score-seg" data-part="' + part + '" style="width:' + Math.min(100, value / max * 100).toFixed(1) + '%"></span>' : '';
       }).join('');
       const cost = weightedOf(rec, 'travel_cost');
-      const label = '分數組成：' + SCORE_PARTS.map(([key, name]) => name + ' +' + numberText(weightedOf(rec, key))).join('、') + (cost > 0 ? '；旅行成本 −' + numberText(cost) : '');
+      const label = '分數組成：' + SCORE_PARTS.map(([key]) => partName(key) + ' +' + numberText(weightedOf(rec, key))).join('、') + (cost > 0 ? '；旅行成本 −' + numberText(cost) : '');
       return '<div class="mp-score-bar" role="img" aria-label="' + escapeHtml(label) + '">' + segments + '</div>';
     }
 
@@ -1362,9 +1501,20 @@ function renderHomePage(): string {
       return '/station/' + encodeURIComponent(stationId) + '?' + params.toString();
     }
 
+    // 符合偏好的站不足三個時說明原因，不拿低分的站補滿。
+    function fewNote(meta, snapshot) {
+      const n = meta.eligible_stations;
+      if (meta.model !== 'trial' || typeof n !== 'number' || n >= 3) return '';
+      const label = escapeHtml(snapshot.preference_label);
+      return (n ? '從這裡出發，符合「' + label + '」的站只有 ' + n + ' 個，所以沒有列滿。' : '從這裡出發，目前沒有符合「' + label + '」的站。') +
+        '只列偏好分數達 0.6 的站，其他站沒有拿來湊數。可以改選其他偏好或「不限」。';
+    }
+
     function renderResults(data, snapshot) {
       const recs = data.recommendations;
       const meta = data.metadata || {};
+      scoreModel = meta.model || 'fixed';
+      const few = fewNote(meta, snapshot);
       // 資料範圍一律取自 API 回應的確認後 metadata（range_type/range_label），不使用送出時的
       // 草稿選擇——避免條件變更後（例如月份/年度互換）舊結果被誤認為屬於新的範圍。
       const actualRangeLabel = typeof meta.range_label === 'string' && meta.range_label.trim() ? meta.range_label.trim() : null;
@@ -1375,11 +1525,12 @@ function renderHomePage(): string {
       byId('results-heading').textContent = recs.length ? '本次推薦結果' : '目前沒有推薦結果';
       byId('query-summary').innerHTML = '<dl class="mp-query-summary"><div><dt>出發站</dt><dd>' + escapeHtml(snapshot.from_station.name) + ' <span>' + escapeHtml(stationCodes({ id: snapshot.from_station.id })) + '</span></dd></div><div><dt>時段</dt><dd>' + escapeHtml(snapshot.time_period_label) + '</dd></div><div><dt>偏好</dt><dd>' + escapeHtml(snapshot.preference_label) + '</dd></div><div><dt>資料範圍</dt><dd>' + escapeHtml(rangeText) + '</dd></div></dl>';
       if (!recs.length) {
-        byId('recommendations-list').innerHTML = '<li class="mp-query-empty">${iconUse('search-x')}<span>這組條件目前沒有推薦站點。請修改時段、偏好或出發站後再查詢。</span></li>';
+        byId('recommendations-list').innerHTML = '<li class="mp-query-empty">${iconUse('search-x')}<span>' + (few || '這組條件目前沒有推薦站點。請修改時段、偏好或出發站後再查詢。') + '</span></li>';
         renderResultsMap(snapshot, []);
         return;
       }
-      renderMetadata(data.metadata || {});
+      renderMetadata(meta, snapshot.preference, snapshot.from_station.id);
+      if (few) byId('metadata-section').insertAdjacentHTML('afterbegin', '<p class="mp-query-notice" id="few-stations">' + few + '</p>');
       byId('recommendations-list').innerHTML = recs.map((rec, index) => {
         const station = rec.station || {};
         const lead = leadReason(rec, snapshot);
@@ -1388,12 +1539,15 @@ function renderHomePage(): string {
           '<article aria-labelledby="rec-name-' + index + '"><div class="mp-rec-head"><div class="mp-rec-station">' +
           '<div class="mp-route-badges">' + routeBadges(station) + '</div><h3 id="rec-name-' + index + '">' + escapeHtml(station.name_zh || '站名未知') + '</h3>' +
           '<p class="mp-rec-station-meta">' + escapeHtml(station.id ? stationCodes(station) : '站碼未知') + (station.district ? ' · ' + escapeHtml(station.district) : '') + '</p></div>' +
-          '<p class="mp-rec-score"><strong>' + numberText(rec.total_score) + '</strong><span>排序分數</span></p></div>' +
+          '<p class="mp-rec-score"><strong>' + numberText(rec.total_score) + '</strong><span>' + (rec.place_evidence ? '基礎分數' : '排序分數') + '</span></p></div>' +
+          (rec.flow_status === 'no_pair' ? '<p class="mp-data-limit">這兩站之間沒有可用的人流紀錄，連結項目未加分。</p>' : '') +
           (lead ? '<p class="mp-rec-lead">' + escapeHtml(lead) + '</p>' : '') + scoreBar(rec) +
+          '<p class="mp-rec-station-meta">' + escapeHtml(rec.trip?.label || '路網資料不足') + '</p>' +
           '<p class="mp-rec-reason">' + escapeHtml(stationReason(rec, snapshot)) + '</p>' +
-          '<a class="mp-text-link mp-rec-detail mp-icon-link" href="' + escapeHtml(detailContextHref(station.id, snapshot)) + '">查看' + escapeHtml(station.name_zh || '站點') + '詳情${iconUse('arrow-right', 16)}</a>' +
-          '<details class="mp-score-evidence"><summary>${iconUse('chevron-down', 18, 'mp-disclosure-icon')}<span>查看評分依據</span></summary><p>各項的原始值、換算值與權重。人流連結是本次候選之間的相對值，不是旅客前往機率。</p>' + scoreEvidence(rec) +
-          '<p>三項加分相加、扣除旅行成本，就是排序分數（取兩位小數）。計算細節見<a href="/method">推薦方法</a>。</p></details></article></li>';
+          nearbyList(rec, index === 0) +
+          (offlineMode ? '' : '<a class="mp-text-link mp-rec-detail mp-icon-link" href="' + escapeHtml(detailContextHref(station.id, snapshot)) + '">查看' + escapeHtml(station.name_zh || '站點') + '詳情${iconUse('arrow-right', 16)}</a>') +
+          '<details class="mp-score-evidence"><summary>${iconUse('chevron-down', 18, 'mp-disclosure-icon')}<span>查看評分依據</span></summary><p>各項的原始值、換算值與權重。' + partName('connectivity') + '是本次候選之間的相對值，不是旅客前往機率。</p>' + scoreEvidence(rec) +
+          selectionNote(rec) + '<p>' + (scoreModel === 'trial' ? '三項加分扣除旅行成本，名次依四捨五入前的分數排列。' : '三項加分扣除旅行成本後取兩位小數。') + '計算細節見<a href="/method">推薦方法</a>。</p></details></article></li>';
       }).join('');
       renderResultsMap(snapshot, recs);
     }
@@ -1426,7 +1580,7 @@ function renderHomePage(): string {
       }
     }
 
-    function renderMetadata(meta) {
+    function renderMetadata(meta, preference, fromId) {
       const rangeSentence = meta.range_type === 'holiday' && meta.range && meta.range.year
         ? '依 ' + meta.range.year + ' ' + (meta.range.event_name || meta.range_label || '') + '連假旅運資料（' + meta.range.start_date + ' ～ ' + meta.range.end_date + '）'
         : meta.range_type === 'year' && meta.range && meta.range.year
@@ -1436,89 +1590,25 @@ function renderHomePage(): string {
       if (meta.data_source === 'real') source = rangeSentence || '使用旅運資料；資料範圍未知。';
       else if (meta.data_source === 'synthetic') source = '使用合成示範資料；不代表實際旅運觀測。';
       else if (rangeSentence) source = '資料來源未知；API 標示範圍：' + rangeSentence.replace(/^依 /, '') + '。';
-      byId('metadata-section').innerHTML = '<div class="mp-data-note"><p>' + escapeHtml(source) + '</p><p>偏好特色來自既有站點標籤；旅行成本是估計值，不是已核實的站數、轉乘或搭乘時間。</p></div>' +
+      if (offlineMode) source = '${hosted ? '歷史月份試算' : '本機離線試算'} · ' + source;
+      if (hostedMode) source += '。地點採 2026 年 12 月 12 日快照，未還原當月店家。精選月份使用修正後的人流資料，與完整查詢的版本可能不同。';
+      if (offlineMode && fromId === 'R01') source += '。廣慈／奉天宮在這個月份尚未通車，僅供試算';
+      if (meta.origin_flow_available === false) source += '。這個時段缺少出發站人流，所有站的' + partName('connectivity') + '都未加分。';
+      if (meta.data_source === 'real') source += scoreModel === 'trial' ? (source.endsWith('。') ? '' : '。') + '沒有抵達紀錄的環狀線車站視為資料不足。' : ' 部分環狀線車站可能缺少抵達紀錄，熱門度可能偏低。';
+      const profileNote = meta.model === 'diverse'
+        ? (preference !== 'all' ? '優先考慮你的偏好與交通便利性。保留第一名，其餘名次會優先選擇周邊地點較少重複的站，因此基礎分數可能較高卻排在後面。' : '不限偏好時，採用五類周邊地點的平均分數。')
+          + ' 地點資料取自 ' + escapeHtml(meta.profile_version) + ' 北捷出口與 <a href="https://www.openstreetmap.org/copyright">© OpenStreetMap contributors</a>。地點清單另含觀光署景點與晚間娛樂場所，不計入選站分數，未確認即時營業。'
+        : meta.model === 'trial' ? (preference === 'all' ? '「不限」取五種車站特色分數的平均，不設門檻。' : '只列偏好分數達 0.6 的站。') + '車站特色分數由人工設定，尚未逐筆查證。'
+        : '偏好特色來自既有站點標籤。';
+      byId('metadata-section').innerHTML = '<div class="mp-data-note"><p>' + escapeHtml(source) + '</p><p>' + profileNote + '</p><p>站數與轉乘依固定路網估算，未計候車、步行時間或臨時營運調整。</p></div>' +
         '<p class="mp-score-note">長條是三項加分，滿格為最高可能分數；旅行成本另從總分扣除。分數只用來比較這次的候選站。<a href="/method">了解推薦方法</a></p>';
-      byId('score-legend').innerHTML = SCORE_PARTS.map(([, name, part]) => '<span data-part="' + part + '">' + name + '</span>').join('');
+      byId('score-legend').innerHTML = SCORE_PARTS.map(([key, , part]) => '<span data-part="' + part + '">' + partName(key) + '</span>').join('');
     }
   </script>
 </body>
 </html>`;
 }
 
-// ============================================================
-// 推薦方法頁（研究公式與資料來源；首頁只保留摘要與連結）
-// ============================================================
-function renderMethodPage(): string {
-  return `${htmlHead(
-    '推薦方法 — MetroPulse',
-    '',
-    '  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.22/dist/katex.min.css" crossorigin="anonymous">'
-  )}
-<body class="mp-method-page mp-font mp-page antialiased">
-  <a class="mp-skip-link" href="#main-content">跳至推薦方法</a>
-  ${htmlNav('method', 'light')}
-  <main id="main-content">
-  <section class="mp-method mp-method-page-body mp-container" aria-labelledby="method-heading">
-    <h1 id="method-heading" class="mp-h1">推薦方法</h1>
-    <p class="mp-method-lead">先理解「為什麼是這一站」，再看分數怎麼來。MetroPulse 結合捷運人流網路、站點標籤與交通成本，提供可追溯的推薦排序。</p>
-    <div class="mp-method-section">
-      <h3>推薦分數怎麼來？</h3>
-      <div class="mp-method-body">
-        <p>熱門度、與出發站的連結性、偏好匹配加分；旅行成本扣分。分數只用來排列本次候選，0.79 不代表 79% 適合你。</p>
-        <div class="mp-formula" id="formula-score" aria-label="推薦分數等於正規化熱門度、人流連結及偏好的加權和，減去正規化旅行成本">
-          <span>Score(i → j, t, pref) =</span>
-          <span>w₁ × norm(PRⱼ(t))</span>
-          <span>+ w₂ × norm(transitionᵢⱼ(t))</span>
-          <span>+ w₃ × PreferenceMatch(j, pref)</span>
-          <span>− w₄ × norm(TravelCost(i, j))</span>
-        </div>
-        <p class="mp-method-note">預設權重依序為 0.30、0.25、0.30、0.15。每項加權分量先取四位小數；加減後若為負值則截為 0，再取兩位小數作為排序分數。同分沿用引擎的既有排序。</p>
-        <dl class="mp-definitions">
-          <div><dt>熱門度 PR</dt><dd>站點在指定時段的人流網路重要性，不是即時擁擠程度。</dd></div>
-          <div><dt>連結值 transition</dt><dd>出發站與候選站之間的人流連結。正規化值描述本次候選中的相對連結性，不是旅客前往機率。</dd></div>
-          <div><dt>PreferenceMatch</dt><dd>使用既有站點標籤評分；選「不限」時取標籤平均。它本來就在 0–1 之間，不再做候選間 Min-Max 正規化。</dd></div>
-          <div><dt>TravelCost</dt><dd>使用既有交通成本評分；高成本會扣分。成本評分本身無法還原可靠的站數、轉乘或時間。</dd></div>
-        </dl>
-        <details class="mp-method-details">
-          <summary>正規化與資料不足如何處理？</summary>
-          <div class="mp-formula" id="formula-norm" aria-label="正規化值等於 x 減最小值，再除以最大值減最小值"><span>norm(x) = (x − x_min) ÷ (x_max − x_min)</span></div>
-          <p>範圍取自排除出發站後的全部候選，不只是顯示的 Top 5。若所有值相同，norm 回傳 0.5；一般結果限制在 0–1。更換條件可能改變候選範圍，因此分數不適合跨次比較。</p>
-          <p>目前引擎在 PR／連結缺漏時代入 0、交通成本缺漏時代入 0.5；指定偏好無標籤時代入 0.1，「不限」且完全無標籤時代入 0.3。API 未提供逐欄缺漏標記，因此回傳的 0 不一定代表已觀測到零流量。介面遇到未提供的數值會顯示「未知」，不再額外補 0。</p>
-        </details>
-      </div>
-    </div>
-    <div class="mp-method-section">
-      <h3>PageRank 研究模型</h3>
-      <div class="mp-method-body">
-        <p>研究將捷運站視為節點、站間人流視為連結；透過含阻尼的轉移矩陣與 Power Method 計算 PageRank。</p>
-        <div class="mp-formula" id="formula-pagerank" aria-label="模型轉移機率 p ij 等於 gamma 乘以 e ij 除以 s i，加上一減 gamma 乘以一除以 n">
-          <span>pᵢⱼ = γ × (eᵢⱼ / sᵢ) + (1 − γ) × (1 / n)</span>
-        </div>
-        <dl class="mp-definitions mp-model-terms">
-          <div><dt>eᵢⱼ</dt><dd>從站 i 到站 j 的旅客流量。</dd></div>
-          <div><dt>sᵢ</dt><dd>站 i 的總出站流量。</dd></div>
-          <div><dt>γ = 0.85</dt><dd>研究模型的阻尼係數。</dd></div>
-          <div><dt>n</dt><dd>模型中的站點數。</dd></div>
-        </dl>
-      </div>
-    </div>
-    <div class="mp-method-section">
-      <h3>目前推薦資料來源</h3>
-      <div class="mp-method-body">
-        <p>每次查詢的資料模式與月份顯示在結果摘要。使用真實資料模式時，推薦服務取已匯入月份的 PageRank；人流連結值由該起站、月份與時段的 OD 流量占比取得，並不是在每次查詢時重新套用上方含 γ 的研究公式。</p>
-        <p>只有找到對應資料的候選欄位才會被真實 PR／OD 值覆蓋，其餘可能保留既有資料。偏好與交通資訊包含標籤或估計，現有 API 也無逐站、逐欄的來源證明；「使用真實資料」不代表所有欄位都是真實觀測。</p>
-        <p>這是歷史資料的探索工具，不提供即時人潮、營運狀態或已核實的旅程時間。完整地圖與交通資料核對將在後續版本處理。</p>
-        <a class="mp-text-link" href="/api">查看 API 說明</a>
-      </div>
-    </div>
-  </section>
-  </main>
-  ${htmlFooter()}
-  <script src="https://cdn.jsdelivr.net/npm/katex@0.16.22/dist/katex.min.js" crossorigin="anonymous"></script>
-  <script src="/static/method-math.js"></script>
-</body>
-</html>`;
-}
 
 // ============================================================
 // 站點詳情頁
@@ -1617,7 +1707,7 @@ function renderStationDetailPage(stationId: string): string {
         }
         if (restore) params.set('restore', 'recommendations');
       }
-      return '/?' + params.toString() + (restore ? '#results-section' : '');
+      return '${staticHome ? '/full' : '/'}?' + params.toString() + (restore ? '#results-section' : '');
     }
 
     function configureDetailNavigation() {
@@ -1672,7 +1762,7 @@ function renderStationDetailPage(stationId: string): string {
         const detailPromise = fetchJson('/api/station-detail/' + encodeURIComponent(STATION_ID) + (detailQuery ? '?' + detailQuery : ''));
         const recommendationPromise = recommendationContext
           ? fetchJson('/api/recommend?' + (() => {
-              const p = new URLSearchParams({ from: recommendationContext.from, time_period: recommendationContext.timePeriod, preference: recommendationContext.preference, top_n:'5' });
+              const p = new URLSearchParams({ from: recommendationContext.from, time_period: recommendationContext.timePeriod, preference: recommendationContext.preference, model:'trial', top_n:'5' });
               if (recommendationContext.rangeType === 'holiday') { p.set('range_type', 'holiday'); p.set('event_key', recommendationContext.eventKey); p.set('year', String(recommendationContext.year)); }
               else if (recommendationContext.rangeType === 'year') { p.set('range_type', 'year'); p.set('year', String(recommendationContext.year)); }
               else if (recommendationContext.rangeType === 'month') { p.set('year', String(recommendationContext.year)); p.set('month', String(recommendationContext.month)); }
@@ -1739,15 +1829,16 @@ function renderStationDetailPage(stationId: string): string {
     }
 
     // 與首頁結果卡相同的「主要加分」規則：只呈現 API 回傳的 score_breakdown，不重新計分
-    function detailLeadReason(recommendation, query) {
+    function detailLeadReason(recommendation, query, model) {
       if (!recommendation || !recommendationContext) return null;
+      if (recommendation.place_evidence?.count === 0) return '本次推薦第 ' + recommendation.rank + ' 名。地點樣本不足，偏好暫採中間分數。';
       const weighted = (key) => {
         const value = recommendation.score_breakdown?.[key]?.weighted;
         return typeof value === 'number' && Number.isFinite(value) ? value : 0;
       };
       const phrases = {
-        popularity: PERIOD_LABELS[recommendationContext.timePeriod].split(' ')[0] + '熱門度',
-        connectivity: '與' + (query?.from_station?.name || recommendationContext.from) + '的人流連結',
+        popularity: PERIOD_LABELS[recommendationContext.timePeriod].split(' ')[0] + (model === 'trial' ? '比平常熱門' : '熱門度'),
+        connectivity: model === 'trial' ? '從' + (query?.from_station?.name || recommendationContext.from) + '特別常去' : '與' + (query?.from_station?.name || recommendationContext.from) + '的人流連結',
         preference_match: recommendationContext.preference === 'all' ? '整體站點特色' : '「' + PREFERENCE_LABELS[recommendationContext.preference] + '」偏好',
       };
       const ranked = Object.keys(phrases).map(key => [key, weighted(key)]).sort((a, b) => b[1] - a[1]);
@@ -1760,7 +1851,7 @@ function renderStationDetailPage(stationId: string): string {
       const preferredIndex = recommendationContext && recommendationContext.preference !== 'all'
         ? preference.categories.indexOf(recommendationContext.preference) : -1;
       const relationReason = preferenceReason(recommendation);
-      const leadText = detailLeadReason(recommendation, recommendationQuery);
+      const leadText = detailLeadReason(recommendation, recommendationQuery, recommendationMetadata?.model);
       // 推薦摘要句子的資料範圍描述，月／年／連假通用：優先用 API 確認後的 range_label／range.year，
       // 不用送出時的草稿選擇冒充，和首頁 renderMetadata() 的邏輯一致。
       const recSourceLabel = recommendationMetadata?.range_type === 'holiday' && recommendationMetadata.range?.year
@@ -1779,9 +1870,10 @@ function renderStationDetailPage(stationId: string): string {
         ? '<section class="mp-detail-section" aria-labelledby="relation-heading"><h2 id="relation-heading">與本次推薦的關係</h2>' +
           '<dl class="mp-context-summary"><div><dt>出發站</dt><dd>' + escapeHtml(recommendationQuery?.from_station?.name || recommendationContext.from) + (recommendationQuery?.from_station?.name ? ' <span>' + escapeHtml(recommendationContext.from) + '</span>' : '') + '</dd></div><div><dt>時段</dt><dd>' + escapeHtml(PERIOD_LABELS[recommendationContext.timePeriod]) + '</dd></div><div><dt>偏好</dt><dd>' + escapeHtml(PREFERENCE_LABELS[recommendationContext.preference]) + '</dd></div></dl>' +
           (leadText ? '<p>' + escapeHtml(leadText) + '</p>' : '') +
+          (recommendationMetadata?.model === 'diverse' ? '<p class="mp-data-limit">推薦使用北捷出口與 <a href="https://www.openstreetmap.org/copyright">© OpenStreetMap contributors</a> 的周邊地點資料。下方站點標籤另供參考。</p>' : '') +
           (relationReason ? '<p class="mp-detail-key-reason">' + escapeHtml(relationReason) + '</p>'
             : '<p>' + (!recommendationMetadata ? '暫時無法取得本次推薦結果，請返回推薦頁重新查詢。' : !recommendation ? '這一站不在本次推薦的前 5 名。' : '本次推薦沒有這一站的偏好說明。') + '</p>') +
-          '<p class="mp-data-limit">這裡不推算站數、轉乘與搭乘時間，因為目前沒有可靠資料。' + (recommendationMetadata?.data_source === 'real' && !sameSource ? '本次推薦使用' + escapeHtml(recSourceLabel) + '旅運資料；下方資料依據使用' + escapeHtml(source.label) + '，數字可能不同。' : '') + '</p></section>'
+          '<p class="mp-data-limit">' + (recommendation?.trip ? escapeHtml(recommendation.trip.label) + '。依固定路網估算，未計候車及步行時間。' : '此處沒有本次推薦的路網估算。') + (recommendationMetadata?.data_source === 'real' && !sameSource ? '本次推薦使用' + escapeHtml(recSourceLabel) + '旅運資料；下方資料依據使用' + escapeHtml(source.label) + '，數字可能不同。' : '') + '</p></section>'
         : '';
       const best = pagerank.best_period;
       const bestPeriod = best
@@ -2075,10 +2167,14 @@ ${htmlNav('analytics', 'light')}
         <option value="year">年度</option>
         <option value="holiday">連假</option>
       </select>
+      <label for="sel-month" class="mp-select-field-label">資料月份</label>
       <select id="sel-month" class="mp-control"></select>
+      <label for="sel-year" class="mp-select-field-label" hidden>資料年度</label>
       <select id="sel-year" class="mp-control" hidden></select>
       <p id="sel-year-unavailable" class="mp-control-help" hidden>目前沒有完整年度資料可用，請改用月份。</p>
+      <label for="sel-holiday-event" class="mp-select-field-label" hidden>連假</label>
       <select id="sel-holiday-event" class="mp-control" hidden></select>
+      <label for="sel-holiday-year" class="mp-select-field-label" hidden>連假年份與日期</label>
       <select id="sel-holiday-year" class="mp-control" hidden></select>
       <p id="sel-holiday-unavailable" class="mp-control-help" hidden>目前沒有完整連假資料可用，請改用月份或年度。</p>
     </div>
@@ -2474,6 +2570,11 @@ function populateHolidayYearSelect(preferredYear) {
     const option = document.createElement('option');
     option.value = String(y.year);
     option.textContent = y.label || (y.year + '年');
+    if (y.start_date && y.end_date) {
+      option.dataset.title = option.textContent;
+      option.dataset.description = y.start_date + ' – ' + y.end_date;
+      option.textContent += '（' + option.dataset.description + '）';
+    }
     yearSelect.appendChild(option);
   });
   if (years.some(y => String(y.year) === preferredYear)) yearSelect.value = preferredYear;
@@ -2620,7 +2721,11 @@ function renderRankTable(items) {
 function renderBarChart(items) {
   const ctx = document.getElementById('bar-chart');
   if (barChart) { barChart.destroy(); barChart = null; }
-  if (!items.length || typeof Chart === 'undefined') return;
+  if (!items.length) return;
+  if (typeof Chart === 'undefined') {
+    document.getElementById('bar-takeaway').textContent = '圖表元件未載入，請切換至「站點排名」查看相同資料。';
+    return;
+  }
   const colors = chartTokens();
   document.getElementById('bar-chart-wrap').hidden = false;
   document.getElementById('bar-chart-wrap').style.height = Math.max(360, items.length * 34) + 'px';
@@ -2847,7 +2952,11 @@ function renderCompareTable(years, stationName) {
 }
 
 function renderCompareCharts(years) {
-  if (typeof Chart === 'undefined') return;
+  if (typeof Chart === 'undefined') {
+    document.getElementById('compare-pr-chart-wrap').hidden = true;
+    document.getElementById('compare-flow-chart-wrap').hidden = true;
+    return;
+  }
   const completeYears = years.filter(y => y.status === 'complete').sort((a, b) => a.year - b.year);
   const colors = chartTokens();
   const labels = completeYears.map(y => y.year + '年');

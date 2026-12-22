@@ -22,6 +22,12 @@ def response(payload=None, *, status=200, headers=None):
     return stream
 
 
+def page(month):
+    stream = io.BytesIO(f'<!DOCTYPE html><html><body data-month="{month}" data-tone="dusk">順路</body></html>'.encode())
+    stream.status, stream.headers = 200, {}
+    return stream
+
+
 def http_error(status):
     return urllib.error.HTTPError('https://example.test', status, 'test error', {}, None)
 
@@ -36,7 +42,7 @@ class AvailabilityCheckerTests(unittest.TestCase):
     def test_timeout_then_success_returns_latest_month(self):
         self.urlopen.side_effect = [
             TimeoutError('The read operation timed out'),
-            response({'success': True, 'months': [{'year': 2026, 'month': 8}]}),
+            page('202608'),
         ]
         self.assertEqual(checker.get_latest_production_month('https://example.test', 20), (2026, 8))
         self.assertEqual(self.urlopen.call_count, 2)
@@ -48,7 +54,7 @@ class AvailabilityCheckerTests(unittest.TestCase):
         stalled.read.side_effect = TimeoutError('body read timed out')
         self.urlopen.side_effect = [
             stalled,
-            response({'success': True, 'months': [{'year': 2026, 'month': 8}]}),
+            page('202608'),
         ]
         self.assertEqual(checker.get_latest_production_month('https://example.test', 20), (2026, 8))
         self.assertEqual(self.urlopen.call_count, 2)
@@ -86,9 +92,9 @@ class AvailabilityCheckerTests(unittest.TestCase):
         self.assertEqual(self.urlopen.call_count, 3)
         self.assertEqual(self.sleep.call_args_list, [mock.call(2), mock.call(4)])
 
-    def test_invalid_json_does_not_retry(self):
-        self.urlopen.return_value = io.BytesIO(b'not json')
-        with self.assertRaises(json.JSONDecodeError):
+    def test_page_without_month_is_an_error(self):
+        self.urlopen.return_value = io.BytesIO('<body class="old">data-month="202608"</body>'.encode())
+        with self.assertRaisesRegex(RuntimeError, 'data-month'):
             checker.get_latest_production_month('https://example.test', 20)
         self.assertEqual(self.urlopen.call_count, 1)
         self.sleep.assert_not_called()
@@ -115,7 +121,7 @@ class AvailabilityCheckerTests(unittest.TestCase):
     def test_recovered_check_produces_new_month_output(self):
         self.urlopen.side_effect = [
             TimeoutError('timeout'),
-            response({'success': True, 'months': [{'year': 2026, 'month': 8}]}),
+            page('202608'),
             response(headers={'Content-Length': '100'}),
         ]
         with (

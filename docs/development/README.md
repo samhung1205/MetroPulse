@@ -6,18 +6,25 @@
 
 ## 環境準備
 
-使用 Node.js、npm、Python 3 與專案內的 Wrangler。現有 GitHub Actions 使用 Node.js 20、Python 3.11；請以 `package-lock.json` 安裝版本為準。
+使用 Node.js、npm、Python 3 與專案內的 Wrangler。新版用 Node.js 24、Python 3.11；請以 `package-lock.json` 安裝版本為準。
 
-以下指令均在專案根目錄執行：
+以下指令均在專案根目錄執行。新版網站不需要資料庫：
 
 ```bash
 npm ci
+npm run build:site
+npm run preview:site
+```
+
+只有要查看舊版網站時，才建立本地 D1：
+
+```bash
 python3 scripts/bootstrap_db.py --local
 npm run build
 npm run dev:sandbox
 ```
 
-開啟 [http://localhost:3000](http://localhost:3000)。本地狀態存在 `.wrangler/state/v3/d1`；此流程只操作本地 D1。
+舊版開啟 [http://localhost:3000](http://localhost:3000)。本地狀態存在 `.wrangler/state/v3/d1`；此流程只操作本地 D1。
 
 ### 為什麼使用 bootstrap
 
@@ -34,7 +41,9 @@ npm run dev:sandbox
 | 指令 | 用途 |
 |---|---|
 | `npm run dev` | Vite 開發伺服器；網址以終端機顯示為準，D1 依開發 adapter 環境 |
-| `npm run build` | 建置 `dist/`，包含 Pages Worker |
+| `npm run build:site` | 建置要發布的網站到 `scripts/output/site.nosync`，並核對發布清單 |
+| `npm run preview:site` | 在 http://127.0.0.1:4180/ 預覽建置好的新版網站 |
+| `npm run build` | 建置舊版網站到 `dist/`，包含 Pages Worker，不發布 |
 | `npm run preview` | 使用 Wrangler 預覽 `dist/`；埠號以輸出為準 |
 | `npm run dev:sandbox` | 使用本地 D1，在 port 3000 預覽已建置的 `dist/` |
 | `npm run stations:fallback` | 重新產生備援站點 JSON；完成後需建置才進入預覽／部署 |
@@ -61,10 +70,13 @@ python3 scripts/verify_range_parity.py --year 2026 --month 1
 ```text
 MetroPulse/
 ├── src/
-│   ├── index.ts                 頁面模板、共用元件、頁面互動與 API 掛載
+│   ├── home/ study/ city/ station/ method/  新版五頁
+│   ├── data/                    新版頁面使用的月份、選單和標題
+│   ├── index.ts                 舊版：頁面模板、共用元件、頁面互動與 API 掛載
 │   ├── routes/                  推薦、站點、詳情、分析與 PageRank API
-│   ├── lib/                     型別、推薦計分、正規化、D1 錯誤回應
+│   ├── lib/                     型別、推薦計分、偏好重排、正規化、D1 錯誤回應
 │   └── db/queries.ts            D1 查詢與候選資料組裝
+├── public/data/                 新版網站讀的靜態資料檔
 ├── public/static/
 │   ├── styles.css               --mp-* 設計標記與共用樣式
 │   ├── mrt-map.js               原生 SVG 地圖與互動
@@ -72,7 +84,7 @@ MetroPulse/
 │   └── stations-fallback.json   站點備援資料
 ├── migrations/                  0001～0007 資料結構與歷史 migration
 ├── scripts/                     ETL、bootstrap、聚合、驗證、保留政策、測試
-├── .github/workflows/           月份唯讀檢查與手動正式匯入
+├── .github/workflows/           月份唯讀檢查、自動更新靜態檔與舊版手動匯入
 ├── agents/skills/               開發工具參考文件、範本與輔助腳本
 ├── docs/                        現行手冊、研究方法與歷史報告
 ├── seed.sql                     既有站點、標籤與展示用評分資料
@@ -119,12 +131,42 @@ python3 scripts/verify_recommend_baseline.py --base-url http://localhost:3000
 | 名次 | 站碼 | 排序分數 |
 |---|---|---|
 | 1 | BL12 | 0.79 |
-| 2 | BL10 | 0.38 |
-| 3 | R11 | 0.38 |
-| 4 | BL18 | 0.37 |
-| 5 | BL15 | 0.33 |
+| 2 | R11 | 0.40 |
+| 3 | BL10 | 0.37 |
+| 4 | BL08 | 0.36 |
+| 5 | BL18 | 0.36 |
+
+以上基準適用於只用真實代表站正規化的版本。可用 Node 24 執行 `node scripts/test_network.mjs`，不需 D1 即可驗證 136 個站碼間的成本與支線、轉乘案例。見[固定路網成本](../research/recommendation-method.md#固定路網成本)。
 
 同一腳本另對最新月份做基本檢查，只確認真實資料、成功回應與筆數，不比對上述固定分數。沒有真實 2026-01 的本地庫不符合這項基準的前提，不應把合成推薦結果拿來驗收。
+
+### 個人化推薦與靜態檔
+
+首頁和站點頁在瀏覽器裡計算，API 的 `model=trial` 也用同一份 `src/lib/trial.ts`。上面的 API 基準沿用不帶 model 的 fixed。用以下指令驗證。`test_trial.mjs` 和研究頁對舊 API 的核對要有本機資料庫 `scripts/output/corrected-20261222-119.nosync/`，它沒有放進 repo。沒有時，`test_study.mjs` 會略過那一段，`test_trial.mjs` 不能執行：
+
+```bash
+node scripts/test_trial.mjs
+node scripts/test_home.mjs       # 首頁計算和階段 2 一致，生成檔是最新的
+node scripts/test_study.mjs      # 研究頁的數字和舊 /analytics API、numpy 結果一致
+node scripts/test_pages.mjs      # 站點頁、城市的一天、推薦方法和頁尾標示
+```
+
+首頁程式在 `src/home/`：`page.ts` 是 HTML，`engine.ts` 計算，`map.ts` 畫路線圖，`client.ts` 處理操作，`shared.ts` 是四頁共用的站名搜尋、讀檔和頁間連結（`pageLinks`）。`page.ts` 也有其他三頁共用的頁首和頁尾，樣式在 `public/static/pages.css`。研究頁在 `src/study/`：`page.ts` 是 HTML，`map.ts` 畫圓，`charts.ts` 算刻度，`example.ts` 列出一次推薦的算式（數字來自首頁的 `engine.ts`），`client.ts` 處理資料和操作。迴歸和比較的句子在 `src/lib/arrivals.ts`。推薦方法在 `src/method/page.ts`，沒有程式。站點頁在 `src/station/`，城市的一天在 `src/city/`，兩頁共用 `src/lib/heat.ts` 計算時段熱度和畫山稜。改完要重新產生 `public/static/` 的 `home.js`、`study.js`、`city.js` 和 `station.js`：
+
+```bash
+node scripts/build_home_js.mjs
+npm run build:site               # 發布用的完整網站，輸出到 scripts/output/site.nosync，不碰 dist/，並核對檔案清單
+```
+
+`scripts/test_home_browser.py`、`test_study_browser.py` 和 `test_pages_browser.py` 在真的瀏覽器裡驗收，用法寫在檔案開頭。三支都直接測發布資料夾，裡面沒有 Functions。不要用 4190 埠，瀏覽器會封鎖。
+
+新月份用 `npm run update:month` 加入，從下載到測試都自動完成，見[每月更新](../operations/monthly-update.md)。首頁使用的月份在 `src/data/month.json`，由這個指令更新。`python3 scripts/test_update_month.py` 是它的離線測試。`public/data/station-info.json` 和 `src/data/map-layout.json` 由 `scripts/export_station_info.mjs`、`scripts/export_map_layout.mjs` 產生。
+
+`model=diverse` 和 `places=1` 是舊的實驗，程式碼保留但頁面不使用。它們需要的地點資料沒有公開，repo 裡的 `nearby-v9.json` 和 `preference-snapshot.json` 是空的。
+
+### D1 成本檢查
+
+`python3 scripts/test_d1_budget.py` 測試額度不足、過期、覆蓋率與月度對帳。詳見 [D1 額度檢查](../operations/d1-budget.md)。新版遠端月匯入須先人工核對帳戶額度，不會自動套用 migrations。
 
 ### 月份流程的隔離測試
 
@@ -133,7 +175,13 @@ python3 scripts/test_monthly_import_cost_guard.py
 python3 scripts/test_check_latest_od_month.py
 ```
 
-這兩支現有測試使用 local／mock，確認 duplicate／partial guard、workflow 隔離與 HTTP 錯誤重試，不連正式庫。資料管線變更另需執行相應的月／年／連假 parity。
+兩支測試使用本機檔案與模擬請求，涵蓋 CSV 邊界、R01、OD 守恆、重複及部分匯入攔截、workflow 隔離與 HTTP 錯誤重試。要用真實月檔做離線驗證，可直接執行下列命令，輸出放在新目錄。
+
+```bash
+python3 scripts/verify_local_od.py --output "$(mktemp -d)" scripts/output/raw-cache/od_202507.csv
+```
+
+正式資料若另行核准變更，仍須執行相應的月／年／連假 parity。
 
 ### 測試資料工具
 

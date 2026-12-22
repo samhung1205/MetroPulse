@@ -1,0 +1,164 @@
+/* 研究、站點頁和「城市的一天」共用的框架，以及後兩頁的版面。底色、按鈕、欄位和頁尾沿用 home.css。 */
+.page{--old:#7f949a}
+.page h1{font-size:46px;line-height:1.3}
+.page h2{font-size:32px;line-height:1.35}
+.page h3{margin:0;font-size:22px;line-height:1.4;font-weight:600}
+.page i{font-style:normal}
+.in{max-width:1240px;margin:0 auto;padding-inline:36px}
+.skip{position:absolute;left:-999px;z-index:9;padding:12px 18px;background:#fff}
+.skip:focus{left:8px;top:8px}
+.head{display:flex;align-items:center;justify-content:space-between;padding-top:14px}
+.head .brand{text-decoration:none;min-height:48px;align-items:center}
+.head nav{display:flex;gap:26px;font-weight:600}
+.head nav a{display:flex;align-items:center;min-height:48px;text-decoration:none}
+.head [aria-current]{color:var(--accent)}
+.intro{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);align-items:end;gap:16px 64px;padding-block:34px 28px}
+.page main{display:block;border:0;max-width:none;padding:0}
+.range,.station,.event{display:flex;align-items:center;gap:14px}
+.page .field label:not(.sr){flex:none;font-size:16px;font-weight:600}
+.page .field select,.page .field input{font-weight:600;font-size:18px}
+.station input{width:220px;font-size:22px}
+.station .options{left:auto;right:0}
+.fail{padding-block:32px}
+.fail .box{margin-top:14px}
+.intro .note{margin-top:6px}
+.scroll{overflow-x:auto}
+table{width:100%;border-collapse:collapse;font-size:16px}
+caption{text-align:left;font-weight:600;padding-bottom:8px}
+th,td{padding:10px 14px 10px 0;border-bottom:1px solid var(--hair);text-align:left;vertical-align:top}
+thead th{font-size:15px;color:var(--muted);border-color:var(--ink)}
+details{margin-top:8px}
+summary{min-height:44px;line-height:44px;font-weight:600;cursor:pointer}
+details .scroll{max-height:430px;overflow:auto;margin-bottom:18px}
+details table{font-size:15px}
+details caption{font-size:15px}
+details th,details td{padding:6px 16px 6px 0;white-space:nowrap}
+details tbody th{font-weight:400}
+details thead th{position:sticky;top:0;background:#fff}
+details td{font:600 18px/1.4 Cormorant,'Noto Serif TC',serif}
+details td.none{font:400 15px/1.7 'Noto Serif TC',serif;color:var(--muted)}
+.page footer p:first-child{border:0;padding-top:0}
+@media (max-width:1019px){
+  .in,.page footer{padding-inline:20px}
+  .page h1{font-size:34px}.page h2{font-size:27px}.page h3{font-size:20px}
+  .intro{grid-template-columns:minmax(0,1fr);padding-block:20px 22px}
+  section.in{padding-block:34px}
+}
+@media (max-width:767px){
+  .head nav{gap:18px}
+  .station{width:100%}.station input{flex:1;width:auto;min-width:0}.station .options{left:0;right:auto}
+}
+
+/* 天空的顏色由早到晚，左邊是早上 7 點，右邊是晚上 11 點 */
+.sky{position:relative;overflow:hidden;background:linear-gradient(90deg,#f3dcc8 0%,#e9ece2 24%,#dfe7e0 44%,#e3b49c 66%,#8a6d86 82%,#1b2c46 100%)}
+.sky svg{position:absolute;inset:0;width:100%;height:100%}
+
+/* 站點頁。標題只放在天空的淺色區（左邊 62%），長站名縮小 */
+.station-page .sky{--left:max(36px,(100vw - 1240px)/2 + 36px);--room:calc(62vw - var(--left));min-height:460px;margin-top:14px;padding:40px 0 190px}
+.station-page .sky.none{min-height:260px;padding-bottom:40px}
+.sky .in{position:relative}
+.title{display:flex;flex-wrap:wrap;align-items:baseline;column-gap:24px;max-width:var(--room)}
+.title h1{font-size:min(clamp(64px,8vw,104px),var(--room)/var(--n));line-height:1.1;white-space:nowrap}
+.title .en{font:600 34px/1.2 Cormorant,serif}
+.title .codes{width:100%;margin-top:12px;gap:8px}
+.title .code{padding:2px 10px;font-size:19px}
+.ranks{position:absolute;left:0;right:0;bottom:0;height:86px;background:var(--accent);color:#fff}
+.ranks li{position:absolute;top:8px;transform:translateX(-50%);text-align:center;white-space:nowrap;font-size:15px;line-height:1.5}
+.ranks b{display:block;font:600 38px/1 Cormorant,serif;font-variant-numeric:lining-nums}
+.say{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:18px 48px;padding-block:34px 40px}
+.say>div{flex:1 1 420px}
+#say{font-size:24px;line-height:1.55;font-weight:600}
+.city #say{font-size:18px;font-weight:400}
+.actions{display:flex;flex-wrap:wrap;gap:12px}
+.actions a{display:inline-flex;width:auto;margin:0;align-items:center;min-height:54px;padding:0 24px;font-weight:600;text-decoration:none}
+.actions .go{background:var(--ink);color:#fff}
+.actions .go:hover{background:var(--accent)}
+.actions .back{padding:0;text-decoration:underline}
+.columns{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:40px 56px;padding-bottom:42px}
+.columns h2{font-size:26px;line-height:1.4;margin-bottom:12px}
+.columns :is(dl,ol){margin:0;border-bottom:1px solid var(--hair)}
+.columns :is(dl>div,li,.empty){border-top:1px solid var(--hair)}
+.columns .note{margin-top:10px}
+.columns dl>div{display:grid;grid-template-columns:62px minmax(0,1fr);gap:12px;padding:11px 0}
+dt{font-weight:600;color:var(--accent)}dd{margin:0}
+.empty{padding-top:12px}
+.columns a{display:inline-flex;align-items:center;min-height:44px;font-weight:600;text-decoration:none}
+.columns li a:hover{text-decoration:underline}
+#picks li{display:grid;grid-template-columns:34px minmax(0,1fr) auto;align-items:center;gap:14px;padding:6px 0 12px}
+#picks li a{font-size:21px}
+#picks small{display:block;font-size:15px;line-height:1.5}
+#picks .rank{width:34px;height:34px;border-radius:50%;background:var(--accent);color:#fff;display:flex;align-items:center;justify-content:center;font:600 24px/1 Cormorant,serif;font-variant-numeric:lining-nums}
+.trip{max-width:8.6em;font-size:15px;line-height:1.5;text-align:right;text-wrap:balance}
+#popular li{padding-bottom:11px}
+#popular li>span{display:flex;align-items:center;justify-content:space-between;gap:12px}
+#popular b{font:600 21px/1.4 Cormorant,serif;font-variant-numeric:lining-nums}
+#popular li>i{display:block;height:6px;background:var(--ink)}
+.lack{border:1px dashed var(--muted);padding:20px 22px}
+.lack b{font-size:20px}.lack p{margin-top:6px}
+
+/* 城市的一天 */
+.ridges{display:flex}
+.names{flex:none;position:relative;width:max(148px,(100vw - 1240px)/2 + 196px);max-width:34%}
+.names button{position:absolute;right:14px;display:flex;align-items:center;justify-content:flex-end;max-width:calc(100% - 20px);min-height:44px;min-width:44px;font-size:18px;line-height:1.15;text-align:right}
+.names button:hover{color:var(--accent)}
+.names [aria-pressed=true]{color:var(--accent);font-size:24px}
+.ridges .sky{flex:1;min-width:0}
+.ridges [data-name]{cursor:pointer}
+#tags span{position:absolute;transform:translate(-50%,-100%);padding:1px 9px 3px;background:#fff;font-size:15px;line-height:1.5;font-weight:600;white-space:nowrap;pointer-events:none}
+.ticks{position:absolute;left:0;right:0;bottom:0;height:42px;color:#fff;font:600 26px/1 Cormorant,serif;pointer-events:none}
+.ticks span{position:absolute;bottom:14px;transform:translateX(-50%)}
+.chosen{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:18px 48px;padding-block:34px 0}
+.chosen>div:first-child{flex:1 1 480px;min-width:0}
+.chosen h2{color:var(--accent)}
+.city section.in:last-child{padding-block:44px 34px}
+.tops{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:28px 26px;margin:22px 0}
+.tops>div{border-top:1px solid var(--ink);padding-top:12px}
+.tops h3{font-size:15px;font-weight:400}
+.tops a{display:inline-flex;align-items:center;min-height:44px;font-size:18px;font-weight:600;text-decoration:none}
+.tops a:hover{text-decoration:underline}
+.tops li:first-child a{font-size:26px;line-height:1.25}
+@media (max-width:1019px){
+  .station-page .sky{--left:20px}
+  .columns{grid-template-columns:repeat(auto-fit,minmax(min(300px,100%),1fr))}
+  .tops{grid-template-columns:repeat(3,minmax(0,1fr))}
+  .city section.in:last-child{padding-block:34px}
+}
+@media (max-width:639px){
+  .station-page .sky{min-height:372px;padding:24px 0 170px}
+  .station-page .sky.none{min-height:200px;padding-bottom:28px}
+  .title h1{font-size:min(64px,var(--room)/var(--n))}
+  .title .en{font-size:24px}.title .code{font-size:16px}
+  .ranks{height:66px}.ranks b{font-size:30px}.ranks li{font-size:14px}.ranks i{display:none}
+  .say{padding-block:22px 30px}.station-page #say{font-size:20px}.say>div{flex-basis:100%}
+  .actions{width:100%}.actions a{flex:1 1 100%;justify-content:center}
+  .names button{right:8px;max-width:calc(100% - 12px);font-size:15px}.names [aria-pressed=true]{font-size:17px}
+  #tags span{padding:0 5px 1px}#tags i,.ticks i{display:none}
+  .ticks{font-size:22px}
+  .tops{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+
+/* 推薦方法 */
+.method main{max-width:1240px;margin:0 auto;padding-inline:36px}
+.method .lead{display:block;padding:34px 0 38px}
+.method .lead p{max-width:40em;margin-top:14px;font-size:19px}
+.method .part{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,2.6fr);gap:14px 64px;padding-block:36px;border-top:1px solid var(--ink)}
+.method .part h2{font-size:25px}
+.method .part>div{min-width:0;max-width:50em}
+.method .part p+p,.method .part :is(dl,.scroll,details)+p,.method .formula+p{margin-top:14px}
+.method .formula{margin:16px 0;padding:14px 0;border-block:1px solid var(--ink);font:600 25px/1.6 Cormorant,'Noto Serif TC',serif;font-variant-numeric:lining-nums;overflow-x:auto;white-space:nowrap}
+.method .formula span{display:block}
+.method i{font:italic 600 1.15em/1 Cormorant,serif}
+.method .formula i{font-size:1em}
+.method .formula+dl>div:first-child{border-top:0}
+.method sub{font-size:.68em;line-height:0}
+.method dl{margin:14px 0 0;border-bottom:1px solid var(--hair)}
+.method dl>div{display:grid;grid-template-columns:108px minmax(0,1fr);gap:16px;padding:11px 0;border-top:1px solid var(--hair)}
+.method .scroll{margin-top:16px}
+.method table :is(th,td){padding:9px 16px 9px 0}
+@media (max-width:767px){
+  .method main{padding-inline:20px}
+  .method .part{grid-template-columns:minmax(0,1fr);padding-block:28px}
+  .method .lead{padding:20px 0 28px}.method .lead p{font-size:17px}
+  .method .formula{font-size:21px;white-space:normal}
+  .method dl>div{grid-template-columns:84px minmax(0,1fr)}
+}

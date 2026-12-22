@@ -1,10 +1,9 @@
 name: Monthly OD Data Availability Check
 
-# 只做「官方 OD 資料是否已發布下一個月」的唯讀檢查（scripts/check_latest_od_month.py）。
-# 不匯入 production、不寫 D1／R2、不需要任何 Cloudflare 憑證——checker 只讀
-# production 網站自己的公開 API（GET /api/analytics/months）與官方 CSV 的 HEAD 回應。
-# 找到新月份時只建立／更新一個 GitHub Issue 作為人工觸發 monthly-data-import.yml 的提醒，
-# 絕不自動觸發匯入。
+# 只比對「正式網站用的月份」和「官方已發布的月份」（scripts/check_latest_od_month.py）。
+# 讀網站首頁和官方 CSV 的 HEAD 回應，不下載 CSV、不寫 D1／R2、不需要任何 Cloudflare 憑證。
+# 網站比官方舊時開一個 GitHub Issue。計算由 monthly-static-update.yml 自動做好並開 PR，
+# 所以這個 Issue 的意思是：還有 PR 沒合併，或合併後還沒部署。
 
 on:
   schedule:
@@ -41,7 +40,7 @@ jobs:
 
       - name: No new data
         if: steps.check.outputs.result == 'NO_NEW_DATA'
-        run: echo "沒有新月份可匯入，安靜結束（不建立 issue）。"
+        run: echo "網站已是官方最新月份，不建立 Issue。"
 
       - name: Create or update issue for newly available month
         if: steps.check.outputs.result == 'NEW_MONTH_AVAILABLE'
@@ -55,11 +54,11 @@ jobs:
           CSV_URL: ${{ steps.check.outputs.csv_url }}
         run: |
           set -euo pipefail
-          TITLE="OD 資料可匯入：${NEXT_LABEL}"
+          TITLE="網站資料落後：官方已有 ${NEXT_LABEL}"
 
           # 標籤不存在時建立；已存在或建立失敗都不視為錯誤，不影響後續流程
           gh label create data-import --color 0E8A16 \
-            --description "月份 OD 資料已發布，等待人工執行 production import" \
+            --description "官方已發布新月份，網站還沒有" \
             --repo "$GITHUB_REPOSITORY" || true
 
           EXISTING=$(gh issue list --repo "$GITHUB_REPOSITORY" --state open \
@@ -71,17 +70,15 @@ jobs:
           fi
 
           BODY=$(printf '%s\n' \
-            "自動偵測：官方台北捷運 OD 資料已發布 **${NEXT_LABEL}**。" \
+            "官方台北捷運 OD 資料已發布 **${NEXT_LABEL}**，正式網站還停在 ${LATEST_YEAR}-${LATEST_MONTH}。" \
             "" \
             "- 官方 CSV：${CSV_URL}" \
-            "- Production 目前最新月份：${LATEST_YEAR}-${LATEST_MONTH}" \
             "" \
-            "**這是提醒，不是自動匯入。** 若要匯入這個月份，手動執行 monthly-data-import.yml（Actions → workflow_dispatch），輸入：" \
+            "1. 看有沒有標題是「新月份資料」的 PR。沒有的話，到 Actions 手動執行 monthly-static-update.yml。" \
+            "2. 合併 PR 後部署網站，步驟在 docs/operations/monthly-update.md。" \
+            "3. 網站換成新月份後，手動關閉這個 Issue。" \
             "" \
-            "- year: \`${NEXT_YEAR}\`" \
-            "- month: \`${NEXT_MONTH}\`" \
-            "" \
-            "匯入流程包含 import → R2 archive → parity 驗證 → 相關連假／年度 materialize → baseline/smoke test，任一步驟失敗會立即停止。確認匯入成功後，請手動關閉這個 issue。")
+            "不要執行 monthly-data-import.yml。它寫入的是舊版的 D1，新版網站不讀。")
 
           gh issue create --repo "$GITHUB_REPOSITORY" \
             --title "$TITLE" \

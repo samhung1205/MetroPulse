@@ -155,7 +155,7 @@ export const DEFAULT_WEIGHTS: RecommendationWeights = {
 
 /** 分數拆解項 */
 export interface ScoreComponent {
-  raw: number;         // 原始值
+  raw: number | null;  // 原始值，null 為資料不足
   normalized: number;  // 正規化後 [0,1]
   weighted: number;    // 加權後
   weight: number;      // 使用的權重
@@ -171,10 +171,20 @@ export interface ScoreBreakdown {
 
 /** 單一推薦結果 */
 export interface RecommendationResult {
+  nearby?: import('./nearby').NearbyPlace[];
+  place_evidence?: {
+    count: number;
+    hours_known: number;
+    base_rank: number;
+    max_overlap: number | null;
+    selection_score: number;
+  };
+  flow_status?: 'synthetic' | 'observed' | 'no_origin' | 'no_pair';
   rank: number;
   station: Station;
   total_score: number;
   score_breakdown: ScoreBreakdown;
+  trip: (import('./network').NetworkTrip & { label: string }) | null;
   reasons: string[];
   tags: string[];
 }
@@ -196,6 +206,11 @@ export interface RecommendationResponse {
     weights: RecommendationWeights;
     gamma: number;
     total_stations_evaluated: number;
+    model?: 'fixed' | 'diverse' | 'trial';
+    /** trial：偏好達門檻的站數，不含起站。「不限」沒有門檻，是全部候選站。其他公式不回傳 */
+    eligible_stations?: number;
+    profile_version?: string | null;
+    origin_flow_available?: boolean | null;
   };
 }
 

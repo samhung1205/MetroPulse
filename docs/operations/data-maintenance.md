@@ -1,12 +1,14 @@
-# 資料維運手冊
+# 資料維運手冊（舊版網站的 D1）
 
-> 文件類型：現行操作手冊。整理日期：2026-10-13。供維運者使用；正式 D1 保存真實旅運資料。下方指令是操作說明，本次文件整理沒有執行遠端寫入或清理。
+> **新版網站不讀 D1，更新月份請看[每月更新](monthly-update.md)。** 遠端匯入和清理都已暫停，下面的流程只留作參考，不要執行。
+
+> 整理日期：2026-10-13。正式 D1 保存真實旅運資料。下方指令是操作說明，本次文件整理沒有執行遠端寫入或清理。
 
 [文件總覽](../README.md)｜[開發指南](../development/README.md)｜[部署手冊](deployment.md)｜[資料歷程報告](../data/README.md)
 
 ## 環境與資料表
 
-正式資料庫為 `mrt-rank-db`，網站 binding 為 `mrt_rank_db`。本地 `.wrangler/state/v3/d1` 或明確命名的可拋棄測試資料庫才是演練位置。不要將 fixture 寫入正式庫。
+正式資料庫為 `mrt-rank-db`，網站 binding 為 `mrt_rank_db`。演練限已確認隔離的本機環境，其他庫名不保證安全。不要將 fixture 寫入正式庫。
 
 | 資料表 | 角色 | 保留方式 |
 |---|---|---|
@@ -27,17 +29,11 @@ D1 是唯一正式查詢路徑。R2 bucket `metropulse-raw-od-archive` 保存原
 
 ETL 的 manifest 保存來源 URL、年月、讀取／匯入時間、列數、日期覆蓋、SHA-256、檔案大小與 R2 上傳資訊；物件路徑為 `raw/YYYYMM/od_YYYYMM_<sha256前16碼>.csv`。上游 `Content-MD5` 僅供追蹤，不作為此專案完整性依據。
 
+### 任何正式操作之前
+
+先閱讀 [D1 成本與額度檢查](d1-budget.md)。最新本機匯入器與 workflow 在 D1 查詢前會先檢查指定月份的帳戶快照。缺少資料、時間過期或預留不足會以 D1_BUDGET_BLOCKED 停止。未取得本期數字前不要執行下方正式命令。此保護不涵蓋獨立執行的查詢、清理、R2 或直接 Wrangler 指令。
+
 ## 查詢當前狀態
-
-透過公開服務即可確認使用者可查的範圍：
-
-```bash
-curl 'https://metro-go.pages.dev/api/analytics/months'
-curl 'https://metro-go.pages.dev/api/analytics/years'
-curl 'https://metro-go.pages.dev/api/analytics/holidays'
-```
-
-`years`／`holidays` 只列完整聚合；完整連假名冊與未計算年份需由資料庫或連假比較 API 確認。
 
 需要正式逐日覆蓋與清理範圍時，以下是唯讀／預覽指令，但仍可能掃描大量列：
 
@@ -50,22 +46,39 @@ python3 scripts/retention.py --dry-run --remote --db-name mrt-rank-db
 
 ## 每月新資料標準流程
 
+> 以下是舊版網站（D1）的流程。新的靜態網站改用[每月更新](monthly-update.md)，不執行 `monthly-data-import.yml`。
+
 | 階段 | 觸發方式 | 寫入範圍 |
 |---|---|---|
-| 官方新月份發布偵測 | `monthly-data-check.yml` 每月 1、15 日台北時間 11:00，也可手動執行 | 只讀月份 API 與官方 CSV HEAD；找到新月時建立 Issue 提醒 |
+| 官方新月份發布偵測 | `monthly-data-check.yml` 每月 1、15 日台北時間 11:00，也可手動執行 | 只讀網站首頁的月份與官方 CSV HEAD；網站落後時建立 Issue 提醒 |
 | 正式匯入 | 人工在 GitHub Actions 觸發 `monthly-data-import.yml` | D1／R2；正常流程只接受全新月份 |
 | 保留政策清理 | 人工 dry-run、複核、取得書籤，再 purge | 只刪 `daily_od_flow`，不接自動排程 |
 
 可用性偵測的網路逾時、連線錯誤或 HTTP 408／429／500／502／503／504，最多三次嘗試，每次逾時 20 秒，重試等待 2／4 秒。404 表示 CSV 尚未發布；永久錯誤與重試耗盡回 `RESULT=ERROR`、非零退出。此重試只適用於唯讀偵測，不重跑正式匯入。
 
+### 原始檔檢查與版本差異
+
+2026 年 12 月的本機對帳修正五個帶線別站名與分塊解碼。逐日與月表使用同一個解析器，兩者相等仍可能同時漏資料。先用 `verify_local_od.py` 檢查本機原檔。這支工具沒有下載、封存、部署或資料庫操作。
+
+匯入器保留原有重複匯入預檢，並在產生 SQL、R2 上傳及 D1 寫入前檢查下列項目。新的 manifest v4 記錄 `period_passengers`（逐時段 raw、daily、monthly 人次）及 `r01`（origin、destination、first_day、last_day）。舊版 manifest 不會自動更新。
+
+- 欄位、數值、六時段內日期與編碼須正確。有 Content-Length 時核對接收位元組。遇到六時段正流量未識別站名（OD_UNKNOWN_STATION）即停止，核實名稱與代表站碼後再處理。
+- 每天需具備六時段正流量，逐時段核對映射前人次、逐日與月總量，並逐對驗證月 OD 等於逐日回加。缺日或缺時段會出現 OD_INCOMPLETE_MONTH。
+- **恢復正式匯入前要先處理站碼版本。** 2026-12-22 起匯入程式把新北投記為 `R22A`（119 站），正式庫仍是併入北投的 118 站。直接匯入新月份會讓兩種定義混在一起，月度驗證也會用 119 站檢查。`scripts/d1_budget.py` 的估算仍用 118 站。
+- 廣慈／奉天宮 R01 已在既有代表站碼中。2026 年 8 月記錄部分營運月，2026 年 9 月起整月任一方向零人次會出現 OD_R01_MISSING。先查原檔、站名或資料供應範圍，不得補造人次。
+
+要區分缺少來源與可修復漏計。原檔沒有的環狀線抵達紀錄不可透過重匯恢復。
+
+**歷史修正尚未發布。** 若要規劃正式修復，先在本機列出受影響月份、逐日保留區間、年度與連假，估算讀寫量、索引成本與儲存量。未確認費用及取得人工核准前，維持離線。不得將試驗 SQL 寫入正式庫或以正常月工作流覆寫舊月。年資料必須由十二個月的 OD 加總後重算 PageRank，連假需完整逐日資料。已完成範圍的保護、破壞性操作前 dry-run、立即擷取復原書籤與逐層驗證規則不變。
+
 ### 使用 GitHub Actions 匯入
 
 1. 確認 Issue 提醒的月份、官方資料可用性與 D1 目標狀態。
 2. 在 repository 的 Actions 選擇 **Production Monthly Data Import**，按 **Run workflow**。
-3. 輸入四位數 `year`、1～12 的 `month`。選填 `holiday_event_key` 僅用於日期已登錄、所需月份皆已匯入且尚待計算的連假。
+3. 輸入四位數 `year`、1～12 的 `month` 與已重新核對的 `d1_account_usage` JSON。選填 `holiday_event_key` 僅用於日期已登錄、所需月份皆已匯入且尚待計算的連假。
 4. 執行後檢查各步驟與摘要；完成後人工關閉該月份 Issue。
 
-流程依序為：月份 preflight → 下載／解析 → R2 封存嘗試 → D1 匯入 → 月度 parity → 年度 materialize → 年度 parity → 選填連假 materialize／parity → 建置 → 本地 Worker 連正式 D1 的回歸與基本功能檢查。
+流程依序為：本機帳戶額度檢查 → 月份 preflight → 下載／解析 → R2 封存嘗試 → D1 匯入 → 月度 parity → 年度 materialize → 年度 parity → 選填連假 materialize／parity → 建置 → 本地 Worker 連正式 D1 的回歸與基本功能檢查。
 
 workflow 需要 `CLOUDFLARE_API_TOKEN`、`CLOUDFLARE_ACCOUNT_ID` repository secrets。現有設定說明要求專用 D1／R2 權限，不使用 Global API Key；缺憑證會中止。所有正式月份匯入使用同一 `production-monthly-import` concurrency group，`cancel-in-progress: false`，後到的執行等待，不取消已在寫入的工作。
 
@@ -85,9 +98,12 @@ workflow 需要 `CLOUDFLARE_API_TOKEN`、`CLOUDFLARE_ACCOUNT_ID` repository secr
 
 ### 手動執行同一流程
 
+遠端執行需先匯出 `D1_ACCOUNT_USAGE` 環境變數，格式見[額度檢查](d1-budget.md)。一般新月份產生的 SQL 僅含 INSERT，不會清空舊月或覆寫重複鍵。遠端月匯入也不再自動執行 migrations。未套用必要結構時請停止，另行規劃變更。以下指令任一步失敗就停止，不能繼續執行下游驗證與重算。
+
 以下範例以終端機變數表達**待人工確認的全新月份**；請改成實際目標，不要照抄已存在月份重匯。
 
 ```bash
+set -e
 IMPORT_YEAR=2026
 IMPORT_MONTH=9
 python3 scripts/import_od_data.py --year "$IMPORT_YEAR" --month "$IMPORT_MONTH" --apply-remote --db-name mrt-rank-db --archive-to-r2
@@ -161,6 +177,6 @@ python3 scripts/retention.py --purge --remote --db-name mrt-rank-db --batch-days
 | `test_monthly_import_cost_guard.py` | 隔離測試新月／重複／部分狀態與 workflow 約束 |
 | `test_check_latest_od_month.py` | 隔離測試唯讀網路重試與錯誤處理 |
 
-正確性基準：OD 整數流量精確守恆、每個時段 PR 覆蓋 118 個代表站、`pr_value` 總和約 1、`pr_rank` 是 1～118 完整排列、完成範圍不被靜默降級。月度 `date_ranges.is_complete` 歷史上沒有等同年／假期的完整性契約，不能僅以該旗標推斷月匯入是否完整；要結合逐日覆蓋與 parity。
+正確性基準：OD 整數流量精確守恆、每個時段 PR 覆蓋 119 個代表站（舊資料為 118）、`pr_value` 總和約 1、`pr_rank` 是 1～119 完整排列（舊資料為 118）、完成範圍不被靜默降級。月度 `date_ranges.is_complete` 歷史上沒有等同年／假期的完整性契約，不能僅以該旗標推斷月匯入是否完整；要結合逐日覆蓋與 parity。
 
 實作來源：[ETL](../../scripts/import_od_data.py)、[年度聚合](../../scripts/materialize_year_range.py)、[連假聚合](../../scripts/materialize_holiday_range.py)、[保留政策](../../scripts/retention.py)、[發布偵測 workflow](../../.github/workflows/monthly-data-check.yml)、[正式匯入 workflow](../../.github/workflows/monthly-data-import.yml)。
