@@ -18,6 +18,9 @@ const months = readdirSync('public/data').filter(d => /^\d{6}$/.test(d)).sort(),
 assert.deepEqual(total.months, months); assert.deepEqual([FIRST_MONTH, HOME_MONTH], [months[0], months.at(-1)])
 assert.equal(Object.values(total.days).reduce((a, b) => a + b), months.reduce((n, m) => n + json(`public/data/${m}/stations.json`).days.all, 0))
 assert.equal(read(INFO), stationInfo()); assert.equal(read(LAYOUT), mapLayout())
+// The monthly check reads the month from the live homepage. Use its own pattern on the page built here.
+const marker = read('scripts/check_latest_od_month.py').match(/re\.search\(r'(.+)', page\)/)[1]
+assert.equal(renderHome().match(new RegExp(marker))?.slice(1).join(''), HOME_MONTH)
 const js = await pageJs(JS)
 assert.equal(read(JS), js.text)
 

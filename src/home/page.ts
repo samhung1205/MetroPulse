@@ -117,7 +117,7 @@ ${identity('順路｜台北捷運站點推薦', '選出發站、時段和想做�
 <link rel="stylesheet" href="/static/home.css">
 <script type="module" src="/static/home.js"></script>
 </head>
-<body data-tone="dusk">
+<body data-month="${HOME_MONTH}" data-tone="dusk">
 <div class="finder">
   <header class="hero">
     <div class="scene" aria-hidden="true"></div>
