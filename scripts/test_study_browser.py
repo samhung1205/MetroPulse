@@ -36,7 +36,10 @@ with sync_playwright() as pw:
         page.on('pageerror', lambda e: problems.append(str(e)))
         return page
     def go(page, query='', path='/study'):
-        a, _, b = query.partition('#'); query = a + ('' if 'days=' in a else ('&' if a else '?') + 'days=weekday') + (_ + b)   # without it the page follows today
+        a, _, b = query.partition('#')
+        for key, value in (('days', 'weekday'), ('time_period', 'afternoon')):   # without them the page follows the clock
+            if key + '=' not in a: a += ('&' if a else '?') + f'{key}={value}'
+        query = a + _ + b
         page.goto(BASE + path + query); page.wait_for_function(READY); page.evaluate('document.fonts.ready')
     text = lambda page, q: page.inner_text(q).replace('\n', ' ')
 
@@ -186,8 +189,8 @@ with sync_playwright() as pw:
     page.locator('#holiday .plot').scroll_into_view_if_needed(); b = page.locator('#holiday .plot').bounding_box(); page.touchscreen.tap(b['x'] + 10, b['y'] + 80); check('手機點長條圖看數字', text(page, '#holiday-read').startswith('早上'), text(page, '#holiday-read'))
     page.context.close(); browser.close()
 
-    own = {re.sub(r'/(\d{6}|od|ranges|station)/.*', r'/\1/*', unquote(urlsplit(u).path)) for u in requests if u.startswith(BASE)}
-    own = sorted({re.sub(r'/\d{6}/', '/<月份>/', p) for p in own})
-    check('只讀靜態檔', own == ['/', '/analytics', '/data/<月份>/*', '/data/ranges/*', '/data/station-info.json', '/data/station/*', '/data/total/od/*', '/data/total/stations.json', '/static/hero/day.webp', '/static/hero/dusk.webp', '/static/hero/night.webp', '/static/home.css', '/static/home.js', '/static/pages.css', '/static/study.css', '/static/study.js', '/study'], own)
+    own = {re.sub(r'/(\d{6}|od|ranges|station)/.*', r'/\1/*', unquote(urlsplit(u).path)) for u in requests if u.startswith(BASE) and '/static/icons/' not in u}   # Chrome itself asks for the site icon
+    own = sorted({re.sub(r'hero/\w+', 'hero/*', re.sub(r'/\d{6}/', '/<月份>/', p)) for p in own})   # which sky depends on the period
+    check('只讀靜態檔', own == ['/', '/analytics', '/data/<月份>/*', '/data/ranges/*', '/data/station-info.json', '/data/station/*', '/data/total/od/*', '/data/total/stations.json', '/static/hero/*.webp', '/static/home.css', '/static/home.js', '/static/pages.css', '/static/study.css', '/static/study.js', '/study'], own)
     check('沒有失敗的回應或程式錯誤', not problems, problems[:5])
 print(sum(results), '/', len(results)); sys.exit(not all(results))

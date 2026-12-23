@@ -9,12 +9,19 @@ export const all = (selector: string) => [...document.querySelectorAll<HTMLEleme
 export const esc = escapeHtml;
 export const percent = (v: number) => (v * 100).toFixed(2) + '%';
 
-/** 沒有指定日子時，台灣今天是週末就看假日，其他看平日。連假要自己選。 */
-export const today = (now = new Date()): DayKind => /^S/.test(now.toLocaleDateString('en-US', { weekday: 'short', timeZone: 'Asia/Taipei' })) ? 'weekend' : 'weekday';
+/**
+ * 沒有指定時，看台灣現在的日子和時段。週末看假日，其他看平日，連假要自己選。
+ * 23 點到早上 7 點沒有統計，改看接下來的早上，所以 23 點就算隔天：台灣時間再多加一小時。
+ */
+export function rightNow(now = new Date()): { days: DayKind; period: string } {
+  const t = new Date(now.getTime() + 9 * 36e5), started = HOME_PERIODS.filter(p => Number(p[2].slice(0, 2)) < t.getUTCHours());
+  return { days: t.getUTCDay() % 6 ? 'weekday' : 'weekend', period: (started.at(-1) ?? HOME_PERIODS[0])[0] };
+}
 /** 四頁共用的條件。網址沒有或寫錯時用首頁的預設值。 */
 export function readContext(query: URLSearchParams) {
   const pick = (key: string, list: [string, ...string[]][], other: string) => list.some(x => x[0] === query.get(key)) ? query.get(key)! : other;
-  return { days: pick('days', HOME_DAYS, today()) as DayKind, period: pick('time_period', HOME_PERIODS, 'afternoon'), preference: pick('preference', HOME_PREFERENCES, 'attraction') as PreferenceCategory };
+  const now = rightNow();
+  return { days: pick('days', HOME_DAYS, now.days) as DayKind, period: pick('time_period', HOME_PERIODS, now.period), preference: pick('preference', HOME_PREFERENCES, 'attraction') as PreferenceCategory };
 }
 /** 四頁之間的連結。station 是正在看的站，from 是推薦的起站；沒有起站時，回推薦頁就從正在看的站出發。 */
 export function pageLinks(info: StationInfo, c: { station: string; from?: string; days: string; period: string; preference: string }) {

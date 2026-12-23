@@ -17,6 +17,8 @@ export const HOME_PERIODS: [string, string, string][] = [
   ['morning_peak', '早上', '07:00–09:00'], ['morning', '上午', '09:00–12:00'], ['noon', '中午', '12:00–14:00'],
   ['afternoon', '下午', '14:00–17:00'], ['evening_peak', '傍晚', '17:00–19:00'], ['night', '晚上', '19:00–23:00'],
 ];
+/** 主圖的天色跟著時段換。 */
+export const TONES: Record<string, string> = { morning_peak: 'day', morning: 'day', noon: 'day', afternoon: 'dusk', evening_peak: 'dusk', night: 'night' };
 export const HOME_PREFERENCES: [string, string][] = [
   ['all', '不限'], ['attraction', '景點'], ['food', '美食'], ['shopping', '購物'], ['nightlife', '夜生活'], ['family', '親子'],
 ];
@@ -77,7 +79,7 @@ ${identity(title, description)}
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cormorant:ital,wght@0,500;0,600;1,600&family=Noto+Serif+TC:wght@400;600&display=swap">
 <link rel="stylesheet" href="/static/home.css">
 <link rel="stylesheet" href="/static/pages.css">${script === 'study' ? '\n<link rel="stylesheet" href="/static/study.css">' : ''}
-${script === 'method' ? '' : `<script type="module" src="/static/${script}.js"></script>\n`}</head>`;
+${['method', 'none'].includes(script) ? '' : `<script type="module" src="/static/${script}.js"></script>\n`}</head>`;
 export const header = (current?: string) => `<a class="skip" href="#main">跳到內容</a>
 <header class="in head">
   <a class="brand" href="/" data-page="home"><b>順路</b></a>
@@ -95,12 +97,20 @@ export const footer = (first: string) => `<footer>
 <noscript><p class="note in">這個頁面需要 JavaScript 才能讀取旅運資料。</p></noscript>`;
 
 export function renderNotFound(): string {
-  return `<!DOCTYPE html>
-<html lang="zh-Hant-TW">
-<head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>找不到這個頁面｜順路</title>${icons}<link rel="stylesheet" href="/static/home.css"></head>
-<body><main><section><h2>找不到這個頁面</h2><p class="links"><a href="/">回到推薦</a></p></section></main></body>
+  return `${head('找不到這個頁面｜順路', '這個網址沒有內容。', 'none')}
+<body class="page lost">
+${header()}
+<main id="main" class="in">
+  <h1>找不到這個頁面</h1>
+  <p class="lead">網址可能打錯了，或是沒有這個站碼。</p>
+  <p class="actions"><a class="go" href="/">找下一站</a><a class="box" href="/city">城市的一天</a><a class="box" href="/study">研究</a></p>
+</main>
+</body>
 </html>`;
 }
+
+/** 先決定天色再畫畫面，才不會先閃過傍晚、又多下載一張圖。時段的判斷和 shared.ts 的 rightNow 相同，test_home_browser.py 會核對。 */
+const firstTone = `<script>{const p=${JSON.stringify(HOME_PERIODS.map(([id, , hours]) => [id, Number(hours.slice(0, 2)), TONES[id]]))},q=new URLSearchParams(location.search).get('time_period'),h=new Date(Date.now()+324e5).getUTCHours();document.body.dataset.tone=(p.find(x=>x[0]===q)??p.filter(x=>x[1]<h).pop()??p[0])[2]}</script>`;
 
 export function renderHome(): string {
   return `<!DOCTYPE html>
@@ -118,12 +128,16 @@ ${identity('順路｜台北捷運站點推薦', '選出發站、時段和想做�
 <script type="module" src="/static/home.js"></script>
 </head>
 <body data-month="${HOME_MONTH}" data-tone="dusk">
+${firstTone}
+<a class="skip" href="#results">跳到推薦結果</a>
+<main>
 <div class="finder">
   <header class="hero">
     <div class="scene" aria-hidden="true"></div>
     <p class="brand"><b>順路</b><span>台北捷運站點推薦</span></p>
     <h1>搭捷運，<br>下一站去哪？</h1>
   </header>
+  ${menu('home', ' class="top-nav"')}
   <form class="controls" id="controls" aria-label="找下一站">
     <div class="fields">
       <div class="field">
@@ -133,12 +147,11 @@ ${identity('順路｜台北捷運站點推薦', '選出發站、時段和想做�
         <span class="sr" id="from-help">輸入中文、英文或站碼，用上下鍵選，按 Enter 確定。</span>
       </div>
       <div class="field">
-        <label for="period">時段</label>
-        <select id="period">${HOME_PERIODS.map(([v, n, h]) => `<option value="${v}" data-note="${h}">${n} ${h}</option>`).join('')}</select>
+        <label for="period">時段</label><span class="hint" id="period-hint">歷史紀錄，非即時</span>
+        <select id="period" aria-describedby="period-hint">${HOME_PERIODS.map(([v, n, h]) => `<option value="${v}" data-note="${h}">${n} ${h}</option>`).join('')}</select>
       </div>
     </div>
     <div class="prefs when" role="group" aria-label="哪種日子">${HOME_DAYS.map(([v, n]) => `<button type="button" data-days="${v}" aria-pressed="false">${n}</button>`).join('')}</div>
-    <div class="prefs" role="group" aria-label="想做什麼">${HOME_PREFERENCES.map(([v, n]) => `<button type="button" data-pref="${v}" aria-pressed="false">${n}</button>`).join('')}</div>
   </form>
   <section class="map" aria-label="捷運路線圖">
     <div class="map-bar"><span id="map-hint">在路線圖上點一站，就從那裡出發</span><button type="button" class="box" id="zoom" aria-pressed="false">放大，顯示所有站名</button></div>
@@ -146,19 +159,23 @@ ${identity('順路｜台北捷運站點推薦', '選出發站、時段和想做�
     <button type="button" class="box pick-open" id="pick-open" aria-haspopup="dialog">用路線圖選站</button>
     <p class="map-note">路線示意，不是實際比例。粗線是到選定站點的走法。</p>
   </section>
-  <div class="tabs" role="group" aria-label="推薦方式"><button type="button" data-tab="fit" aria-pressed="true">適合你</button><button type="button" data-tab="all" aria-pressed="false">大家都去</button></div>
-  ${menu('home', ' class="top-nav"')}
-  <section class="results" id="results" aria-live="polite" aria-busy="true"><p class="note">讀取旅運資料…</p></section>
+  <div class="choose">
+    <div class="tabs" role="group" aria-label="看哪一種名單"><button type="button" data-tab="fit" aria-pressed="true">適合你</button><button type="button" data-tab="all" aria-pressed="false">大家都去</button></div>
+    <div class="prefs" id="prefs" role="group" aria-label="想做什麼">${HOME_PREFERENCES.map(([v, n]) => `<button type="button" data-pref="${v}" aria-pressed="false">${n}</button>`).join('')}</div>
+  </div>
+  <section class="results" id="results" tabindex="-1" aria-label="結果" aria-live="polite" aria-busy="true"><p class="note">讀取旅運資料…</p></section>
 </div>
-<main id="main" hidden>
+<div class="more" id="more" hidden>
   <section aria-labelledby="why-title">
     <h2 id="why-title"></h2>
     <div id="why"></div>
   </section>
-  <section aria-labelledby="chain-title">
+  <section id="chain-part" aria-labelledby="chain-title">
     <div class="split"><h2 id="chain-title">串成一趟</h2><span id="chain-total"></span></div>
+    <p class="note" id="chain-note" hidden>這樣走站數和轉乘最少，所以順序和推薦名次不同。</p>
     <ol class="chain" id="chain"></ol>
   </section>
+</div>
 </main>
 ${footer(`依 ${SPAN}的歷史旅運紀錄計算，不是即時人潮。${DAYS_NOTE}站數和轉乘依固定路網估算，不含候車和步行。車站特色由人工整理，還沒逐筆查證。`)}
 <dialog id="picker" class="picker" aria-labelledby="picker-title">

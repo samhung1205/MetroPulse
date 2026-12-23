@@ -17,6 +17,7 @@
 .network{display:grid;grid-template-columns:minmax(0,1fr) 320px;border-bottom:1px solid var(--ink)}
 .net{padding:18px 28px 18px 0;border-right:1px solid var(--ink);min-width:0}
 .picked{display:flex;flex-wrap:wrap;align-items:baseline;gap:0 16px;min-height:44px}
+.picked a{display:inline-flex;align-items:center;min-height:44px;font-weight:600}
 .picked b{font-size:28px;line-height:1.4;color:var(--accent)}
 .net-view{overflow-x:auto;overscroll-behavior-x:contain}
 #net{cursor:default;user-select:none;display:block;width:100%;aspect-ratio:1170/760}

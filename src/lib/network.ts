@@ -20,6 +20,8 @@ const services = [
   series('G', 1, 19), ['G03', 'G03A'],
   series('O', 1, 21), [...series('O', 1, 12), ...series('O', 50, 54)],
 ];
+/** 路線的正式名稱，順序和 services 一樣。 */
+const serviceNames = ['板南線', '文湖線', '環狀線', '淡水信義線', '新北投支線', '松山新店線', '小碧潭支線', '中和新蘆線', '中和新蘆線'];
 
 const interchanges = [
   'BL07 Y16', 'BL11 G12', 'BL12 R10', 'BL14 O07', 'BL15 BR10', 'BL23 BR24',
@@ -35,23 +37,27 @@ const physical = (id: string) => canonical.get(id) ?? id;
 type Edge = { to: number; change: boolean; outside: boolean };
 const edges: Edge[][] = [];
 const codes: string[] = [];   // node → station code on its own line
+const serviceOf: number[] = [];   // node → index in services
+/** 環狀線和板南線的板橋站要出站步行才能轉乘。 */
+const OUTSIDE = 'BL07';
 const platforms = new Map<string, number[]>();
 function link(a: number, b: number, change: boolean, outside = false) {
   edges[a].push({ to: b, change, outside });
   edges[b].push({ to: a, change, outside });
 }
-for (const service of services) {
+services.forEach((service, s) => {
   service.forEach((code, i) => {
     const id = physical(code);
     const node = edges.push([]) - 1;
     codes[node] = code;
+    serviceOf[node] = s;
     if (i) link(node - 1, node, false);
     const same = platforms.get(id) ?? [];
-    for (const other of same) link(node, other, true, id === 'BL07');
+    for (const other of same) link(node, other, true, id === OUTSIDE);
     same.push(node);
     platforms.set(id, same);
   });
-}
+});
 // Xinpu / Xinpu Minsheng are distinct destinations linked by an outdoor walk.
 link(platforms.get('BL08')![0], platforms.get('Y17')![0], true, true);
 
@@ -113,7 +119,7 @@ export function tripsFrom(code: string): ReadonlyMap<string, NetworkTrip> {
   return result;
 }
 
-export interface RouteStep { from: string; to: string; line: string; walk: boolean }
+export interface RouteStep { from: string; to: string; line: string; walk: boolean; service: number }
 
 /** 一條成本最低的走法，逐站列出。同站換線不列，站外步行銜接標 walk。站數與 tripsFrom 相同。 */
 export function routeBetween(fromCode: string, toCode: string): RouteStep[] {
@@ -127,9 +133,24 @@ export function routeBetween(fromCode: string, toCode: string): RouteStep[] {
     const from = codes[previous[node]], to = codes[node];
     if (physical(from) === physical(to)) continue;
     const walk = best[node].station_count === best[previous[node]].station_count;
-    steps.unshift({ from, to, line: to.replace(/\d.*/, ''), walk });
+    steps.unshift({ from, to, line: to.replace(/\d.*/, ''), walk, service: serviceOf[node] });
   }
   return steps;
+}
+
+/** 走法裡的一段：搭同一班車，或站外步行。outside 是上這一段之前要先出站步行。 */
+export interface RouteLeg { from: string; to: string; line: string; name: string; stations: number; walk: boolean; outside: boolean }
+
+/** 把逐站的走法併成一段一段。段和段之間就是轉乘的站。支線和同色的另一個方向也要換車，所以看班車，不看顏色。 */
+export function legsOf(steps: RouteStep[]): RouteLeg[] {
+  const legs: (RouteLeg & { service: number })[] = [];
+  for (const s of steps) {
+    const last = legs.at(-1);
+    if (last && !last.walk && !s.walk && last.service === s.service) { last.to = s.to; last.stations++; continue; }
+    legs.push({ from: s.from, to: s.to, line: s.line, name: s.walk ? '站外步行' : serviceNames[s.service], stations: s.walk ? 0 : 1, walk: s.walk,
+      outside: !!last && physical(s.from) === OUTSIDE && last.line !== s.line, service: s.service });
+  }
+  return legs.map(({ service, ...leg }) => leg);
 }
 
 export function tripLabel(trip: NetworkTrip): string {

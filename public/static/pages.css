@@ -5,8 +5,6 @@
 .page h3{margin:0;font-size:22px;line-height:1.4;font-weight:600}
 .page i{font-style:normal}
 .in{max-width:1240px;margin:0 auto;padding-inline:36px}
-.skip{position:absolute;left:-999px;z-index:9;padding:12px 18px;background:#fff}
-.skip:focus{left:8px;top:8px}
 .head{display:flex;align-items:center;justify-content:space-between;padding-top:14px}
 .head .brand{text-decoration:none;min-height:48px;align-items:center}
 .head nav{display:flex;gap:26px;font-weight:600}
@@ -39,7 +37,7 @@ details tbody th{font-weight:400}
 details thead th{position:sticky;top:0;background:#fff}
 details td{font:600 18px/1.4 Cormorant,'Noto Serif TC',serif}
 details td.none{font:400 15px/1.7 'Noto Serif TC',serif;color:var(--muted)}
-.page footer p:first-child{border:0;padding-top:0}
+.page footer::before{display:none}
 @media (max-width:1019px){
   .in,.page footer{padding-inline:20px}
   .page h1{font-size:34px}.page h2{font-size:27px}.page h3{font-size:20px}
@@ -130,7 +128,9 @@ dt{font-weight:600;color:var(--accent)}dd{margin:0}
   .station-page .sky.none{min-height:200px;padding-bottom:28px}
   .title h1{font-size:min(64px,var(--room)/var(--n))}
   .title .en{font-size:24px}.title .code{font-size:16px}
-  .ranks{height:66px}.ranks b{font-size:30px}.ranks li{font-size:14px}.ranks i{display:none}
+  /* 每一格放不下「名次」兩個字，改在上面寫一次 */
+  .ranks{height:88px}.ranks::before{content:"全路網名次";position:absolute;left:20px;top:5px;font-size:14px;line-height:1.4}
+  .ranks li{top:29px;font-size:14px}.ranks b{font-size:30px}.ranks i{display:none}
   .say{padding-block:22px 30px}.station-page #say{font-size:20px}.say>div{flex-basis:100%}
   .actions{width:100%}.actions a{flex:1 1 100%;justify-content:center}
   .names button{right:8px;max-width:calc(100% - 12px);font-size:min(17px,4.6vw)}.names small{font-size:13px}
@@ -164,3 +164,8 @@ dt{font-weight:600;color:var(--accent)}dd{margin:0}
   .method .formula{font-size:21px;white-space:normal}
   .method dl>div{grid-template-columns:84px minmax(0,1fr)}
 }
+
+/* 找不到頁面 */
+.lost main{max-width:1240px;margin:0 auto;padding:12vh 36px 96px}
+@media (max-width:1019px){.lost main{padding-inline:20px}}
+.lost .lead{margin:14px 0 28px}

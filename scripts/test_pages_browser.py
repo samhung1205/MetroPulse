@@ -44,7 +44,10 @@ with sync_playwright() as pw:
         page.on('response', lambda r: problems.append(f'{r.status} {r.url}') if r.url.startswith(BASE) and r.status >= 400 else None)
         return page
     def ready(page): page.wait_for_function(READY); page.evaluate('document.fonts.ready'); page.wait_for_timeout(40)
-    def go(page, path): page.goto(BASE + path + ('' if 'days=' in path else ('&' if '?' in path else '?') + 'days=weekday')); ready(page)   # without it the page follows today
+    def go(page, path):
+        for key, value in (('days', 'weekday'), ('time_period', 'afternoon')):   # without them the page follows the clock
+            if key + '=' not in path: path += ('&' if '?' in path else '?') + f'{key}={value}'
+        page.goto(BASE + path); ready(page)
     text = lambda page, s: page.inner_text(s).replace('\n', ' ')
 
     if PART in ('', 'layout'):
@@ -92,7 +95,7 @@ with sync_playwright() as pw:
 
         # --- Links carry the station and the conditions through all four pages
         go(page, '/?from=BL11&days=holiday&time_period=night&preference=food'); picks = page.locator('#results .name').all_inner_texts()
-        page.locator('#results li button').nth(1).click(); page.wait_for_selector('#why a[href^="/station/"]'); chosen = page.locator('#results .name').nth(1).inner_text()
+        page.locator('#results [data-row]').nth(1).click(); page.wait_for_selector('#why a[href^="/station/"]'); chosen = page.locator('#results .name').nth(1).inner_text()
         page.click('#why a[href^="/station/"]'); ready(page); u = q(page.url)
         check('推薦 → 站點頁', page.inner_text('h1') == chosen and u == {'days': 'holiday', 'time_period': 'night', 'preference': 'food', 'from': 'BL11'}, page.url)
         check('站點頁說明條件', '連假晚上，想找美食' in page.inner_text('#picks') and '連假晚上' in page.inner_text('#popular'))
@@ -106,12 +109,12 @@ with sync_playwright() as pw:
         page.click('.actions a[href^="/study"]'); page.wait_for_function("document.querySelector('#top li')"); page.wait_for_function(READY); check('站點頁 → 研究', chosen in text(page, '#picked'))
         page.click('#picked a[href^="/station/"]'); ready(page); check('研究 → 站點頁', page.inner_text('h1') == chosen and q(page.url)['time_period'] == 'night', page.url)
         go(page, f"/station/{INFO[chosen]['codes'][0]}?from=BL11&days=holiday&time_period=night&preference=food")
-        page.click('.actions .back'); page.wait_for_function("document.querySelectorAll('#results li').length === 3"); page.wait_for_timeout(150)
+        page.click('.actions .back'); page.wait_for_function("document.querySelectorAll('#results [data-row]').length === 3"); page.wait_for_timeout(150)
         check('回到推薦，結果一樣', page.locator('#results .name').all_inner_texts() == picks and q(page.url).get('from') == 'BL11', page.url)
-        go(page, '/station/R28?time_period=night&preference=food'); page.click('.actions .go'); page.wait_for_function("document.querySelectorAll('#results li').length === 3"); page.wait_for_timeout(150)
+        go(page, '/station/R28?time_period=night&preference=food'); page.click('.actions .go'); page.wait_for_function("document.querySelectorAll('#results [data-row]').length === 3"); page.wait_for_timeout(150)
         check('從這站出發', page.input_value('#from') == '淡水' and q(page.url) == {'from': 'R28', 'days': 'weekday', 'time_period': 'night', 'preference': 'food'}, page.url)
         page.click('.top-nav [data-page=city]'); ready(page); check('推薦 → 城市的一天', page.inner_text('#sel') == '淡水' and q(page.url)['time_period'] == 'night', page.url)
-        go(page, '/station/R28?from=ZZ&time_period=oops&preference=%3Cb%3E'); check('網址條件寫錯：用預設值', '平日下午，想找景點' in page.inner_text('#picks') and page.locator('.actions .back').count() == 0)
+        go(page, '/station/R28?from=ZZ&time_period=oops&preference=%3Cb%3E'); check('網址條件寫錯：用預設值', re.search('平日(早上|上午|中午|下午|傍晚|晚上)，想找景點', page.inner_text('#picks')) and page.locator('.actions .back').count() == 0)
         phone = page_at(390); go(phone, '/?from=R28&time_period=night&preference=food'); phone.click('.menu-open >> nth=0'); phone.click('#menu [data-page=city]'); ready(phone); check('手機選單 → 城市的一天', q(phone.url)['time_period'] == 'night', phone.url)
 
     if PART in ('', 'city'):
@@ -124,7 +127,7 @@ with sync_playwright() as pw:
             order = sorted(heat, key=lambda n: sum(a * b for a, b in zip(heat[n], mid)) / sum(heat[n]))
             return order, [['早上', '上午', '中午', '下午', '傍晚', '晚上'][heat[n].index(max(heat[n]))] for n in order]
         for kind, word in (('weekday', '平日'), ('weekend', '假日'), ('holiday', '連假')):
-            page.goto(BASE + f'/?from=BL12&days={kind}'); page.wait_for_function("document.querySelectorAll('#results li').length === 3"); three = page.locator('#results .name').all_inner_texts()
+            page.goto(BASE + f'/?from=BL12&days={kind}&time_period=afternoon'); page.wait_for_function("document.querySelectorAll('#results [data-row]').length === 3"); three = page.locator('#results .name').all_inner_texts()
             go(page, f'/city?from=BL12&days={kind}'); order, peaks = expected(kind)
             check(f'{word}：和推薦頁同樣三站，由早到晚，標出最熱鬧的時段', dict(rows()) == {'出發站': '台北車站', **{f'推薦 {i+1}': n for i, n in enumerate(three)}} and [n for _, n in rows()] == order and tags() == peaks and f'{word}下午從台北車站出發，想找景點' in text(page, '#trip'), (rows(), tags()))
         go(page, '/city'); check('沒有條件時從台北車站出發', page.inner_text('#sel') == '台北車站' and len(rows()) == 4 and page.locator('#drop').is_hidden())
@@ -134,11 +137,11 @@ with sync_playwright() as pw:
         check('加一站來比', ['加的站', '淡水'] in rows() and [n for _, n in rows()] == order and tags() == peaks and page.inner_text('#sel') == '淡水' and page.locator('#section').bounding_box()['height'] > tall and q(page.url)['station'] == 'R28', rows())
         page.fill('#from', '新店'); page.keyboard.press('Enter'); page.wait_for_timeout(50); check('再加一站會換掉前一站', len(rows()) == 5 and '淡水' not in [n for _, n in rows()] and page.input_value('#from') == page.inner_text('#sel'), rows())
         page.click('#drop'); check('拿掉加的站', len(rows()) == 4 and page.input_value('#from') == '' and page.inner_text('#sel') == '台北車站' and page.locator('#drop').is_hidden())
-        page.click('#trip a'); page.wait_for_function("document.querySelectorAll('#results li').length === 3"); check('改條件：回到推薦頁', q(page.url)['from'] == 'BL12', page.url)
+        page.click('#trip a'); page.wait_for_function("document.querySelectorAll('#results [data-row]').length === 3"); check('改條件：回到推薦頁', q(page.url)['from'] == 'BL12', page.url)
         go(page, '/city?from=BL12&station=Y08'); check('加的站資料不足：不畫，說明原因', len(rows()) == 4 and '資料不足' in page.inner_text('#say') and page.input_value('#from') == '十四張')
         go(page, '/city?station=R01'); check('起站資料不足：說明沒有畫', len(rows()) == 3 and '廣慈/奉天宮的資料不足' in text(page, '#trip') and '通車後累積的天數比其他站少' in page.inner_text('#say'), rows())
         top = page.evaluate("[...document.querySelectorAll('#tops ol')].map(o => [...o.querySelectorAll('a')].map(a => a.textContent))")
-        want = [[TOTAL['stations'][TOTAL['rank']['weekday'][p].index(k)] for k in range(1, 6)] for p in P]; check('大家都去：每個時段前五', top == want)
+        want = [[TOTAL['stations'][TOTAL['rank']['weekday'][p].index(k)] for k in range(1, 6)] for p in P]; check('全路網最熱門：每個時段前五', top == want and page.inner_text('#tops-title') == '全路網最熱門')
         page.click('summary'); check('表格有 119 站', page.locator('#numbers tbody tr').count() == 119 and page.locator('#numbers .none').count() == len(LACK))
 
         # --- Loading and failure keep the choice
@@ -148,7 +151,7 @@ with sync_playwright() as pw:
             check('載入失敗：說清楚，其他內容還在 ' + path[:9], '沒有載入成功' in page.inner_text('#fail') and stay in page.inner_text('body') and not page.evaluate(SMALL)); page.screenshot(path=SHOTS/(path.split('/')[1].split('?')[0] + '-fail.png'))
             page.unroute('**/data/total/**'); page.click('#fail button'); ready(page); check('再試一次成功，條件沒變', not page.is_visible('#fail') and q(before)['time_period'] == q(page.url)['time_period'], page.url)
         problems[:] = [p for p in problems if 'Failed to fetch' not in p]
-        r = page.goto(BASE + '/station/X99'); check('沒有這個站：404，回推薦', r.status == 404 and '找不到這個頁面' in page.inner_text('main')); problems[:] = [p for p in problems if '/station/X99' not in p]
+        r = page.goto(BASE + '/station/X99'); check('沒有這個站：404，有品牌、選單和出口', r.status == 404 and page.inner_text('h1') == '找不到這個頁面' and page.locator('.head .brand').is_visible() and page.locator('.head nav a:visible').count() == 3 and page.locator('main .go[href="/"]').is_visible() and page.evaluate("document.querySelector('h1').getBoundingClientRect().left") >= 20); problems[:] = [p for p in problems if '/station/X99' not in p]
 
     if PART in ('', 'method'):
         # --- 「推薦方法」: a plain page in the same look
@@ -202,7 +205,7 @@ with sync_playwright() as pw:
         page.tap('#from'); still(page); page.screenshot(path=SHOTS/'sheet-station-390.png')
         check('手機車站：不跳出鍵盤，捲到目前的站', page.evaluate("document.activeElement.tagName !== 'INPUT' && document.querySelector('#from').readOnly") and page.evaluate("(() => { const a = document.querySelector('.sheet-list [aria-current]').getBoundingClientRect(), b = document.querySelector('.sheet-list').getBoundingClientRect(); return a.top >= b.top && a.bottom <= b.bottom })()") and page.locator('.sheet-list button').count() == 119)
         tall = rect(page, '.sheet-box')['height']; page.fill('.sheet input', 'zzz'); none = page.inner_text('.sheet-list'); page.fill('.sheet input', '臺大'); found = page.locator('.sheet-list b').all_inner_texts()
-        check('面板裡搜尋，高度不跳動', '找不到這個站名' in none and '台大醫院' in found and rect(page, '.sheet-box')['height'] == tall, found)
+        check('面板裡搜尋，高度不跳動', '找不到這一站' in none and 'R28' in none and '台大醫院' in found and rect(page, '.sheet-box')['height'] == tall, found)
         page.locator('.sheet-list button', has_text='台大醫院').tap(); page.wait_for_function("document.querySelector('#from').value === '台大醫院'"); sheet.wait_for(state='hidden'); check('選站後套用', 'from=R09' in page.url, page.url)
         def drag(far, steps=6):
             page.tap('#period-button'); still(page); cdp = page.context.new_cdp_session(page); y = rect(page, '.sheet-head')['y'] + 20; send = lambda kind, d: cdp.send('Input.dispatchTouchEvent', {'type': kind, 'touchPoints': [] if kind == 'touchEnd' else [{'x': 120, 'y': y + d}]})
