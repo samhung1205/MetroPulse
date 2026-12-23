@@ -5,15 +5,20 @@ const NAMES = ['早上', '上午', '中午', '下午', '傍晚', '晚上'];
 export const X = [8, 10.5, 13, 15.5, 18, 21].map(h => (h - 7) / 16 * 1000);
 
 export interface Day { heat: number[]; rank: number[] }
-interface Month { stations: string[]; pagerank: { all: Record<string, (number | null)[]> }; rank: { all: Record<string, (number | null)[]> } }
+interface Ranked { stations: string[]; pagerank: Record<string, (number | null)[]>; rank: Record<string, (number | null)[]> }
 
 /** 沒有到站資料的站是 null，不補 0。 */
-export function dayOf(month: Month, name: string): Day | null {
-  const i = month.stations.indexOf(name), pr = PERIOD_IDS.map(p => month.pagerank.all[p][i]);
+export function dayOf(data: Ranked, name: string): Day | null {
+  const i = data.stations.indexOf(name), pr = PERIOD_IDS.map(p => data.pagerank[p][i]);
   if (pr.some(v => v === null)) return null;
   const mean = (pr as number[]).reduce((a, b) => a + b, 0) / pr.length;
-  return { heat: pr.map(v => v! / mean), rank: PERIOD_IDS.map(p => month.rank.all[p][i]!) };
+  return { heat: pr.map(v => v! / mean), rank: PERIOD_IDS.map(p => data.rank[p][i]!) };
 }
+
+/** 熱度的重心，0 到 1000。越小代表越早熱鬧。 */
+export const middle = ({ heat }: Day) => heat.reduce((n, v, i) => n + v * X[i], 0) / heat.reduce((a, b) => a + b, 0);
+/** 最熱鬧的時段。 */
+export const peakOf = ({ heat }: Day) => heat.indexOf(Math.max(...heat));
 
 /** 一道山稜。y 把熱度換成高度，foot 是山腳。 */
 export function ridge(heat: number[], y: (v: number) => number, foot: number) {

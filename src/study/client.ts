@@ -1,9 +1,8 @@
-import { odFile, recommendFrom, type MonthData, type OdData, type StationInfo } from '../home/engine';
+import { TOTAL, odFile, recommendTotal, type OdData, type StationInfo, type TotalData } from '../home/engine';
 import { createMap } from '../home/map';
-import { HOME_MONTH, HOME_MONTH_LABEL, HOME_PERIODS, HOME_PREFERENCES } from '../home/page';
-import { $, all, esc, load, pageLinks, percent, stationSearch, wireNav, wireSelect, wireStationField } from '../home/shared';
+import { HOME_DAYS, HOME_PERIODS, SPAN } from '../home/page';
+import { $, all, esc, load, pageLinks, percent, readContext, stationSearch, wireNav, wireSelect, wireStationField } from '../home/shared';
 import { describeFit, fitArrivals, type ArrivalFit } from '../lib/arrivals';
-import type { PreferenceCategory } from '../lib/types';
 import { percentTick, rows, scale, ticks, whole } from './charts';
 import { exampleHtml } from './example';
 import { drawNetwork } from './map';
@@ -21,13 +20,14 @@ const query = new URLSearchParams(location.search);
 const wanted = (key: string, list: string[], other: string) => list.includes(query.get(key) ?? '') ? query.get(key)! : other;
 const state = {
   station: '淡水',
-  period: wanted('time_period', PERIODS, 'afternoon'),
+  // 日子、時段和偏好跟著推薦頁，沒有帶就用推薦頁的預設值。
+  ...readContext(query),
   range: wanted('range', [...MONTHS, ...RANGES.map(r => r.id)], MONTHS.at(-1)!),
-  kind: wanted('days', ['weekday', 'weekend'], 'weekday'),
+  // PageRank 和人次的比較。單月資料只分平日和假日。
+  kind: wanted('compare', ['weekday', 'weekend'], readContext(query).days === 'weekday' ? 'weekday' : 'weekend'),
   event: wanted('holiday', EVENTS.map(e => e.key), EVENTS[0].key),
-  // 首頁帶過來的那次推薦，當作算式的例子。沒有帶就用首頁的預設值。
+  // 推薦頁帶過來的起站，當作算式的例子。
   from: '台北車站',
-  preference: wanted('preference', HOME_PREFERENCES.map(p => p[0]), 'attraction') as PreferenceCategory,
   pick: '',
 };
 let info: StationInfo, map: ReturnType<typeof createMap>, range: RangeData | null = null, history_: History | null = null;
@@ -44,9 +44,9 @@ const details = (id: string, title: string, body: string) => `<details id="${id}
 // ---------- Loading. The previous answer stays, dimmed, until the new one is ready.
 function save() {
   const linked = query.has('from') || $<HTMLDetailsElement>('#example').open;
-  wireNav(pageLinks(info, { station: state.station, from: linked ? state.from : undefined, period: state.period, preference: state.preference }));
+  wireNav(pageLinks(info, { station: state.station, from: linked ? state.from : undefined, days: state.days, period: state.period, preference: state.preference }));
   const example = linked ? { from: codeOf(state.from), preference: state.preference } : {};
-  history.replaceState(null, '', '?' + new URLSearchParams({ station: codeOf(state.station), time_period: state.period, range: state.range, days: state.kind, holiday: state.event, ...example }) + location.hash);
+  history.replaceState(null, '', '?' + new URLSearchParams({ station: codeOf(state.station), time_period: state.period, range: state.range, days: state.days, compare: state.kind, holiday: state.event, ...example }) + location.hash);
 }
 let askedRange = 0, askedStation = 0, askedExample = 0;
 const busy = (ids: string[], on: boolean) => ids.forEach(id => $(id).setAttribute('aria-busy', String(on)));
@@ -63,7 +63,7 @@ async function loadRange() {
   try {
     let data: RangeData;
     if (isMonth(id)) {
-      const m = await load<MonthData & { rank: Record<string, ByPeriod>; arrivals: Record<string, ByPeriod>; pagerank: Record<string, ByPeriod> }>(`/data/${id}/stations.json`);
+      const m = await load<{ stations: string[]; status: (string | null)[] } & Record<'pagerank' | 'rank' | 'arrivals', Record<string, ByPeriod>>>(`/data/${id}/stations.json`);
       data = { stations: m.stations, status: m.status, kinds: Object.fromEntries(['all', 'weekday', 'weekend'].map(k => [k, { pagerank: m.pagerank[k], rank: m.rank[k], arrivals: m.arrivals[k] }])) };
     } else {
       const r = await load<RangeData['kinds'][string] & Pick<RangeData, 'stations' | 'status'>>(`/data/ranges/${id}.json`);
@@ -97,14 +97,14 @@ async function loadStation() {
 /** 算式展開時才讀起站的檔案。 */
 async function loadExample() {
   if (!$<HTMLDetailsElement>('#example').open) return;
-  const ticket = ++askedExample, { from, preference, period } = state, parts = ['#example-body'];
+  const ticket = ++askedExample, { from, days, preference, period } = state, parts = ['#example-body'];
   busy(parts, true); save();
   try {
-    const [month, od] = await Promise.all([load<MonthData>(`/data/${HOME_MONTH}/stations.json`), load<OdData>(odFile(HOME_MONTH, from))]);
+    const [total, od] = await Promise.all([load<TotalData>(TOTAL), load<OdData>(odFile(from))]);
     if (ticket !== askedExample) return;
-    const result = recommendFrom({ month, od, info, origin: from, period, preference });
-    const back = '/?' + new URLSearchParams({ from: codeOf(from), time_period: period, preference });
-    const render = () => { $('#example-body').innerHTML = exampleHtml(result, { origin: from, preference, periodLabel: periodName(period), month: HOME_MONTH_LABEL }, state.pick, back); };
+    const result = recommendTotal({ total, od, kind: days, info, origin: from, period, preference });
+    const back = '/?' + new URLSearchParams({ from: codeOf(from), days, time_period: period, preference });
+    const render = () => { $('#example-body').innerHTML = exampleHtml(result, { origin: from, preference, when: HOME_DAYS.find(d => d[0] === days)![1] + periodName(period), span: SPAN }, state.pick, back); };
     render(); ok('#example-fail', parts);
     $('#example-body').onclick = e => {
       const name = (e.target as HTMLElement).closest<HTMLElement>('[data-pick]')?.dataset.pick;
@@ -126,7 +126,7 @@ function setStation(name: string) {
 }
 
 // ---------- Network map and the top ten
-const aboutStation = () => pageLinks(info, { station: state.station, from: query.has('from') ? state.from : undefined, period: state.period, preference: state.preference }).station();
+const aboutStation = () => pageLinks(info, { station: state.station, from: query.has('from') ? state.from : undefined, days: state.days, period: state.period, preference: state.preference }).station();
 function renderNetwork() {
   if (!range) return;
   const { stations, status } = range, { pagerank, rank } = range.kinds.all, p = state.period, i = stations.indexOf(state.station), at = new Map(stations.map((n, k) => [n, k]));

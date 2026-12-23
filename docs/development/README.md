@@ -71,7 +71,7 @@ python3 scripts/verify_range_parity.py --year 2026 --month 1
 MetroPulse/
 ├── src/
 │   ├── home/ study/ city/ station/ method/  新版五頁
-│   ├── data/                    新版頁面使用的月份、選單和標題
+│   ├── data/                    新版頁面使用的月份範圍和選單
 │   ├── index.ts                 舊版：頁面模板、共用元件、頁面互動與 API 掛載
 │   ├── routes/                  推薦、站點、詳情、分析與 PageRank API
 │   ├── lib/                     型別、推薦計分、偏好重排、正規化、D1 錯誤回應
@@ -160,7 +160,7 @@ npm run build:site               # 發布用的完整網站，輸出到 scripts/
 
 `scripts/test_home_browser.py`、`test_study_browser.py` 和 `test_pages_browser.py` 在真的瀏覽器裡驗收，用法寫在檔案開頭。三支都直接測發布資料夾，裡面沒有 Functions。不要用 4190 埠，瀏覽器會封鎖。
 
-新月份用 `npm run update:month` 加入，從下載到測試都自動完成，見[每月更新](../operations/monthly-update.md)。首頁使用的月份在 `src/data/month.json`，由這個指令更新。`python3 scripts/test_update_month.py` 是它的離線測試。`public/data/station-info.json` 和 `src/data/map-layout.json` 由 `scripts/export_station_info.mjs`、`scripts/export_map_layout.mjs` 產生。
+新月份用 `npm run update:month` 加入，從下載到測試都自動完成，見[每月更新](../operations/monthly-update.md)。累積資料的第一個月和最新月份在 `src/data/month.json`，由這個指令更新。累積資料在 `public/data/total/`，由 `scripts/export_total.py` 產生，見[累積資料](../operations/static-data-2026-12-22.md#累積資料)。`python3 scripts/test_update_month.py` 是它的離線測試。`public/data/station-info.json` 和 `src/data/map-layout.json` 由 `scripts/export_station_info.mjs`、`scripts/export_map_layout.mjs` 產生。
 
 `model=diverse` 和 `places=1` 是舊的實驗，程式碼保留但頁面不使用。它們需要的地點資料沒有公開，repo 裡的 `nearby-v9.json` 和 `preference-snapshot.json` 是空的。
 

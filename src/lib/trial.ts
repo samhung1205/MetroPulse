@@ -32,7 +32,7 @@ export interface TrialInput {
   candidates: TrialCandidate[];
   /** 站碼 → 六個時段的 PageRank。 */
   pagerank: ReadonlyMap<string, Readonly<Record<string, number>>>;
-  /** 起站 → 各站的人次。 */
+  /** 起站 → 各站的人次。起站自己的紀錄不能用時，呼叫的人要傳空的。 */
   flow: ReadonlyMap<string, { flow_count: number }>;
   /** 資料範圍的第一天，YYYY-MM-DD。 */
   startDate: string;
@@ -57,7 +57,7 @@ export function rankTrial(input: TrialInput, topN: number): { eligible: number; 
   const { origin, period, preference, pagerank, flow, startDate } = input;
   const pool = input.candidates.filter(c => c.station.id !== origin);
   let total = 0;
-  if (!isPartial(origin, startDate)) for (const [id, row] of flow) if (id !== origin) total += row.flow_count;
+  for (const [id, row] of flow) if (id !== origin) total += row.flow_count;
   // A station nobody arrived at keeps only the random-jump share, 0.15 / n. That is not an observation.
   const floor = 0.15 / pagerank.size * 1.005;
 

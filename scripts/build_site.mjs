@@ -10,7 +10,7 @@ import { bundle } from './local_app.mjs'
 export const OUT = 'scripts/output/site.nosync'
 export async function siteFiles() {
   const { module: home } = await bundle('src/home/page.ts'), { module: station } = await bundle('src/station/page.ts')
-  const month = home.HOME_MONTH, list = dir => readdirSync('public/' + dir).filter(f => f.endsWith('.json')).map(f => dir + '/' + f)
+  const list = dir => readdirSync('public/' + dir).filter(f => f.endsWith('.json')).map(f => dir + '/' + f)
   const months = readdirSync('public/data').filter(d => /^\d{6}$/.test(d))
   const pages = {
     'index.html': home.renderHome(),
@@ -27,7 +27,7 @@ export async function siteFiles() {
   const copies = [
     ...Object.keys(SCRIPTS).map(f => f.replace('public/', '')), ...['home', 'pages', 'study'].map(n => `static/${n}.css`), ...['day', 'dusk', 'night'].map(n => `static/hero/${n}.webp`), ...['icon.svg', 'icon-32.png', 'icon-180.png', 'share.jpg'].map(n => 'static/icons/' + n),
     'data/station-info.json', ...months.map(m => `data/${m}/stations.json`), ...list('data/ranges'), ...list('data/station'),
-    ...list(`data/${month}/od`),   // the pages read departures of the newest month only
+    'data/total/stations.json', ...list('data/total/od'),   // departures: only the total of all months, no single month
   ]
   return { pages, copies }
 }

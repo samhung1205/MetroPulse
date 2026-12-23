@@ -8,13 +8,14 @@ import { readFileSync, writeFileSync } from 'node:fs'
 import { DatabaseSync } from 'node:sqlite'
 import { build } from 'esbuild'
 import { DB } from './local_app.mjs'
+import { monthFlows, monthRanks } from './month_query.mjs'
 
 const out = await build({ stdin: { contents: "export * from './src/home/engine.ts'; export { rankTrial } from './src/lib/trial.ts'; export * from './src/home/page.ts'", resolveDir: '.', loader: 'ts' }, bundle: true, write: false, format: 'esm' })
-const { recommendFrom, odFile, tripsFrom, rankTrial, HOME_PERIODS, HOME_PREFERENCES } = await import('data:text/javascript;base64,' + Buffer.from(out.outputFiles[0].contents).toString('base64'))
+const { recommendFrom, tripsFrom, rankTrial, HOME_PERIODS, HOME_PREFERENCES } = await import('data:text/javascript;base64,' + Buffer.from(out.outputFiles[0].contents).toString('base64'))
 const MONTH = '202608', DAMPING = [.85, .7, .5]
 const json = f => JSON.parse(readFileSync(f, 'utf8'))
 const month = json(`public/data/${MONTH}/stations.json`), info = json('public/data/station-info.json')
-const od = Object.fromEntries(month.stations.map(n => [n, json('public' + decodeURIComponent(odFile(MONTH, n)))]))
+const od = Object.fromEntries(month.stations.map(n => [n, json(`public/data/${MONTH}/od/${n.replaceAll('/', '_')}.json`)]))
 const { ids, stations } = month, N = ids.length, at = new Map(ids.map((id, i) => [id, i])), byName = new Map(stations.map((n, i) => [n, i]))
 const periods = HOME_PERIODS.map(p => p[0]), preferences = HOME_PREFERENCES.map(p => p[0])
 
@@ -100,7 +101,7 @@ const keys = [...results.a.keys()]
 assert.equal(keys.length, 118 * 36)
 for (const k of keys) {   // a must be exactly what the homepage shows
   const [origin, period, preference] = k.split(',')
-  assert.deepEqual(results.a.get(k).map(x => x.name), recommendFrom({ month, od: od[origin], info, origin, period, preference }).picks.map(x => x.name), k)
+  assert.deepEqual(results.a.get(k).map(x => x.name), recommendFrom({ ranks: monthRanks(MONTH, month), flows: monthFlows(MONTH, origin, period), info, origin, period, preference }).picks.map(x => x.name), k)
 }
 
 // ---------- Tables

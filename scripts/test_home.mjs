@@ -6,32 +6,35 @@ import { compare } from './compare_formulas.mjs'
 import { FILE as INFO, stationInfo } from './export_station_info.mjs'
 import { FILE as LAYOUT, mapLayout } from './export_map_layout.mjs'
 import { bundle } from './local_app.mjs'
+import { monthFlows, monthRanks } from './month_query.mjs'
 
 const read = f => readFileSync(f, 'utf8'), json = f => JSON.parse(read(f))
-const { module: { chain, noDepartures, odFile, recommendFrom, routeBetween, tripsFrom } } = await bundle('src/home/engine.ts')
-const { module: { HOME_MONTH, HOME_PERIODS, HOME_PREFERENCES, renderHome } } = await bundle('src/home/page.ts')
+const { module: { chain, odFile, ranksOf, recommendFrom, recommendTotal, routeBetween, tripsFrom } } = await bundle('src/home/engine.ts')
+const { module: { FIRST_MONTH, HOME_DAYS, HOME_MONTH, HOME_PERIODS, HOME_PREFERENCES, SPAN, renderHome } } = await bundle('src/home/page.ts')
+const { module: { today } } = await bundle('src/home/shared.ts')
 
-// 1. Generated files are current, and the page uses the newest month.
-assert.equal(HOME_MONTH, readdirSync('public/data').filter(d => /^\d{6}$/.test(d)).sort().at(-1))
+// 1. Generated files are current, and the total holds every month up to the newest one.
+const months = readdirSync('public/data').filter(d => /^\d{6}$/.test(d)).sort(), total = json('public/data/total/stations.json')
+assert.deepEqual(total.months, months); assert.deepEqual([FIRST_MONTH, HOME_MONTH], [months[0], months.at(-1)])
+assert.equal(Object.values(total.days).reduce((a, b) => a + b), months.reduce((n, m) => n + json(`public/data/${m}/stations.json`).days.all, 0))
 assert.equal(read(INFO), stationInfo()); assert.equal(read(LAYOUT), mapLayout())
 const js = await pageJs(JS)
 assert.equal(read(JS), js.text)
 
 // 2. The browser code can only read static files, and no place data is bundled.
 const urls = [...new Set(js.text.match(/["'`]\/[a-z][^"'`\s]*/g).map(u => u.slice(1).replace(/\$\{.*/, '')))].sort()
-assert.deepEqual(urls, ['/city', '/data/', '/data/station-info.json', '/station/', '/study'])   // all but /data/ are links, not requests
+assert.deepEqual(urls, ['/city', '/data/station-info.json', '/data/total/od/', '/data/total/stations.json', '/station/', '/study'])   // all but /data/ are links, not requests
 assert(js.inputs.every(f => /^src\/(home|lib)\/|^src\/data\/(map-layout|month)\.json$/.test(f)))
 assert(!js.inputs.some(f => /preference-snapshot|nearby|personalization/.test(f)))
 assert.doesNotMatch(js.text + read(INFO) + renderHome(), /openstreetmap|osm|800 公尺/i)
 assert.doesNotMatch(js.text + renderHome(), /分鐘/)
 assert.doesNotMatch(js.text + renderHome(), /<table|id="formula"/)   // the calculation is on the research page
 
-const month = json(`public/data/${HOME_MONTH}/stations.json`), info = json(INFO)
-const od = (name, m = HOME_MONTH) => json('public' + decodeURIComponent(odFile(m, name)))
+const info = json(INFO), od = name => json('public' + decodeURIComponent(odFile(name)))
 
 // 3. The 75 queries, and 「不限」 for the 15 origins, on the month that report used.
-const BASE = '202608', base = json(`public/data/${BASE}/stations.json`)
-const ask = (origin, preference, period = 'afternoon', n = 5) => recommendFrom({ month: base, od: od(origin, BASE), info, origin, period, preference }, n)
+const BASE = '202608', base = monthRanks(BASE)
+const ask = (origin, preference, period = 'afternoon', n = 5) => recommendFrom({ ranks: base, flows: monthFlows(BASE, origin, period), info, origin, period, preference }, n)
 const chosen = await compare(), key = Object.fromEntries(Object.entries(chosen.preferences).map(([k, v]) => [v, k]))
 assert.equal(chosen.queries.length, 75)
 const same = (got, want, label) => {
@@ -44,39 +47,53 @@ for (const q of chosen.queries) {
 }
 for (const [from, list] of Object.entries(chosen.all_a.top)) same(ask(from, 'all').picks, list, from + '不限')
 
-// 4. Every origin, period and preference. Evidence shown on the page reproduces the scores.
-const ring = month.stations.filter((_, i) => month.status[i] === 'no_arrivals')
-assert.equal(ring.length, 10); assert.equal(month.stations.length, 119)
+// 4. Every origin, kind of day, period and preference. Evidence shown on the page reproduces the scores, and both come from the counts.
+const ring = total.stations.filter((_, i) => total.status[i] === 'no_arrivals'), fresh = total.stations.filter((_, i) => total.status[i] === 'new')
+assert.equal(ring.length, 10); assert.deepEqual(fresh, ['廣慈/奉天宮']); assert.equal(total.stations.length, 119)
 let queries = 0
-for (const origin of month.stations) {
-  const file = od(origin)
-  for (const [period] of HOME_PERIODS) for (const [preference] of HOME_PREFERENCES) {
-    const r = recommendFrom({ month, od: file, info, origin, period, preference })
-    queries++
-    if (noDepartures(month, origin)) { assert.deepEqual(r, { available: false, eligible: 0, picks: [], popular: [] }); continue }
-    assert.equal(r.available, true); assert.equal(r.picks.length, 3); assert.equal(r.popular.length, 5)
-    for (const p of [...r.picks, ...r.popular]) assert.notEqual(p.name, origin)
-    for (const p of r.popular) assert(p.perDay > 0 && p.trip)
-    for (const p of r.picks) {
-      const { popularity: heat, connectivity: often } = p.score_breakdown, e = p.evidence
-      assert.equal(heat.raw === null, e.pagerank === null)
-      if (heat.raw !== null) assert(Math.abs(heat.raw - e.pagerank / e.average) < 1e-4)
-      if (often.raw !== null) assert(Math.abs(often.raw - e.share / e.pagerank) < 1e-4)
-      if (ring.includes(p.name)) assert(heat.raw === null && often.raw === null && !p.why)
-      if (preference !== 'all') assert(p.score_breakdown.preference_match.raw >= 0.6)
+for (const origin of total.stations) {
+  const file = od(origin), at = total.stations.indexOf(origin)
+  for (const [kind] of HOME_DAYS) for (const [period] of HOME_PERIODS) {
+    const counts = file[kind][period], left = counts.reduce((n, v, i) => i === at ? n : n + v, 0)
+    const daysOf = n => fresh.includes(n) || fresh.includes(origin) ? total.opened.R01.days[kind] : total.days[kind]
+    assert.equal(counts.length, 119)
+    for (const [preference] of HOME_PREFERENCES) {
+      const r = recommendTotal({ total, od: file, kind, info, origin, period, preference })
+      queries++
+      assert.equal(r.available, true); assert.equal(r.picks.length, 3); assert.equal(r.popular.length, 5)
+      for (const p of [...r.picks, ...r.popular]) assert.notEqual(p.name, origin)
+      for (const p of r.popular) { assert(p.trip); assert.equal(p.perDay, counts[total.stations.indexOf(p.name)] / daysOf(p.name)) }
+      const least = r.popular.at(-1).perDay
+      assert.equal(counts.filter((v, i) => i !== at && v / daysOf(total.stations[i]) > least).length, 4)
+      for (const p of r.picks) {
+        const { popularity: heat, connectivity: often } = p.score_breakdown, e = p.evidence, i = total.stations.indexOf(p.name)
+        assert.equal(heat.raw === null, e.pagerank === null)
+        if (heat.raw !== null) { assert.equal(e.pagerank, total.pagerank[kind][period][i]); assert(Math.abs(heat.raw - e.pagerank / e.average) < 1e-4) }
+        if (often.raw !== null) { assert(Math.abs(e.share - counts[i] / left) < 1e-12); assert(Math.abs(often.raw - e.share / e.pagerank) < 1e-4) }
+        if (ring.includes(p.name) || fresh.includes(p.name)) assert(heat.raw === null && often.raw === null && !p.why)
+        if (preference !== 'all') assert(p.score_breakdown.preference_match.raw >= 0.6)
+      }
     }
   }
 }
+for (const [kind] of HOME_DAYS) for (const [period] of HOME_PERIODS) {
+  const { pagerank, rank } = ranksOf(total, kind), seen = rank[period].filter(r => r !== null)
+  assert.equal(seen.length, 108); assert.equal(new Set(seen).size, 108)
+  pagerank[period].forEach((v, i) => assert.equal(v === null, total.status[i] !== null))
+}
+// Without a choice the page follows the calendar day in Taiwan. A long holiday is always chosen by hand.
+for (const [time, want] of [['2026-12-25T15:59:00Z', 'weekday'], ['2026-12-25T16:00:00Z', 'weekend'], ['2026-12-27T15:59:00Z', 'weekend'], ['2026-12-27T16:00:00Z', 'weekday']]) assert.equal(today(new Date(time)), want, time)
+assert(renderHome().includes(`依 ${SPAN}的歷史旅運紀錄計算`))
 
 // 5. The drawn route and the chained trip agree with the network model.
 const codeOf = n => info.stations[n].codes[0]
-for (const a of month.stations) for (const b of month.stations) {
+for (const a of total.stations) for (const b of total.stations) {
   const steps = routeBetween(codeOf(a), codeOf(b)), trip = tripsFrom(codeOf(a)).get(codeOf(b))
   assert.equal(steps.filter(s => !s.walk).length, trip.station_count, a + b)
   if (a !== b) {
     assert(info.stations[a].codes.includes(steps[0].from) && info.stations[b].codes.includes(steps.at(-1).to))
     for (let i = 1; i < steps.length; i++) {
-      const name = c => month.stations.find(n => info.stations[n].codes.includes(c))
+      const name = c => total.stations.find(n => info.stations[n].codes.includes(c))
       assert.equal(name(steps[i].from), name(steps[i - 1].to))
     }
   }

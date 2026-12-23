@@ -5,6 +5,7 @@ import unittest
 from pathlib import Path
 from unittest import mock
 
+import export_total as t
 import office_calendar
 import update_month as u
 
@@ -86,9 +87,31 @@ class UpdateTests(unittest.TestCase):
                 with self.assertRaises(ValueError):
                     u.plausible({'stations.json':d(n)},'202609','202608')
 
+    def month(self, name, n):
+        new = t.empty()
+        new['months'],new['days'],new['events'] = [name],{'weekday':20,'weekend':8,'holiday':3},['new-'+name]
+        new['opened'] = {'R01':{'weekday':1,'weekend':1,'holiday':0}} if name>'202608' else {}
+        new['counts']['holiday']['night'][0][1] = n
+        return new
+
+    def test_a_month_is_added_to_the_total_once_and_in_order(self):
+        one = t.add(t.empty(),self.month('202608',5))
+        two = t.add(one,self.month('202609',7))
+        self.assertEqual((two['months'],two['days']),(['202608','202609'],{'weekday':40,'weekend':16,'holiday':6}))
+        self.assertEqual(two['counts']['holiday']['night'][0][1],12)
+        self.assertEqual(one['counts']['holiday']['night'][0][1],5)   # the total before is not touched
+        self.assertEqual(two['opened'],{'R01':{'weekday':1,'weekend':1,'holiday':0}})
+        for again in ('202608','202609','202611'):
+            with self.assertRaises(ValueError):
+                t.add(two,self.month(again,1))
+
+    def test_every_day_has_one_kind(self):
+        for day,kind in {'2026-02-16':'holiday','2026-11-07':'weekend','2026-11-09':'weekday','2026-10-10':'holiday'}.items():
+            self.assertEqual(t.kind_of(day),kind,day)
+
     def test_way_back(self):
         root = self.folder()
-        for f,s in {'public/data/202608/stations.json':'8','public/data/station/a.json':'old','src/data/month.json':'08'}.items():
+        for f,s in {'public/data/202608/stations.json':'8','public/data/station/a.json':'old','public/data/total/od/a.json':'old','src/data/month.json':'08'}.items():
             (root/f).parent.mkdir(parents=True,exist_ok=True)
             (root/f).write_text(s)
         with mock.patch.multiple(u,ROOT=root,DATA=root/'public/data',WORK=root/'w',BEFORE=root/'w/before',call=mock.Mock()):
@@ -98,13 +121,16 @@ class UpdateTests(unittest.TestCase):
             (root/'public/data/202610.partial').mkdir()
             (root/'public/data/station/a.json').write_text('new')
             (root/'public/data/station/b.json').write_text('new')
+            u.shutil.rmtree(root/'public/data/total')
+            (root/'public/data/total').mkdir()
+            (root/'public/data/total/stations.json').write_text('new')
             (root/'docs/operations').mkdir(parents=True)
             (root/'docs/operations/od-sources.csv').write_text('new')
             (root/'src/data/month.json').write_text('09')
             u.restore()
             self.assertFalse(u.BEFORE.exists())
         left = {str(f.relative_to(root)):f.read_text() for f in root.rglob('*') if f.is_file()}
-        self.assertEqual(left,{'public/data/202608/stations.json':'8','public/data/station/a.json':'old','src/data/month.json':'08'})
+        self.assertEqual(left,{'public/data/202608/stations.json':'8','public/data/station/a.json':'old','public/data/total/od/a.json':'old','src/data/month.json':'08'})
         self.assertEqual([d.name for d in (root/'public/data').iterdir() if d.name.startswith('2026')],['202608'])
 
     def test_failed_test_stops(self):

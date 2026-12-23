@@ -11,14 +11,14 @@ const { module: { EVENTS, MONTHS, RANGES, opening, rangeLabel, renderStudy } } =
 const { module: { describeFit, fitArrivals } } = await bundle('src/lib/arrivals.ts')
 const { module: { ticks, percentTick } } = await bundle('src/study/charts.ts')
 const { module: { exampleHtml } } = await bundle('src/study/example.ts')
-const { module: { noDepartures, odFile, recommendFrom } } = await bundle('src/home/engine.ts')
-const { module: { HOME_MONTH, HOME_MONTH_LABEL, HOME_PERIODS, HOME_PREFERENCES } } = await bundle('src/home/page.ts')
+const { module: { odFile, recommendTotal } } = await bundle('src/home/engine.ts')
+const { module: { HOME_DAYS, HOME_MONTH, HOME_PERIODS, HOME_PREFERENCES, SPAN } } = await bundle('src/home/page.ts')
 
 // 1. The bundle is current, reads static files only, and every month, year and holiday can be chosen.
 const js = await pageJs(STUDY), html = renderStudy()
 assert.equal(read(STUDY), js.text)
 const urls = [...new Set(js.text.match(/["'`]\/[a-z][^"'`\s]*/g).map(u => u.slice(1).replace(/\$\{.*/, '')))].sort()
-assert.deepEqual(urls, ['/city', '/data/', '/data/ranges/', '/data/station-info.json', '/data/station/', '/station/', '/study'])   // all but /data/ are links, not requests
+assert.deepEqual(urls, ['/city', '/data/', '/data/ranges/', '/data/station-info.json', '/data/station/', '/data/total/od/', '/data/total/stations.json', '/station/', '/study'])   // all but /data/ are links, not requests
 assert(!js.text.includes('南港軟體園區'), 'the fixed table of /method must not be bundled')
 assert.doesNotMatch(js.text + html, /分鐘|待補/)
 assert(js.inputs.every(f => /^src\/(home|lib|study)\/|^src\/data\/(map-layout|month|study-index|pagerank-arrivals)\.json$/.test(f)), String(js.inputs))
@@ -100,13 +100,13 @@ for (const late of [['b', 'a', 'd'], ['a', 'c', 'd']]) assert.match(opening(thre
 
 // 6. The worked example shows the homepage's own answer, and its rows add up to the score that ranks it.
 assert.equal(HOME_MONTH, MONTHS.at(-1))
-const info = json('public/data/station-info.json'), plain = s => s.replace(/<[^>]+>/g, '|').split('|').filter(Boolean), num = s => s === '—' ? 0 : Number(s.replace('−', '-'))
+const total = json('public/data/total/stations.json'), info = json('public/data/station-info.json'), plain = s => s.replace(/<[^>]+>/g, '|').split('|').filter(Boolean), num = s => s === '—' ? 0 : Number(s.replace('−', '-'))
 let examples = 0
 for (const origin of stations) {
-  const od = json('public' + decodeURIComponent(odFile(HOME_MONTH, origin)))
-  for (const [period, periodLabel] of HOME_PERIODS) for (const [preference] of HOME_PREFERENCES) {
-    const result = recommendFrom({ month: month[HOME_MONTH], od, info, origin, period, preference }), asked = { origin, preference, periodLabel, month: HOME_MONTH_LABEL }
-    if (!result.available) { assert(noDepartures(month[HOME_MONTH], origin)); const t = exampleHtml(result, asked, '', '/'); assert.match(t, /資料不足/); assert.doesNotMatch(t, /<table/); continue }
+  const od = json('public' + decodeURIComponent(odFile(origin)))
+  for (const [kind, dayLabel] of HOME_DAYS) for (const [period, periodLabel] of HOME_PERIODS) for (const [preference] of HOME_PREFERENCES) {
+    const result = recommendTotal({ total, od, kind, info, origin, period, preference }), asked = { origin, preference, when: dayLabel + periodLabel, span: SPAN }
+    assert(result.available)
     for (const p of result.picks) {
       const t = exampleHtml(result, asked, p.name, '/')
       assert.deepEqual([...t.matchAll(/data-pick="(.+?)" aria-pressed="(.+?)"/g)].map(x => [x[1], x[2]]), result.picks.map(x => [x.name, String(x === p)]))
@@ -120,7 +120,9 @@ for (const origin of stations) {
     }
   }
 }
-assert.equal(examples, stations.filter(n => !noDepartures(month[HOME_MONTH], n)).length * 6 * 6 * 3)
+assert.equal(examples, 119 * 3 * 6 * 6 * 3)
+const nothing = exampleHtml({ available: false, eligible: 0, picks: [], popular: [] }, { origin: '淡水', preference: 'all', when: '平日下午', span: SPAN }, '', '/')
+assert.match(nothing, /資料不足/); assert.doesNotMatch(nothing, /<table/)
 
 // 7. Axis ticks cover the data and are distinguishable.
 for (const [lo, hi] of [[0, .0738], [.0143, .0195], [.02, .02], [0, 3], [0, 29190], [.00297, .00301]]) {

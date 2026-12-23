@@ -16,7 +16,7 @@ import recommendRoute from './routes/recommend';
 import stationDetailRoute from './routes/station-detail';
 import analyticsRoute from './routes/analytics';
 import { renderMethod } from './method/page';
-import { HOME_MONTH_LABEL, renderHome, renderNotFound } from './home/page';
+import { renderHome, renderNotFound } from './home/page';
 import { renderCity } from './city/page';
 import { renderStation } from './station/page';
 import { renderStudy } from './study/page';

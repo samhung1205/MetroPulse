@@ -6,6 +6,7 @@
    (set CHROME=<path> to use a browser that is already installed; do not use port 4190, browsers block it)
 """
 import io, json, os, re, sys
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from urllib.parse import unquote, urlsplit
 from PIL import Image
@@ -15,9 +16,10 @@ from page_checks import CONTRAST, SMALL
 BASE, SHOTS = sys.argv[1].rstrip('/'), Path(sys.argv[2])
 SHOTS.mkdir(parents=True, exist_ok=True)
 ROOT = Path(__file__).resolve().parent.parent
-HOME = json.loads((ROOT/'src/data/month.json').read_text())['month']; LABEL = f"{HOME[:4]} 年 {int(HOME[4:])} 月"
-MONTH = json.loads((ROOT/f'public/data/{HOME}/stations.json').read_text())
-SHUT = [n for n, s in zip(MONTH['stations'], MONTH['status']) if s and s != 'no_arrivals']   # no departures either, for example opened during the month
+TOTAL = json.loads((ROOT/'public/data/total/stations.json').read_text())
+SPAN = '到 '.join(f"{m[:4]} 年 {int(m[4:])} 月" for m in (TOTAL['months'][0], TOTAL['months'][-1]))
+LATE = {TOTAL['stations'][TOTAL['ids'].index(s)]: x for s, x in TOTAL['opened'].items()}   # opened after the first month
+KINDS = {'weekday': '平日', 'weekend': '假日', 'holiday': '連假'}
 SIZES = {390: 844, 768: 1024, 1280: 900}
 READY = "document.querySelector('#results').getAttribute('aria-busy')==='false'"
 results = []
@@ -35,6 +37,7 @@ with sync_playwright() as pw:
         page.on('pageerror', lambda e: problems.append(str(e)))
         return page
     def go(page, query=''):
+        query += '' if 'days=' in query else ('&' if query else '?') + 'days=weekday'   # without it the page follows today
         page.goto(BASE + '/' + query); page.wait_for_function(READY); page.evaluate('document.fonts.ready')
     names = lambda page: page.locator('#results .name').all_inner_texts()
 
@@ -45,7 +48,7 @@ with sync_playwright() as pw:
         check(f'{width}: 按鈕和欄位至少 44px', not page.evaluate(SMALL), page.evaluate(SMALL))
         c = page.evaluate(CONTRAST); check(f'{width}: 文字對比至少 4.5', not c['bad'], f"最低 {c['lowest']:.2f} {c['bad']}")
         text = page.inner_text('body'); check(f'{width}: 沒有分鐘數', not re.search(r'分鐘|\d+ ?分(?!數)', text))
-        check(f'{width}: 標示月份和不是即時人潮', LABEL in text and '不是即時人潮' in text)
+        check(f'{width}: 標示資料期間和不是即時人潮', SPAN in text and '不是即時人潮' in text)
         page.screenshot(path=SHOTS/f'home-{width}.png'); page.screenshot(path=SHOTS/f'home-{width}-full.png', full_page=True)
         page.click('[data-tab=all]'); check(f'{width}: 大家都去列五站', len(names(page)) == 5, names(page))
         page.context.close()
@@ -106,9 +109,11 @@ with sync_playwright() as pw:
     page.click('#period'); page.click('#period+.options li >> nth=5'); page.wait_for_function("location.search.includes('night')")
     check('時段選單：滑鼠選完就收起', early and page.input_value('#period') == 'night' and page.evaluate('document.activeElement.id') == 'period')
     check('選單和地圖站名不是打字的游標', [cursor('#from'), cursor('#period'), cursor('#map text')] == ['pointer', 'pointer', 'default'])
-    for _ in range(3): page.keyboard.press('Tab')
-    page.keyboard.press('Enter'); page.wait_for_function(READY)
-    got = page.evaluate('location.search'); check('只用鍵盤完成查詢', 'from=R28' in got and 'preference=food' in got and len(names(page)) == 3, got)
+    for _ in range(2): page.keyboard.press('Tab')
+    page.keyboard.press('Enter'); page.wait_for_function("location.search.includes('days=weekend')"); page.wait_for_function(READY)
+    for _ in range(4): page.keyboard.press('Tab')
+    page.keyboard.press('Enter'); page.wait_for_function("location.search.includes('food')"); page.wait_for_function(READY)
+    got = page.evaluate('location.search'); check('只用鍵盤完成查詢', 'from=R28' in got and 'preference=food' in got and 'days=weekend' in got and len(names(page)) == 3, got)
     check('推薦頁沒有計算表，提到 PageRank', page.locator('main table').count() == 0 and page.locator('main > section').count() == 2 and '推薦用到 PageRank' in page.inner_text('#why'))
     before = names(page)
     while page.evaluate("document.activeElement.dataset.row") != '1': page.keyboard.press('Tab')
@@ -130,11 +135,25 @@ with sync_playwright() as pw:
         page.evaluate("""n => { const i = document.querySelector('#from'); i.focus(); i.value = n; i.dispatchEvent(new Event('input')) ; i.dispatchEvent(new KeyboardEvent('keydown', {key:'Enter'})) }""", s['codes'][0])
         page.wait_for_function("n => document.querySelector('#from').value===n && location.search.includes('from=') && " + READY, arg=name)
         if len(names(page)) != 3: empty.append(name)
-    check('119 站都能當起站，除了整月資料不足的站', len(info) == 119 and empty == [n for n in info if n in SHUT], empty)
-    for name in SHUT:
-        go(page, '?from=' + info[name]['codes'][0]); text = page.inner_text('#results')
-        check(name + '顯示資料不足', '資料不足' in text and not re.search(r'人次|名次|搭 \d', text) and page.locator('#main').is_hidden(), text.replace('\n', ' '))
-        page.screenshot(path=SHOTS/'home-1280-no-data.png')
+    check('119 站都能當起站', len(info) == 119 and not empty, empty)
+    for name, late in LATE.items():
+        for kind, word in KINDS.items():
+            go(page, f"?from={info[name]['codes'][0]}&days={kind}"); text = page.inner_text('#results')
+            check(f'{name}：{word}說明只用通車後的天數', f"通車後的 {late['days'][kind]} 天{word}" in text and len(names(page)) == 3, text.replace('\n', ' ')[:60])
+        page.screenshot(path=SHOTS/'home-1280-late.png')
+
+    # --- Kind of day: every choice asks again, and the reason says how many days it uses
+    go(page, '?from=BL12&time_period=afternoon&preference=attraction'); lists = {}
+    for kind, word in KINDS.items():
+        page.click(f'[data-days={kind}]'); page.wait_for_function(f"location.search.includes('days={kind}')"); page.wait_for_function(READY); lists[kind] = names(page)
+        on = page.eval_on_selector_all('[data-days][aria-pressed=true]', 'e => e.map(x => x.textContent)'); why = page.inner_text('#why')
+        page.click('[data-tab=all]'); note = page.inner_text('#results .note'); page.click('[data-tab=fit]')
+        check(f'選{word}：網址、按鈕、天數和人次說明一起換', on == [word] and f"{SPAN}、共 {TOTAL['days'][kind]} 天{word}" in why and note.startswith(word), (lists[kind], note))
+        page.screenshot(path=SHOTS/f'home-1280-{kind}.png')
+    check('三種日子的推薦不全相同', len({tuple(x) for x in lists.values()}) > 1, lists)
+    was = names(page); page.reload(); page.wait_for_function(READY); check('重新整理還是同一種日子', names(page) == was and page.get_attribute('[data-days=holiday]', 'aria-pressed') == 'true')
+    page.goto(BASE + '/'); page.wait_for_function(READY); want = 'weekend' if (datetime.now(timezone.utc) + timedelta(hours=8)).weekday() > 4 else 'weekday'
+    check('沒有指定日子時跟著今天', page.get_attribute(f'[data-days={want}]', 'aria-pressed') == 'true', want)
     go(page, '?from=Y08&preference=all'); check('環狀線（十四張）照常推薦', len(names(page)) == 3, names(page))
     page.context.close()
 
@@ -189,7 +208,7 @@ with sync_playwright() as pw:
     # --- What was requested, over everything above
     own = sorted({re.sub(r'od/.*', 'od/*', unquote(urlsplit(u).path)) for u in requests if u.startswith(BASE)})
     other = sorted({urlsplit(u).netloc for u in requests if not u.startswith(BASE)} - {''})
-    check('首頁和查詢只讀靜態檔', own == ['/', f'/data/{HOME}/od/*', f'/data/{HOME}/stations.json', '/data/station-info.json', '/static/hero/day.webp', '/static/hero/dusk.webp', '/static/hero/night.webp', '/static/home.css', '/static/home.js'], own)
+    check('首頁和查詢只讀靜態檔', own == ['/', '/data/station-info.json', '/data/total/od/*', '/data/total/stations.json', '/static/hero/day.webp', '/static/hero/dusk.webp', '/static/hero/night.webp', '/static/home.css', '/static/home.js'], own)
     check('沒有失敗的回應或程式錯誤', not problems, problems[:5])
     print('requests to this site:', sum(u.startswith(BASE) for u in requests), '| other hosts (fonts):', other)
 print(sum(results), '/', len(results)); sys.exit(not all(results))

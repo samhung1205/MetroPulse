@@ -1,9 +1,17 @@
 /** 首頁（順路）。只有靜態 HTML，資料和計算都在瀏覽器：/static/home.js 讀 /data/ 的靜態檔。 */
-import { month } from '../data/month.json';
+import data from '../data/month.json';
+import type { DayKind } from './engine';
 
-/** 首頁使用的月份，scripts/update_month.py 加入新月份時一起更新。test_home.mjs 會檢查是不是最新。 */
-export const HOME_MONTH: string = month;
-export const HOME_MONTH_LABEL = `${HOME_MONTH.slice(0, 4)} 年 ${Number(HOME_MONTH.slice(4))} 月`;
+/** 資料的第一個月和最新的月份。scripts/update_month.py 加入新月份時一起更新，test_home.mjs 會檢查。 */
+export const FIRST_MONTH: string = data.first;
+export const HOME_MONTH: string = data.month;
+export const monthName = (m: string) => `${m.slice(0, 4)} 年 ${Number(m.slice(4))} 月`;
+/** 推薦、站點頁和「城市的一天」都用這段期間的累積資料。 */
+export const SPAN = `${monthName(FIRST_MONTH)}到 ${monthName(HOME_MONTH)}`;
+
+/** 三種日子不重疊。連假是六個節日的三天以上連假，合在一起算。 */
+export const HOME_DAYS: [DayKind, string][] = [['weekday', '平日'], ['weekend', '假日'], ['holiday', '連假']];
+export const DAYS_NOTE = '連假是春節、和平紀念日、清明、端午、中秋和國慶的連續假期，合在一起算。假日是其他的週末和放假日。';
 
 export const HOME_PERIODS: [string, string, string][] = [
   ['morning_peak', '早上', '07:00–09:00'], ['morning', '上午', '09:00–12:00'], ['noon', '中午', '12:00–14:00'],
@@ -59,7 +67,7 @@ export const header = (current?: string) => `<a class="skip" href="#main">跳到
   <nav aria-label="主選單">${nav(current)}</nav>
 </header>`;
 /** 顯名聲明照政府資料開放授權條款第 1 版附件的寫法：提供機關、年份、資料名稱，再加這段聲明和條款網址。資料集沒有標版本號。 */
-export const DATA_YEARS = `2025–${HOME_MONTH.slice(0, 4)}`;
+export const DATA_YEARS = `${FIRST_MONTH.slice(0, 4)}–${HOME_MONTH.slice(0, 4)}`;
 export const LICENSE_NOTICE = '此開放資料依政府資料開放授權條款 (Open Government Data License) 進行公眾釋出，使用者於遵守本條款各項規定之前提下，得利用之。';
 export const footer = (first: string) => `<footer>
   <p>${first}</p>
@@ -78,7 +86,6 @@ export function renderNotFound(): string {
 }
 
 export function renderHome(): string {
-  const label = HOME_MONTH_LABEL;
   return `<!DOCTYPE html>
 <html lang="zh-Hant-TW">
 <head>
@@ -93,7 +100,7 @@ ${identity('順路｜台北捷運站點推薦', '選出發站、時段和想做�
 <link rel="stylesheet" href="/static/home.css">
 <script type="module" src="/static/home.js"></script>
 </head>
-<body data-month="${HOME_MONTH}" data-tone="dusk">
+<body data-tone="dusk">
 <div class="finder">
   <header class="hero">
     <div class="scene" aria-hidden="true"></div>
@@ -114,6 +121,7 @@ ${identity('順路｜台北捷運站點推薦', '選出發站、時段和想做�
         <select id="period">${HOME_PERIODS.map(([v, n, h]) => `<option value="${v}">${n} ${h}</option>`).join('')}</select>
       </div>
     </div>
+    <div class="prefs when" role="group" aria-label="哪種日子">${HOME_DAYS.map(([v, n]) => `<button type="button" data-days="${v}" aria-pressed="false">${n}</button>`).join('')}</div>
     <div class="prefs" role="group" aria-label="想做什麼">${HOME_PREFERENCES.map(([v, n]) => `<button type="button" data-pref="${v}" aria-pressed="false">${n}</button>`).join('')}</div>
   </form>
   <section class="map" aria-label="捷運路線圖">
@@ -124,7 +132,7 @@ ${identity('順路｜台北捷運站點推薦', '選出發站、時段和想做�
   </section>
   <div class="tabs" role="group" aria-label="推薦方式"><button type="button" data-tab="fit" aria-pressed="true">適合你</button><button type="button" data-tab="all" aria-pressed="false">大家都去</button></div>
   <nav class="top-nav" aria-label="主選單">${nav('home')}</nav>
-  <section class="results" id="results" aria-live="polite" aria-busy="true"><p class="note">讀取 ${label}的旅運資料…</p></section>
+  <section class="results" id="results" aria-live="polite" aria-busy="true"><p class="note">讀取旅運資料…</p></section>
 </div>
 <main id="main" hidden>
   <section aria-labelledby="why-title">
@@ -136,7 +144,7 @@ ${identity('順路｜台北捷運站點推薦', '選出發站、時段和想做�
     <ol class="chain" id="chain"></ol>
   </section>
 </main>
-${footer(`依 ${label}歷史旅運紀錄計算，不是即時人潮。站數和轉乘依固定路網估算，不含候車和步行。車站特色由人工整理，還沒逐筆查證。`)}
+${footer(`依 ${SPAN}的歷史旅運紀錄計算，不是即時人潮。${DAYS_NOTE}站數和轉乘依固定路網估算，不含候車和步行。車站特色由人工整理，還沒逐筆查證。`)}
 <dialog id="picker" class="picker" aria-labelledby="picker-title">
   <div class="picker-head"><h2 id="picker-title">從哪一站出發？</h2><button type="button" class="icon" data-close aria-label="關閉">${cross}</button></div>
   <div class="picker-find"><input type="search" id="find" aria-label="搜尋站名" placeholder="搜尋站名、英文或站碼" autocomplete="off"></div>

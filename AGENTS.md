@@ -10,7 +10,7 @@
 
 ## 推薦與資料契約
 
-- 新版頁面在 `src/home/`、`src/study/`、`src/city/`、`src/station/`、`src/method/`，公式在 `src/lib/trial.ts`，資料在 `public/data/`。舊版入口 `src/index.ts`，路由 `src/routes/`，查詢 `src/db/`。依 [研究方法](docs/research/recommendation-method.md) 核對各版本評分。保留 `p_ij = 0.85 * e_ij / s_i + 0.15 / n` 與冪次法。區分 PageRank、方向流量、偏好與旅行成本，真實模式缺值不可混入展示資料。說明排名變更的理由及使用者影響。
+- 新版頁面在 `src/home/`、`src/study/`、`src/city/`、`src/station/`、`src/method/`，公式在 `src/lib/trial.ts`，資料在 `public/data/`。推薦用 `public/data/total/` 的累積資料，分平日、假日、連假，由人次加總後重算 PageRank。舊版入口 `src/index.ts`，路由 `src/routes/`，查詢 `src/db/`。依 [研究方法](docs/research/recommendation-method.md) 核對各版本評分。保留 `p_ij = 0.85 * e_ij / s_i + 0.15 / n` 與冪次法。區分 PageRank、方向流量、偏好與旅行成本，真實模式缺值不可混入展示資料。說明排名變更的理由及使用者影響。
 - 維持六時段。23 時與凌晨 0 到 6 時排除，跨夜營運另做特定活動分析。
 - `daily_od_flow` 預設滾動保留 18 個月。正式範圍查詢讀永久的 `range_od_flow` 與 `range_pagerank`。完整度查 `date_ranges`，假期定義以 `holiday_events` 為準。
 - 月份與連假由每日流量聚合。年度按時段加總 12 個月 OD，重建矩陣並重跑冪次法，禁止平均月排名或以單次全年逐日掃描取代。年度與連假遇已完成範圍須拒絕重算並回傳非零。

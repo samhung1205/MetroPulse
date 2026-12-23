@@ -4,6 +4,9 @@
     python3 scripts/check_static.py 202501 202502   # several months, results only
     python3 scripts/check_static.py ranges          # year and holidays, from month files checked above
     python3 scripts/check_static.py 202609 mid-autumn-2026   # a month and a holiday added by update_month.py
+    python3 scripts/check_static.py total           # every month added up, from all monthly databases
+    python3 scripts/check_static.py 202612 total:<folder>   # the total before 202612, plus the raw CSV, is the total now
+    STAGED=<scripts/output of another checkout>     # where the monthly databases are, when not here
 
 Months after 2026-08 have no 118-station version, so that comparison is left out for them.
 
@@ -11,6 +14,7 @@ Reads the CSV by station name with its own parser. It shares no station map, Pag
 """
 import csv
 import json
+import os
 import re
 import sqlite3
 import sys
@@ -22,7 +26,7 @@ from pathlib import Path
 import numpy as np
 
 ROOT = Path(__file__).resolve().parents[1]
-LOCAL = ROOT/'scripts/output'
+LOCAL = Path(os.environ.get('STAGED',ROOT/'scripts/output'))
 OLD = LOCAL/'corrected-20261220.nosync'
 NEW = LOCAL/'corrected-20261222-119.nosync'
 LATER = LOCAL/'updates.nosync'   # months added by update_month.py
@@ -36,6 +40,8 @@ DAYS_OFF = """2025-01-01 2025-01-25:2025-02-02 2025-02-28:2025-03-02 2025-04-03:
 2026-01-01 2026-02-14:2026-02-22 2026-02-27:2026-03-01 2026-04-03:2026-04-06 2026-05-01:2026-05-03 2026-06-19:2026-06-21"""
 MAKE_UP = {'2025-02-08'}
 YEAR = 'year-2025'
+LONG = """2025-01-25:2025-02-02 2025-02-28:2025-03-02 2025-04-03:2025-04-06 2025-05-30:2025-06-01 2025-10-04:2025-10-06 2025-10-10:2025-10-12
+2026-02-14:2026-02-22 2026-02-27:2026-03-01 2026-04-03:2026-04-06 2026-06-19:2026-06-21"""
 
 
 def span(text):
@@ -48,6 +54,16 @@ CLOSED = {d for s in DAYS_OFF.split() for d in span(s)}
 TYPED_UNTIL = '2026-06-30'   # later days off come from the stored official calendar
 CLOSED |= {d for y in json.loads((ROOT/'scripts/office_calendar.json').read_text()).values() for d in y['off'] if d>TYPED_UNTIL}
 MAKE_UP |= {d for y in json.loads((ROOT/'scripts/office_calendar.json').read_text()).values() for d in y['work'] if d>TYPED_UNTIL}
+
+
+LONG_DAYS = {d for s in LONG.split() for d in span(s)}
+LONG_DAYS |= {d for y in json.loads((ROOT/'scripts/office_calendar.json').read_text()).values() for a,b in y['events'].values() if a>TYPED_UNTIL for d in span(a+':'+b)}
+
+
+def kind_of(day):
+    if day in LONG_DAYS:
+        return 'holiday'
+    return 'weekend' if (date.fromisoformat(day).weekday()>4 or day in CLOSED) and day not in MAKE_UP else 'weekday'
 
 
 def missing(start, end):
@@ -200,8 +216,9 @@ def check_month(month, tables):
     silent = {n for n,s in gaps.items() if s!='no_arrivals'}
     require(dict((n,s) for n,s in zip(names,data['status']) if s)==gaps,'gaps')
     where = {n:i for i,n in enumerate(names)}
-    lists = {n:json.loads((folder/'od'/(n.replace('/','_')+'.json')).read_text()) for n in names}
-    require(len(list(folder.rglob('*.*')))==120,'file count')
+    single = (folder/'od').exists()   # months added by update_month.py have no lists of their own, the total has them
+    lists = {n:json.loads((folder/'od'/(n.replace('/','_')+'.json')).read_text()) for n in names} if single else {}
+    require(len(list(folder.rglob('*.*')))==(120 if single else 1),'file count')
     worst = 0
     kept = 0
     ranked = {}
@@ -215,7 +232,7 @@ def check_month(month, tables):
             worst = max(worst,gap)
             if kind=='all':
                 ranked[p] = value,order
-            for i,name in enumerate(names):
+            for i,name in enumerate(names if single else ()):
                 top = lists[name][kind][p]
                 if name in silent:
                     require(top is None,name)
@@ -230,7 +247,8 @@ def check_month(month, tables):
     for name in '板橋 大坪林 景安 頭前庄 新北投'.split():
         require(len({data['pagerank']['all'][p][where[name]] for p in HOURS})>1,(name,'constant'))
     passed('板橋, 大坪林, 景安, 頭前庄, 新北投 differ by period')
-    passed(f'departure lists hold every destination, {kept:,} entries')
+    if single:
+        passed(f'departure lists hold every destination, {kept:,} entries')
     if not tables or not (OLD/f'{month}.sqlite').exists():
         return
 
@@ -306,14 +324,70 @@ def check_ranges(chosen=None):
         passed(f"{name}: {len(dates)} days, {sum(totals[1].values()):,} trips as before, PageRank gap {worst:.1e}")
 
 
+def total_counts(folder):
+    data = json.loads((folder/'stations.json').read_text())
+    lists = [json.loads((folder/'od'/(n.replace('/','_')+'.json')).read_text()) for n in data['stations']]
+    require(len(list(folder.rglob('*.*')))==len(lists)+1,'files of the total')
+    return data,{(k,p):np.array([x[k][p] for x in lists]) for k in ('weekday','weekend','holiday') for p in HOURS}
+
+
+def check_total(before=None, month=None):
+    """Counts from every monthly database, or the total before one month plus that month's raw CSV. Then PageRank from the counts."""
+    data,got = total_counts(ROOT/'public/data/total')
+    names,where = data['stations'],{s:i for i,s in enumerate(data['ids'])}
+    want,days = {x:np.zeros((119,119),int) for x in got},Counter()
+    if before:
+        old,want = total_counts(Path(before))
+        days.update(old['days'])
+        require([*old['months'],month]==data['months'],'months')
+        at = {n:i for i,n in enumerate(names)}
+        flows = raw(month)
+        for (d,p,a,b),n in flows.items():
+            want[kind_of(d),p][at[a],at[b]] += n
+        days.update(kind_of(d) for d in {d for d,*_ in flows})
+    else:
+        require(data['months']==sorted(d.name for d in (ROOT/'public/data').iterdir() if d.name.isdigit()),'months')
+        for m in data['months']:
+            with connect(database(m)) as db:
+                for (d,) in db.execute('SELECT DISTINCT service_date FROM daily_od_flow').fetchall():
+                    days[kind_of(d)] += 1
+                    for p,a,b,n in db.execute('SELECT period,from_station_id,to_station_id,flow_count FROM daily_od_flow WHERE service_date=?',(d,)):
+                        want[kind_of(d),p][where[a],where[b]] += n
+    require(data['days']==dict(days),('days',data['days'],days))
+    require(all((want[x]==got[x]).all() for x in got),'counts')
+    passed(f"total of {len(data['months'])} months, {dict(days)} days: {sum(int(m.sum()) for m in got.values()):,} trips, every pair equal")
+    gaps = {**dict.fromkeys(RING,'no_arrivals'),**({'廣慈/奉天宮':'new'} if data['months'][-1]>='202608' else {})}
+    require({n:s for n,s in zip(names,data['status']) if s}==gaps,'gaps of the total')
+    first,last = date(2026,8,30),date(int(data['months'][-1][:4])+int(data['months'][-1][4:])//12,int(data['months'][-1][4:])%12+1,1)
+    since = Counter(kind_of((first+timedelta(n)).isoformat()) for n in range((last-first).days))
+    require(data['opened']=={'R01':dict(date='2026-08-30',days={k:since[k] for k in ('weekday','weekend','holiday')})},'days since R01 opened')
+    worst = 0
+    for (k,p),m in got.items():
+        value = rank(m.astype(float))
+        order = {i:r for r,i in enumerate(np.argsort(-value),1)}
+        for i,n in enumerate(names):
+            pr,place = data['pagerank'][k][p][i],data['rank'][k][p][i]
+            if n in gaps:
+                require(pr is place is None,(k,p,n))
+            else:
+                require(place==order[i],(k,p,n))
+                worst = max(worst,abs(pr-value[i]))
+    require(worst<=6e-7,worst)
+    passed(f'PageRank and rank of the total, 3 kinds of day x 6 periods, largest rounding gap {worst:.1e}')
+
+
 if __name__=='__main__':
     if len(sys.argv)<2:
         raise SystemExit(__doc__)
     if sys.argv[1:]==['ranges']:
         check_ranges()
+    elif sys.argv[1:]==['total']:
+        check_total()
     else:
         for item in (a for a in sys.argv[1:] if a.isdigit()):
             print('==',item,flush=True)
             check_month(item,len(sys.argv)==2 and (OLD/f'{item}.sqlite').exists())
-        if later := [a for a in sys.argv[1:] if not a.isdigit()]:
+        if later := [a for a in sys.argv[1:] if not a.isdigit() and not a.startswith('total:')]:
             check_ranges(later)
+        for item in (a for a in sys.argv[1:] if a.startswith('total:')):
+            check_total(item[6:],max(a for a in sys.argv[1:] if a.isdigit()))

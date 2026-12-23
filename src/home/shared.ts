@@ -1,24 +1,26 @@
 /** 首頁和研究頁共用：讀靜態檔、搜尋站名、可搜尋的車站欄位。 */
-import type { StationInfo } from './engine';
+import type { DayKind, StationInfo } from './engine';
 import type { PreferenceCategory } from '../lib/types';
 import { lineColor } from './map';
-import { HOME_PERIODS, HOME_PREFERENCES, escapeHtml } from './page';
+import { HOME_DAYS, HOME_PERIODS, HOME_PREFERENCES, escapeHtml } from './page';
 
 export const $ = <T extends Element = HTMLElement>(selector: string) => document.querySelector(selector) as unknown as T;
 export const all = (selector: string) => [...document.querySelectorAll<HTMLElement>(selector)];
 export const esc = escapeHtml;
 export const percent = (v: number) => (v * 100).toFixed(2) + '%';
 
+/** 沒有指定日子時，台灣今天是週末就看假日，其他看平日。連假要自己選。 */
+export const today = (now = new Date()): DayKind => /^S/.test(now.toLocaleDateString('en-US', { weekday: 'short', timeZone: 'Asia/Taipei' })) ? 'weekend' : 'weekday';
 /** 四頁共用的條件。網址沒有或寫錯時用首頁的預設值。 */
 export function readContext(query: URLSearchParams) {
   const pick = (key: string, list: [string, ...string[]][], other: string) => list.some(x => x[0] === query.get(key)) ? query.get(key)! : other;
-  return { period: pick('time_period', HOME_PERIODS, 'afternoon'), preference: pick('preference', HOME_PREFERENCES, 'attraction') as PreferenceCategory };
+  return { days: pick('days', HOME_DAYS, today()) as DayKind, period: pick('time_period', HOME_PERIODS, 'afternoon'), preference: pick('preference', HOME_PREFERENCES, 'attraction') as PreferenceCategory };
 }
 /** 四頁之間的連結。station 是正在看的站，from 是推薦的起站；沒有起站時，回推薦頁就從正在看的站出發。 */
-export function pageLinks(info: StationInfo, c: { station: string; from?: string; period: string; preference: string }) {
+export function pageLinks(info: StationInfo, c: { station: string; from?: string; days: string; period: string; preference: string }) {
   const code = (name: string) => info.stations[name].codes[0];
-  const shared = { time_period: c.period, preference: c.preference, ...(c.from ? { from: code(c.from) } : {}) };
-  const home = (name: string) => '/?' + new URLSearchParams({ from: code(name), time_period: c.period, preference: c.preference });
+  const shared = { days: c.days, time_period: c.period, preference: c.preference, ...(c.from ? { from: code(c.from) } : {}) };
+  const home = (name: string) => '/?' + new URLSearchParams({ from: code(name), days: c.days, time_period: c.period, preference: c.preference });
   const about = (path: string) => path + '?' + new URLSearchParams({ station: code(c.station), ...shared });
   return {
     home: home(c.from ?? c.station), start: home(c.station), city: about('/city'), study: about('/study'),

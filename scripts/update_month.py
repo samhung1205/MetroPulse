@@ -6,7 +6,7 @@
 
 One month at a time, oldest first. For each month: download the official CSV as one complete version and record its
 SHA-256; parse and calculate in a separate local database; run the parity checks of AGENTS.md; write the month,
-and any year or long holiday it completes; verify those files again with a second, independent reader; build the site and
+and any year or long holiday it completes; add the month to the total the recommendations use; verify those files again with a second, independent reader; build the site and
 run its tests. If any step fails, every file goes back to what it was, and the command ends with an error.
 Months, years and holidays that already exist are never recalculated. Publishing stays a separate decision.
 """
@@ -40,6 +40,7 @@ from build_corrected import STAMP, load, ranges, schema
 from check_corrected import parity
 from check_latest_od_month import check_upstream_availability, next_month
 from export_static import DATA, month_files, range_files, text, write
+import export_total
 from import_od_data import build_url
 from rebuild_months import OUT as FIRST, inventory, require, resident, stage
 
@@ -48,9 +49,9 @@ WORK = ROOT/'scripts/output/updates.nosync'   # raw files, one database per mont
 BEFORE = WORK/'before'                        # copy of the generated files while an update is running
 SOURCES = ROOT/'docs/operations/od-sources.csv'
 MONTH = ROOT/'src/data/month.json'
-GENERATED = [*(f'src/data/{n}.json' for n in ('month','study-index','city-title','pagerank-arrivals')),
+GENERATED = [*(f'src/data/{n}.json' for n in ('month','study-index','pagerank-arrivals')),
              *(f'public/static/{n}.js' for n in ('home','study','city','station')),
-             'public/data/station','public/data/ranges','scripts/office_calendar.json',
+             'public/data/station','public/data/ranges','public/data/total','scripts/office_calendar.json',
              'docs/research/pagerank-arrivals-threshold-2026-12-23.md','docs/operations/site-files.csv',
              'docs/operations/od-sources.csv']
 FIELDS = ['month','raw_bytes','sha256','last_modified','passengers']
@@ -76,6 +77,7 @@ def newest():
     have = months()
     require(have==sorted(sources()),'public/data and the list of source files hold different months')
     require(json.loads(MONTH.read_text())['month']==have[-1],'src/data/month.json is not the newest month')
+    require(json.loads((DATA/'total/stations.json').read_text())['months']==have,'public/data/total holds other months')
     want = [have[0]]
     while want[-1]<have[-1]:
         want.append('{}{:02}'.format(*next_month(int(want[-1][:4]),int(want[-1][4:]))))
@@ -329,11 +331,17 @@ def update(month, before):
     now,then = plausible(files,month,before)
     say(f'  {trips:,} trips, {now:,.0f} a day ({now/then-1:+.1%} from {before}); completed: {[x[0] for x in new] or "no year or holiday"}')
 
-    write(files,DATA/month)
+    running,names = export_total.read()
+    grown = export_total.add(running,export_total.month_counts(staged(month,record),month))
+    say(f"  the total now holds {len(grown['months'])} months, {grown['days']} days")
+
+    write({'stations.json':files['stations.json']},DATA/month)   # departures of a single month are not published, the total has them
+    shutil.rmtree(DATA/'total')                                  # keep() has a copy
+    write(export_total.files(grown,names),DATA/'total')
     for name,value in extra.items():
         require(not (DATA/'ranges'/name).exists(),name)
         (DATA/'ranges'/name).write_text(text(value),encoding='utf-8')
-    MONTH.write_text(json.dumps({'month':month})+'\n')
+    MONTH.write_text(json.dumps({**json.loads(MONTH.read_text()),'month':month})+'\n')
     rows = [r for m,r in sources().items() if m not in {x['month'] for x in inventory()}]+[{**record,'passengers':trips}]
     with SOURCES.open('w') as f:
         out = csv.DictWriter(f,FIELDS,lineterminator='\n')
@@ -341,10 +349,9 @@ def update(month, before):
         out.writerows(rows)
     node = lambda name,*more: call(name,['node','--no-warnings',f'scripts/{name}.mjs',*more])
     node('export_station_history','--db',str(work))
-    node('export_city_title')
     node('nearly_same')
     call('compare_pagerank_arrivals',[sys.executable,'scripts/compare_pagerank_arrivals.py','--write'])
-    say(call('independent check',[sys.executable,'scripts/check_static.py',month,*(x[0] for x in new)]).rstrip().replace('PASS','  pass'))
+    say(call('independent check',[sys.executable,'scripts/check_static.py',month,*(x[0] for x in new),f"total:{BEFORE/'public/data/total'}"]).rstrip().replace('PASS','  pass'))
     node('build_home_js')
     node('build_site')
     say('  '+node('check_site').strip().splitlines()[-1])

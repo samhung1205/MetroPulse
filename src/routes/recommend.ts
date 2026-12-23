@@ -441,7 +441,7 @@ recommend.get('/', async (c) => {
       ?? (realDataMonth ? `${realDataMonth.year}-${String(realDataMonth.month).padStart(2, '0')}-01` : '');
     const chosen = trial ? rankTrial({
       origin: dataFromId, period: timePeriod, preference, candidates, startDate,
-      flow: realTransMap ?? new Map(),
+      flow: realTransMap && !isPartial(dataFromId, startDate) ? realTransMap : new Map(),
       pagerank: await getPageRankProfiles(c.env.mrt_rank_db,
         range ? { rangeId: range.range_id } : { year: realDataMonth!.year, month: realDataMonth!.month }),
     }, topN) : null;

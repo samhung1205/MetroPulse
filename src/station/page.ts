@@ -2,7 +2,7 @@
 import data from '../../public/data/station-info.json';
 import type { StationInfo } from '../home/engine';
 import { lineColor } from '../home/map';
-import { HOME_MONTH_LABEL, HOME_PREFERENCES, escapeHtml as esc, footer, head, header, stationName } from '../home/page';
+import { DAYS_NOTE, HOME_PREFERENCES, SPAN, escapeHtml as esc, footer, head, header, stationName } from '../home/page';
 
 const stations = data.stations as unknown as StationInfo['stations'];
 export const STATION_CODES = Object.values(stations).flatMap(s => s.codes);
@@ -28,7 +28,7 @@ ${header()}
 </section>
 <div class="in fail" id="fail" role="alert" hidden><h2>人流資料沒有載入成功</h2><p class="note">你選的條件都還在。請檢查網路後再試。</p><button type="button" class="box">再試一次</button></div>
 <div class="in">
-  <div class="say"><div><p id="say" aria-live="polite">讀取 ${HOME_MONTH_LABEL}的旅運資料…</p><p class="note" id="scale"></p></div><p class="actions" id="actions"></p></div>
+  <div class="say"><div><p id="say" aria-live="polite">讀取旅運資料…</p><p class="note" id="scale"></p></div><p class="actions" id="actions"></p></div>
   <div class="columns">
     <section aria-labelledby="todo"><h2 id="todo">來${n}做什麼</h2>${todo}</section>
     <section aria-labelledby="next"><h2 id="next">下一站適合你</h2><div id="picks" aria-busy="true"></div></section>
@@ -36,7 +36,7 @@ ${header()}
   </div>
 </div>
 </main>
-${footer(`依 ${HOME_MONTH_LABEL}歷史旅運紀錄計算，不是即時人潮。站數和轉乘依固定路網估算，不含候車和步行。`)}
+${footer(`依 ${SPAN}的歷史旅運紀錄計算，不是即時人潮。${DAYS_NOTE}站數和轉乘依固定路網估算，不含候車和步行。`)}
 </body>
 </html>`;
 }

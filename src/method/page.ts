@@ -1,5 +1,5 @@
 /** 推薦方法。靜態頁，沒有程式。對照表的數字由 lib/arrivals.ts 產生。 */
-import { HOME_MONTH_LABEL, footer, head, header } from '../home/page';
+import { DAYS_NOTE, SPAN, footer, head, header } from '../home/page';
 import { arrivalsSection } from '../lib/arrivals';
 
 export function renderMethod(): string {
@@ -19,9 +19,10 @@ ${header()}
       <div><dt><i>e<sub>ij</sub></i></dt><dd>這個時段從站 <i>i</i> 到站 <i>j</i> 的人次。</dd></div>
       <div><dt><i>s<sub>i</sub></i></dt><dd>從站 <i>i</i> 出發的總人次。</dd></div>
       <div><dt><i>γ</i> = 0.85</dt><dd>阻尼係數。另外 0.15 平均分給所有站。</dd></div>
-      <div><dt><i>n</i></dt><dd>站數。${HOME_MONTH_LABEL}是 119。</dd></div>
+      <div><dt><i>n</i></dt><dd>站數，共 119 站。</dd></div>
     </dl>
     <p>反覆計算 <i>π</i> = <i>π</i> × <i>P</i> 直到不再變動（冪次法），得到的 <i>π</i> 就是每站的 PageRank，全部加起來是 1。從重要的站來的人越多，這一站的分數越高。</p>
+    <p>推薦用 ${SPAN}的累積資料。先把同一種日子每天的人次加起來，再用加總後的人次算一次 PageRank，不是把每個月的 PageRank 拿來平均。平日、假日、連假分開算。${DAYS_NOTE}</p>
   </div>
 </section>
 <section class="part">
@@ -52,8 +53,8 @@ ${header()}
     <details>
       <summary>正規化與資料不足如何處理？</summary>
       <div class="formula" role="img" aria-label="正規化值等於 x 減最小值，再除以最大值減最小值"><span>norm(<i>x</i>) = (<i>x</i> − <i>x</i><sub>min</sub>) ÷ (<i>x</i><sub>max</sub> − <i>x</i><sub>min</sub>)</span></div>
-      <p>範圍取自出發站以外的所有站，不只是符合偏好的站，所以換偏好不會改變尺度。若所有值相同，norm 回傳 0.5。更換出發站、時段或月份會改變範圍，因此分數不適合跨次比較。</p>
-      <p>沒有抵達紀錄的站，以及資料期間開始時還沒通車的站，時段熱度和特別常去都視為資料不足，不加分，也不用其他數字代替。</p>
+      <p>範圍取自出發站以外的所有站，不只是符合偏好的站，所以換偏好不會改變尺度。若所有值相同，norm 回傳 0.5。更換出發站、日子或時段會改變範圍，因此分數不適合跨次比較。</p>
+      <p>沒有抵達紀錄的站，以及資料開始之後才通車的站，時段熱度和特別常去都視為資料不足，不加分，也不用其他數字代替。晚通車的站仍然可以當出發站，用它通車後的人次計算。</p>
     </details>
     <details>
       <summary>使用展示資料時</summary>
@@ -85,13 +86,13 @@ ${header()}
 <section class="part">
   <h2>目前推薦資料來源</h2>
   <div>
-    <p>首頁使用 ${HOME_MONTH_LABEL}的台北捷運起訖站統計，在瀏覽器裡計算。站點頁和研究頁的月份標示在頁面上。真實資料有缺時不用合成資料補值。</p>
+    <p>推薦、站點頁和「城市的一天」使用 ${SPAN}的台北捷運起訖站統計，在瀏覽器裡計算。新的月份發布後會加進來。單月、全年和個別連假在研究頁。真實資料有缺時不用合成資料補值。</p>
     <p>推薦只用旅運資料、固定路網和車站特色，沒有使用周邊地點資料。</p>
     <p>這是歷史資料的探索工具，不提供即時人潮、營運狀態或已核實的旅程時間。完整地圖與交通資料核對將在後續版本處理。</p>
   </div>
 </section>
 </main>
-${footer(`依 ${HOME_MONTH_LABEL}歷史旅運紀錄計算，不是即時人潮。`)}
+${footer(`依 ${SPAN}的歷史旅運紀錄計算，不是即時人潮。`)}
 </body>
 </html>`;
 }

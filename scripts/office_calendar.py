@@ -94,6 +94,13 @@ def day_kind(day):
     return 'weekend' if day in year['off'] or date.fromisoformat(day).weekday() >= 5 else 'weekday'
 
 
+def event_of(day):
+    """'lunar-new-year-2026' when the day belongs to a long holiday, else None."""
+    year = load_cached().get(day[:4])
+    require(year, f'No office calendar for {day[:4]}')
+    return next((f'{key}-{day[:4]}' for key, (a, b) in year['events'].items() if a <= day <= b), None)
+
+
 _cache = {}
 def load_cached():
     stamp = FILE.stat().st_mtime_ns

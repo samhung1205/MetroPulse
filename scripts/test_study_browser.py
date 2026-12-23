@@ -36,6 +36,7 @@ with sync_playwright() as pw:
         page.on('pageerror', lambda e: problems.append(str(e)))
         return page
     def go(page, query='', path='/study'):
+        a, _, b = query.partition('#'); query = a + ('' if 'days=' in a else ('&' if a else '?') + 'days=weekday') + (_ + b)   # without it the page follows today
         page.goto(BASE + path + query); page.wait_for_function(READY); page.evaluate('document.fonts.ready')
     text = lambda page, q: page.inner_text(q).replace('\n', ' ')
 
@@ -138,6 +139,10 @@ with sync_playwright() as pw:
     check('只用鍵盤換時段、月份、車站和連假', done and all(x in q for x in ('night', 'range=' + INDEX['months'][-2], 'station=G07', 'holiday=peace-memorial-day')), q)
     done = tab('SUMMARY'); page.keyboard.press('Enter'); check('鍵盤展開數字表', done and page.locator('#holidays[open], #months[open]').count() == 1)
 
+    go(page, '?station=R28&from=R28&days=holiday&time_period=night&preference=food#example'); page.wait_for_selector('.calc table')
+    check('連假的推薦帶到算式，人次比較改看假日', '連假晚上從淡水出發，想找美食' in text(page, '.calc') and page.get_attribute('[data-kind=weekend]', 'aria-pressed') == 'true' and '假日晚上' in text(page, '#compare-text'))
+    page.click('[data-kind=weekday]'); check('換人次比較的日子，算式還是同一次推薦', '連假晚上' in text(page, '.calc') and 'days=holiday' in page.url and 'compare=weekday' in page.url, page.url)
+
     # --- The address restores everything; the old address and the homepage lead here
     go(page, q); check('網址可還原', '公館' in text(page, '#picked') and '晚上' in text(page, '#picked') and page.input_value('#range') == INDEX['months'][-2] and page.input_value('#event') == 'peace-memorial-day')
     go(page, '?station=BL11', '/analytics'); check('/analytics 轉到研究頁，保留條件', urlsplit(page.url).path == '/study' and '西門' in text(page, '#picked'), page.url)
@@ -183,6 +188,6 @@ with sync_playwright() as pw:
 
     own = {re.sub(r'/(\d{6}|od|ranges|station)/.*', r'/\1/*', unquote(urlsplit(u).path)) for u in requests if u.startswith(BASE)}
     own = sorted({re.sub(r'/\d{6}/', '/<月份>/', p) for p in own})
-    check('只讀靜態檔', own == ['/', '/analytics', '/data/<月份>/*', '/data/ranges/*', '/data/station-info.json', '/data/station/*', '/static/hero/day.webp', '/static/hero/dusk.webp', '/static/hero/night.webp', '/static/home.css', '/static/home.js', '/static/pages.css', '/static/study.css', '/static/study.js', '/study'], own)
+    check('只讀靜態檔', own == ['/', '/analytics', '/data/<月份>/*', '/data/ranges/*', '/data/station-info.json', '/data/station/*', '/data/total/od/*', '/data/total/stations.json', '/static/hero/day.webp', '/static/hero/dusk.webp', '/static/hero/night.webp', '/static/home.css', '/static/home.js', '/static/pages.css', '/static/study.css', '/static/study.js', '/study'], own)
     check('沒有失敗的回應或程式錯誤', not problems, problems[:5])
 print(sum(results), '/', len(results)); sys.exit(not all(results))

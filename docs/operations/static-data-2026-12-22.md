@@ -121,12 +121,12 @@
 | 打開首頁 | Functions 5 次、D1 4 條查詢 | 0、0 |
 | 每次查詢 | Functions 1 次、D1 8 條查詢（不限 7 條） | 0、0 |
 
-打開首頁讀 `/data/station-info.json`、`/data/<月份>/stations.json` 和起站的 `/data/<月份>/od/<站名>.json`。之後換起站只多讀一個 od 檔，換時段或偏好不再下載。
+打開首頁讀 `/data/station-info.json`、`/data/total/stations.json` 和起站的 `/data/total/od/<站名>.json`。之後換起站只多讀一個 od 檔，換日子、時段或偏好不再下載。
 
 - `station-info.json`：站名、英文、站碼，以及網站原有的 41 站特色和分數。這是本站自己整理的內容，和北捷資料分開存放，不含混合地點資料。
 - 2026-12-23 起發布輸出沒有 Functions，也沒有 `_routes.json`。`/method` 改成靜態檔。舊 API 的程式碼留在 repo，不發布。
 - 加了 `404.html`。沒有這個檔時，Pages 會用首頁內容回應不存在的資料檔。
-- 年度和連假的靜態檔沒有各起站的 OD，所以首頁只提供最新月份。
+- 年度和連假的靜態檔沒有各起站的 OD，所以推薦不能只看某一年或某一次連假。推薦用的是下面的累積資料。
 
 ## 研究頁
 
@@ -136,7 +136,7 @@
 - 新增 `public/data/station/<站名>.json`，119 個檔、552,405 bytes。內容是這一站 20 個月的 PageRank、名次和平均每天到站，以及年度和連假的到站、出發總量。
 - PageRank、名次和每月人次直接取自既有靜態檔。年度和連假的總量由 `scripts/export_station_history.mjs` 從本機修正版資料庫唯讀加總，並和靜態檔的每日平均逐一核對。
 - `src/data/study-index.json` 列出有哪些月份、年度和連假，研究頁的選單由它產生。`leaders` 是最新月份各時段前三名，用來產生開場的句子。
-- 展開「拿一次推薦算給你看」時才多讀起站的 `/data/<月份>/od/<站名>.json`，月份固定用首頁的月份。
+- 展開「拿一次推薦算給你看」時才多讀累積資料，和推薦頁同一份。
 - 沒有到站資料的站，到站、PageRank 和名次都是 `null`。環狀線 10 站有出發總量。
 
 核對（`node scripts/test_study.mjs`）：108 站在 20 個月和 10 個連假的 PageRank 與名次共 3,240 組，和舊 `/analytics` 使用的 API 相同，每站抽一個時段。六個時段另外和既有靜態檔全部核對。
@@ -145,8 +145,23 @@
 
 2026-12-23 加入。兩頁都不用 Functions，也不讀 D1。
 
-- 站點頁每個站碼一個 HTML，共 136 個，由 `scripts/build_site.mjs` 產生。`/station/BL12` 和 `/station/R10` 內容相同。站名和特色寫在 HTML 裡，人流另外讀 `/data/station-info.json`、`/data/<月份>/stations.json` 和這一站的 od 檔。
-- `/city` 讀 `/data/station-info.json` 和 `/data/<月份>/stations.json`。換站不再下載。
+- 站點頁每個站碼一個 HTML，共 136 個，由 `scripts/build_site.mjs` 產生。`/station/BL12` 和 `/station/R10` 內容相同。站名和特色寫在 HTML 裡，人流另外讀 `/data/station-info.json`、`/data/total/stations.json` 和這一站的 `/data/total/od/<站名>.json`。
+- `/city` 讀 `/data/station-info.json`、`/data/total/stations.json` 和出發站的 `/data/total/od/<站名>.json`，用同一個公式算出三站。加一站來比不再下載。
 - 沒有新增資料檔。時段熱度由 `src/lib/heat.ts` 在瀏覽器計算，和推薦公式用同一個定義。
-- 標題由 `scripts/export_city_title.mjs` 產生：和自己的平均比，最熱門的前兩站同一行政區就寫那一區，否則前五站有四站同一縣市就寫縣市，再不然寫最熱門的那一站。結果在 `src/data/city-title.json`。
 - 發布的網站完全不讀 D1。
+
+## 累積資料
+
+2026-12-23 起，推薦頁、站點頁、「城市的一天」和研究頁的算式改讀 `public/data/total/`，把 2025 年 1 月到最新月份加在一起。
+
+| 檔案 | 內容 |
+|---|---|
+| `total/stations.json` | 有哪些月份、各種日子的天數、晚通車的站，以及平日、假日、連假各六個時段的 PageRank 和名次 |
+| `total/od/<站名>.json` | 從這一站到 119 站的總人次，依 `stations.json` 的站序，分日子和時段 |
+
+- 每一天只屬於一種：連假是官方日曆連續放假三天以上的節日期間，假日是其他的週末和放假日，其餘是平日。目前是平日 470 天、假日 178 天、連假 51 天（12 次）。
+- PageRank 由加總後的人次重建矩陣再算，不平均每月的值。
+- 檔案存整數人次，所以加新月份時直接往上加，不用重讀舊月份。頁面顯示每日平均時才除以天數。
+- 廣慈/奉天宮在 2026 年 8 月 30 日通車，天數和其他站不同。它當目的地時沒有熱度和名次，當出發站時只用通車後的天數。
+- 發布時不再放單一月份的 `od`，網站少了約 3 MB。2026 年 8 月的 `od` 仍在 repo，供公式比較和回歸測試使用，不發布。
+- `python3 scripts/export_total.py <資料庫資料夾>…` 從每月資料庫整份重建。`python3 scripts/check_static.py total` 用另一支程式核對。
