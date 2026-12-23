@@ -121,7 +121,8 @@ class MonthlyImportCostGuardTests(unittest.TestCase):
         argv = ['import_od_data.py', '--year', '2026', '--month', '9', '--apply-remote']
         with (
             mock.patch.object(sys, 'argv', argv),
-            mock.patch.object(importer, 'run_month_import_preflight', side_effect=blocked),
+            mock.patch.object(importer, 'require_remote_budget'),
+            mock.patch.object(importer, 'run_month_import_preflight', side_effect=blocked) as preflight,
             mock.patch.object(importer, 'process_csv_stream') as process_csv,
             contextlib.redirect_stdout(io.StringIO()),
             contextlib.redirect_stderr(io.StringIO()),
@@ -129,6 +130,7 @@ class MonthlyImportCostGuardTests(unittest.TestCase):
         ):
             importer.main()
         self.assertEqual(caught.exception.code, 2)
+        preflight.assert_called_once()
         process_csv.assert_not_called()
 
     def test_partial_month_fails_closed_instead_of_auto_resume(self):

@@ -1,0 +1,86 @@
+name: Monthly Static Data Update
+
+# 自動加入官方發布的新月份：下載、核對、計算、產生靜態檔、建置、測試，全部通過才開 PR。
+# 執行的就是本機的 npm run update:month。不碰 D1／R2、不需要 Cloudflare 憑證、不部署。
+# 官方多在次月 10 到 15 日發布上個月的資料，所以每月試三次。沒有新月份時一分鐘內結束。
+
+on:
+  schedule:
+    # 每月 12、16、20 日 UTC 04:00（台北時間 12:00）
+    - cron: '0 4 12,16,20 * *'
+  workflow_dispatch: {}
+
+permissions:
+  contents: write
+  pull-requests: write
+
+concurrency:
+  group: monthly-static-update
+  cancel-in-progress: false
+
+env:
+  BRANCH: data/monthly-update
+
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+        with:
+          ref: main
+          fetch-depth: 0
+
+      - name: Set up Python
+        uses: actions/setup-python@v7
+        with:
+          python-version: '3.11'
+
+      - name: Look for a new month
+        id: look
+        run: python3 -u scripts/update_month.py --check
+
+      - name: Set up Node
+        if: steps.look.outputs.months != ''
+        uses: actions/setup-node@v7
+        with:
+          node-version: '24'
+
+      - name: Install
+        if: steps.look.outputs.months != ''
+        run: |
+          npm ci
+          python3 -m pip install numpy==2.2.6 pillow playwright
+          python3 -m playwright install --with-deps chromium
+
+      - name: Download, calculate, build and test
+        id: update
+        if: steps.look.outputs.months != ''
+        run: npm run update:month
+
+      # 前面的月份已完整通過時，即使後面的月份失敗，也為通過的月份開 PR。
+      - name: Open or refresh the pull request
+        if: ${{ !cancelled() && steps.update.outputs.months != '' }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+          MONTHS: ${{ steps.update.outputs.months }}
+        run: |
+          set -euo pipefail
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git switch -C "$BRANCH"
+          git add public/data public/static src/data scripts/office_calendar.json docs/operations docs/research
+          git commit -m "data: add ${MONTHS}"
+          git push --force origin "HEAD:refs/heads/$BRANCH"
+          BODY=$(printf '%s\n' \
+            "自動加入：**${MONTHS}**" \
+            "" \
+            "下載核對、平行驗證、獨立重算、網站建置和瀏覽器測試都已通過，過程在 ${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}/actions/runs/${GITHUB_RUN_ID}。" \
+            "" \
+            "合併後網站不會自動更新。部署步驟在 docs/operations/monthly-update.md。")
+          if [ -n "$(gh pr list --head "$BRANCH" --state open --json number --jq '.[0].number // empty')" ]; then
+            gh pr edit "$BRANCH" --title "新月份資料：${MONTHS}" --body "$BODY"
+          else
+            gh pr create --base main --head "$BRANCH" --title "新月份資料：${MONTHS}" --body "$BODY"
+          fi

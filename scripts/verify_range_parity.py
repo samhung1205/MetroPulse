@@ -24,11 +24,15 @@ MetroPulse Phase 2A — old-vs-new pipeline parity verification
   python3 scripts/verify_range_parity.py --year 2026 --month 1 [--remote]
 """
 
+from collections import Counter
 import argparse
 import json
 import subprocess
 import sys
 import os
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from import_od_data import get_all_station_ids  # noqa: E402
 
 PERIODS = ['morning_peak', 'morning', 'noon', 'afternoon', 'evening_peak', 'night']
 
@@ -94,51 +98,39 @@ def main():
     # 1. 各 period OD totals：range_od_flow vs real_od_flow
     # ------------------------------------------------------------
     print("[1/6] 各 period OD totals（range_od_flow vs real_od_flow）")
-    old_totals = {r['period']: r['total'] for r in d1_query(
-        f"SELECT period, SUM(flow_count) as total FROM real_od_flow "
-        f"WHERE year={args.year} AND month={args.month} GROUP BY period", project_root, args.remote, args.db_name)}
-    new_totals = {r['period']: r['total'] for r in d1_query(
-        f"SELECT period, SUM(flow_count) as total FROM range_od_flow "
-        f"WHERE range_id='{range_id}' GROUP BY period", project_root, args.remote, args.db_name)}
+    # No month-leading index on real_od_flow. Read it once and reuse the rows
+    # for totals, both directions of the pair comparison and independent parity.
+    real_rows = d1_query(
+        f"SELECT from_station_id, to_station_id, period, flow_count FROM real_od_flow "
+        f"WHERE year={args.year} AND month={args.month}", project_root, args.remote, args.db_name)
+    range_rows = d1_query(
+        f"SELECT from_station_id, to_station_id, period, flow_count FROM range_od_flow "
+        f"WHERE range_id='{range_id}'", project_root, args.remote, args.db_name)
+
+    def summarize(rows):
+        totals = Counter()
+        pairs = {}
+        for r in rows:
+            key = r['from_station_id'], r['to_station_id'], r['period']
+            if key in pairs:
+                raise ValueError(f'Duplicate OD: {key}')
+            pairs[key] = r['flow_count']
+            totals[r['period']] += r['flow_count']
+        return totals, pairs
+
+    old_totals, legacy = summarize(real_rows)
+    new_totals, current = summarize(range_rows)
+    check("月份六時段都有資料", set(old_totals) == set(new_totals) == set(PERIODS))
     for period in PERIODS:
-        old_v, new_v = old_totals.get(period, 0), new_totals.get(period, 0)
+        old_v, new_v = old_totals[period], new_totals[period]
         check(f"OD total [{period}]", old_v == new_v, f"old={old_v:,} new={new_v:,}")
 
-    # ------------------------------------------------------------
-    # 2. representative OD pairs — 全部逐筆比對（非只取樣），因為本月 OD 對數量
-    #    （~71k）在 D1 單次查詢範圍內是可行的，逐筆比對比「代表性抽樣」更嚴謹。
-    # ------------------------------------------------------------
-    print("\n[2/6] OD pairs 逐筆比對（real_od_flow ⨝ range_od_flow）")
-    mismatches = d1_query(
-        f"""
-        SELECT o.from_station_id, o.to_station_id, o.period,
-               o.flow_count AS old_flow, r.flow_count AS new_flow
-        FROM real_od_flow o
-        LEFT JOIN range_od_flow r
-          ON r.range_id = '{range_id}'
-         AND r.from_station_id = o.from_station_id
-         AND r.to_station_id = o.to_station_id
-         AND r.period = o.period
-        WHERE o.year = {args.year} AND o.month = {args.month}
-          AND (r.flow_count IS NULL OR r.flow_count != o.flow_count)
-        """, project_root, args.remote, args.db_name)
-    missing_in_old = d1_query(
-        f"""
-        SELECT r.from_station_id, r.to_station_id, r.period, r.flow_count
-        FROM range_od_flow r
-        LEFT JOIN real_od_flow o
-          ON o.year = {args.year} AND o.month = {args.month}
-         AND o.from_station_id = r.from_station_id
-         AND o.to_station_id = r.to_station_id
-         AND o.period = r.period
-        WHERE r.range_id = '{range_id}' AND o.flow_count IS NULL
-        """, project_root, args.remote, args.db_name)
-    total_od_pairs = d1_query(
-        f"SELECT COUNT(*) as c FROM real_od_flow WHERE year={args.year} AND month={args.month}",
-        project_root, args.remote, args.db_name)[0]['c']
+    print("\n[2/6] OD pairs 逐筆比對（real_od_flow 與 range_od_flow）")
+    mismatches = [(k,v,current.get(k)) for k,v in legacy.items() if v != current.get(k)]
+    missing_in_old = current.keys() - legacy.keys()
     check(
-        f"OD pairs exact match（{total_od_pairs:,} 筆全數逐筆比對，非抽樣）",
-        len(mismatches) == 0 and len(missing_in_old) == 0,
+        f"OD pairs exact match（{len(legacy):,} 筆全數逐筆比對，非抽樣）",
+        not mismatches and not missing_in_old,
         f"mismatched={len(mismatches)} only_in_range={len(missing_in_old)}"
     )
     for m in mismatches[:10]:
@@ -162,8 +154,14 @@ def main():
         WHERE o.year = {args.year} AND o.month = {args.month}
         """, project_root, args.remote, args.db_name)
 
+    station_count = len(get_all_station_ids())
     total_pr_rows = len(pr_rows)
     pr_missing = [r for r in pr_rows if r['new_pr'] is None]
+    for period in PERIODS:
+        rows = [r for r in pr_rows if r['period']==period]
+        check(f"PR normalization and rank [{period}]",
+              len(rows)==station_count and abs(sum(r['old_pr'] for r in rows)-1)<1e-6
+              and {r['old_rank'] for r in rows}==set(range(1,station_count+1)))
     pr_value_bad = []
     pr_rank_bad = []
     pr_norm_bad = []
@@ -186,8 +184,8 @@ def main():
             pr_norm_bad.append((r['station_id'], r['period'], old_norm, new_norm))
 
     check(
-        f"PageRank rows present（{total_pr_rows} 筆，應為 118 站 × 6 期 = 708）",
-        len(pr_missing) == 0,
+        f"PageRank rows present（{total_pr_rows} 筆，應為 {station_count} 站 × 6 期 = {station_count*6}）",
+        not pr_missing and Counter(r['period'] for r in pr_rows) == {p:station_count for p in PERIODS},
         f"missing_in_range={len(pr_missing)}"
     )
     check(
@@ -214,7 +212,6 @@ def main():
     #    本身聚合起來是否等於舊管線的月加總，避免只是驗證 ETL 腳本自己跟自己一致。
     # ------------------------------------------------------------
     print("\n[6/6] 對 daily_od_flow 執行獨立 SQL 聚合，直接跟 real_od_flow 比對（不經過 range_od_flow）")
-    last_day = 31 if args.month in (1, 3, 5, 7, 8, 10, 12) else (30 if args.month != 2 else 28)
     # 用資料庫裡實際的月份邊界，不寫死日曆規則：直接取這個 range 的 start/end
     date_range = d1_query(f"SELECT start_date, end_date FROM date_ranges WHERE range_id='{range_id}'", project_root, args.remote, args.db_name)
     if not date_range:
@@ -230,9 +227,6 @@ def main():
             """, project_root, args.remote, args.db_name)
         daily_sum_by_key = {(r['from_station_id'], r['to_station_id'], r['period']): r['total'] for r in daily_sum_rows}
 
-        real_rows = d1_query(
-            f"SELECT from_station_id, to_station_id, period, flow_count FROM real_od_flow "
-            f"WHERE year={args.year} AND month={args.month}", project_root, args.remote, args.db_name)
         direct_mismatches = []
         for r in real_rows:
             key = (r['from_station_id'], r['to_station_id'], r['period'])

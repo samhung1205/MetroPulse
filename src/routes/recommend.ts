@@ -20,15 +20,18 @@ import {
   PREFERENCE_LABELS,
   RecommendationResponse,
 } from '../lib/types';
+import { nearbyPlaces } from '../lib/nearby';
+import { placeTags, preferenceWeights, profileVersion, selectAlternatives } from '../lib/personalization';
 import { computeRecommendations } from '../lib/recommender';
+import { TRIAL_WEIGHTS, isPartial, rankTrial } from '../lib/trial';
 import {
   getRecommendationCandidates,
-  getStationById,
-  getSameStationIds,
+  getRecommendationStations,
   getLatestDataMonth,
   getDataMonth,
   getDataMonths,
   getRealPageRankMap,
+  getPageRankProfiles,
   getRealTransitionMap,
   getDateRange,
   getRangePageRankMap,
@@ -82,6 +85,10 @@ recommend.get('/', async (c) => {
   const timePeriod = c.req.query('time_period') as TimePeriod;
   const preference = (c.req.query('preference') || 'all') as PreferenceCategory;
   const topN = Math.min(Math.max(parseInt(c.req.query('top_n') || '5'), 1), 20);
+  const model = c.req.query('model') ?? 'fixed';
+  if (model !== 'fixed' && model !== 'diverse' && model !== 'trial') {
+    return c.json({ success: false, error: 'model 請選 fixed、diverse 或 trial' }, 400);
+  }
   const dataMode = (c.req.query('data_mode') || 'auto') as DataMode;
   const yearStr = c.req.query('year');
   const monthStr = c.req.query('month');
@@ -222,7 +229,8 @@ recommend.get('/', async (c) => {
 
   try {
     // Step 2: 確認出發站存在
-    const fromStation = await getStationById(c.env.mrt_rank_db, from);
+    const stations = await getRecommendationStations(c.env.mrt_rank_db, from);
+    const fromStation = stations.find(s => s.id === from);
     if (!fromStation) {
       return c.json({
         success: false,
@@ -232,7 +240,7 @@ recommend.get('/', async (c) => {
     }
 
     // 同一實體站的所有站碼：用來找出有資料的代表站碼（dataFromId），並且不把出發站本身推薦回去
-    const sameStationIds = await getSameStationIds(c.env.mrt_rank_db, fromStation.name_zh);
+    const sameStationIds = stations.filter(s => s.name_zh === fromStation.name_zh).map(s => s.id);
     let dataFromId = from;
 
     // Step 3: 決定資料來源（真實 vs 合成；range_type=year/holiday 走完全獨立的 generalized range 路徑）
@@ -381,15 +389,28 @@ recommend.get('/', async (c) => {
     }
 
     // Step 4: 取得候選資料（以有資料的代表站碼查詢，R10 出發與 BL12 出發得到相同結果）
-    const candidates = await getRecommendationCandidates(
+    if (!usedRealData && (dataMode === 'real' || requestedYear !== null || rangeType !== 'month')) {
+      return c.json({ success: false, error: '指定範圍缺少旅運排名資料，請改選其他範圍。' }, 404);
+    }
+    const personalized = model === 'diverse' && usedRealData;
+    const trial = model === 'trial' && usedRealData;
+    const weights = personalized ? preferenceWeights(preference) : trial ? TRIAL_WEIGHTS : DEFAULT_WEIGHTS;
+    let candidates = await getRecommendationCandidates(
       c.env.mrt_rank_db,
+      stations,
       dataFromId,
-      timePeriod
+      timePeriod,
+      !usedRealData,
+      !personalized
     );
 
     // 若有真實資料，覆蓋候選資料中的 PR 值和轉移機率
     if (usedRealData && realPrMap && realTransMap) {
+      // Only rank research representatives. Never fill gaps from demo tables.
+      const representatives = realPrMap;
+      candidates = candidates.filter(c => representatives.has(c.station.id));
       for (const candidate of candidates) {
+        if (personalized) candidate.tags = placeTags(candidate.station.id, timePeriod);
         const realPr = realPrMap.get(candidate.station.id);
         if (realPr) {
           candidate.prScore = {
@@ -401,7 +422,7 @@ recommend.get('/', async (c) => {
           };
         }
         const realTrans = realTransMap.get(candidate.station.id);
-        if (realTrans) {
+        if (realTrans && realTrans.flow_count > 0) {
           candidate.transitionProb = {
             from_station_id: dataFromId,
             to_station_id: candidate.station.id,
@@ -415,15 +436,33 @@ recommend.get('/', async (c) => {
     }
 
     // Step 5: 計算推薦
-    const recommendations = computeRecommendations(
+    const range = holidayRangeMeta ?? yearRangeMeta;
+    const startDate = range?.start_date
+      ?? (realDataMonth ? `${realDataMonth.year}-${String(realDataMonth.month).padStart(2, '0')}-01` : '');
+    const chosen = trial ? rankTrial({
+      origin: dataFromId, period: timePeriod, preference, candidates, startDate,
+      flow: realTransMap && !isPartial(dataFromId, startDate) ? realTransMap : new Map(),
+      pagerank: await getPageRankProfiles(c.env.mrt_rank_db,
+        range ? { rangeId: range.range_id } : { year: realDataMonth!.year, month: realDataMonth!.month }),
+    }, topN) : null;
+    const ranked = chosen ? chosen.recommendations : computeRecommendations(
       dataFromId,
       timePeriod,
       preference,
       candidates,
-      DEFAULT_WEIGHTS,
-      topN,
+      weights,
+      personalized && preference !== 'all' ? Math.max(15, topN) : topN,
       sameStationIds
     );
+
+    const recommendations = personalized ? selectAlternatives(ranked, preference, topN) : ranked;
+    const hasOrigin = realTransMap && !(trial && isPartial(dataFromId, startDate)) && [...realTransMap.values()].some(row => row.flow_count > 0);
+    const includePlaces = personalized && c.req.query('places') === '1';
+    for (const rec of recommendations) {
+      if (includePlaces) rec.nearby = nearbyPlaces(rec.station.id, timePeriod, preference, profileVersion);
+      rec.flow_status = !usedRealData ? 'synthetic' : !hasOrigin ? 'no_origin'
+        : (realTransMap?.get(rec.station.id)?.flow_count ?? 0) > 0 ? 'observed' : 'no_pair';
+    }
 
     // Step 6: 組裝回應
     const response: RecommendationResponse = {
@@ -439,9 +478,13 @@ recommend.get('/', async (c) => {
       recommendations,
       metadata: {
         algorithm: 'PageRank-based Weighted Recommendation',
-        weights: DEFAULT_WEIGHTS,
+        weights,
+        model: personalized ? 'diverse' : trial ? 'trial' : 'fixed',
+        ...(chosen ? { eligible_stations: chosen.eligible } : {}),   // 其他公式的回應維持原樣
+        profile_version: personalized ? profileVersion : null,
         gamma: 0.85,
         total_stations_evaluated: candidates.length,
+        origin_flow_available: usedRealData ? Boolean(hasOrigin) : null,
         data_source: usedRealData ? 'real' : 'synthetic',
         data_month: realDataMonth ? `${realDataMonth.year}年${realDataMonth.month}月` : null,
         data_year: realDataMonth ? realDataMonth.year : null,

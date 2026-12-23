@@ -5,6 +5,7 @@
  * 使用 Cloudflare D1 (SQLite) 作為後端資料庫。
  */
 
+import { tripsFrom } from '../lib/network';
 import {
   Station,
   PageRankScore,
@@ -19,6 +20,7 @@ import {
   DateRange,
   RangePageRankRow,
   HolidayEvent,
+  TIME_PERIOD_LABELS,
 } from '../lib/types';
 
 // ============================================================
@@ -30,6 +32,15 @@ export async function getAllStations(db: D1Database): Promise<Station[]> {
   const result = await db.prepare(
     'SELECT * FROM stations ORDER BY line, station_number'
   ).all<Station>();
+  return result.results ?? [];
+}
+
+/** Look up the origin first. Invalid ids never start the candidate scan. */
+export async function getRecommendationStations(db: D1Database, origin: string): Promise<Station[]> {
+  const result = await db.prepare(
+    `SELECT s.* FROM stations origin CROSS JOIN stations s
+     WHERE origin.id = ? ORDER BY s.line, s.station_number`
+  ).bind(origin).all<Station>();
   return result.results ?? [];
 }
 
@@ -589,6 +600,28 @@ export async function getRangePageRankMap(
   return map;
 }
 
+/** 各站六個時段的 PageRank（計算時段熱度用）。列出六時段才能用到 (period, …) 開頭的索引，不掃其他月份。 */
+export async function getPageRankProfiles(
+  db: D1Database,
+  scope: { rangeId: string } | { year: number; month: number }
+): Promise<Map<string, Record<string, number>>> {
+  const periods = Object.keys(TIME_PERIOD_LABELS);
+  const marks = periods.map(() => '?').join(',');
+  const statement = 'rangeId' in scope
+    ? db.prepare(`SELECT station_id, period, pr_value FROM range_pagerank WHERE range_id = ? AND period IN (${marks})`)
+      .bind(scope.rangeId, ...periods)
+    : db.prepare(`SELECT station_id, period, pr_value FROM real_pagerank WHERE year = ? AND month = ? AND period IN (${marks})`)
+      .bind(scope.year, scope.month, ...periods);
+  const result = await statement.all<{ station_id: string; period: string; pr_value: number }>();
+  const map = new Map<string, Record<string, number>>();
+  for (const row of result.results ?? []) {
+    const profile = map.get(row.station_id) ?? {};
+    profile[row.period] = row.pr_value;
+    map.set(row.station_id, profile);
+  }
+  return map;
+}
+
 /** 取得推薦用的 range 轉移機率（月／年通用，從 range_od_flow 計算 p_ij） */
 export async function getRangeTransitionMap(
   db: D1Database,
@@ -700,25 +733,26 @@ export async function getRangeOdFlowTo(
  */
 export async function getRecommendationCandidates(
   db: D1Database,
+  stations: Station[],
   fromStationId: string,
-  timePeriod: TimePeriod
+  timePeriod: TimePeriod,
+  includeDemo = true,
+  includeStationTags = true
 ) {
   // 並行查詢所有需要的資料
-  const [stations, pageranks, transitions, travelCosts] = await Promise.all([
-    getAllStations(db),
-    getPageRankByPeriod(db, timePeriod),
-    getTransitionsFrom(db, fromStationId, timePeriod),
-    getTravelCostsFrom(db, fromStationId),
+  const [pageranks, transitions] = await Promise.all([
+    includeDemo ? getPageRankByPeriod(db, timePeriod) : [],
+    includeDemo ? getTransitionsFrom(db, fromStationId, timePeriod) : [],
   ]);
   
   // 建立查找表
   const prMap = new Map(pageranks.map(p => [p.station_id, p]));
   const transMap = new Map(transitions.map(t => [t.to_station_id, t]));
-  const costMap = new Map(travelCosts.map(c => [c.to_station_id, c]));
+  const costMap = tripsFrom(fromStationId);
   
   // 批次取得所有站點的標籤
   const stationIds = stations.map(s => s.id);
-  const tagsMap = await getBatchStationTags(db, stationIds);
+  const tagsMap = includeStationTags ? await getBatchStationTags(db, stationIds) : new Map<string, StationTag[]>();
   
   // 組裝候選資料
   return stations.map(station => ({

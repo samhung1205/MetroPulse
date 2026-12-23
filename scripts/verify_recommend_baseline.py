@@ -18,9 +18,9 @@ non-zero exit 的檢查。
 同時比對 station id **與** total_score（不是只看 id 順序）——分數本身的漂移（例如某個維度的
 normalize 範圍被意外改變）不會改變排序，但會被這支腳本的分數容忍度檢查抓到。
 
-**Production Preflight 修正**：記錄的 `BL12 0.79 / BL10 0.38 / R11 0.38 / BL18 0.37 / BL15 0.33`
+**真實代表站版基準**：記錄的 `BL12 0.79 / R11 0.40 / BL10 0.37 / BL08 0.36 / BL18 0.36`
 這組固定分數是用 **2026-01** 真實資料算出來的，不是任何時候的「最新月份」都會得到同樣的值——
-production data preparation 的 disposable rehearsal（見
+舊版 production data preparation 的 disposable rehearsal（見
 docs/data/production-data-preparation.md 第 4 節）已經實測驗證過：同一個查詢在 2026-08 資料下
 第 2/3 名對調、部分分數有 0.01 量級差異，這是資料不同造成的正常現象，不是 regression，但如果
 `BASELINES` 的查詢不帶 `year`/`month`，腳本會查詢當時 DB 的「最新月份」，一旦 production 累積
@@ -56,16 +56,16 @@ SCORE_TOLERANCE = 0.005  # API 回傳的 total_score 四捨五入到小數點後
 # 不再對應同一份資料（見上方 docstring「Production Preflight 修正」）。
 BASELINES = [
     {
-        'name': 'BL11 → night → food（Phase 1 起沿用至今的既有基準；固定查 2026-01 真實資料）',
+        'name': 'BL11 → night → food（固定路網成本基準；固定查 2026-01 真實資料）',
         'params': {'from': 'BL11', 'time_period': 'night', 'preference': 'food', 'year': 2026, 'month': 1},
         'expected_data_source': 'real',
         'expected_range_label': '2026年1月',
         'expected_top5': [
             ('BL12', 0.79),
-            ('BL10', 0.38),
-            ('R11', 0.38),
-            ('BL18', 0.37),
-            ('BL15', 0.33),
+            ('R11', 0.40),
+            ('BL10', 0.37),
+            ('BL08', 0.36),
+            ('BL18', 0.36),
         ],
     },
 ]

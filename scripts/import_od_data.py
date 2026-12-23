@@ -70,7 +70,15 @@ class MonthImportBlocked(RuntimeError):
 # 轉乘站以主線 ID 為準（e.g. 台北車站 → BL12）
 # ============================================================
 
+# 同站不同線別沿用既有研究站碼，不新增 PageRank 節點。
+PREFIXED_STATION_ALIASES = {
+    'BL板橋': 'BL07', 'Y板橋': 'BL07', 'G大坪林': 'G04',
+    'O景安': 'O02', 'O頭前庄': 'O17',
+}
+
 STATION_MAP: dict[str, str] = {
+    **PREFIXED_STATION_ALIASES,
+    "廣慈∕奉天宮": "R01",
     # 板南線 BL
     "頂埔": "BL01", "永寧": "BL02", "土城": "BL03", "海山": "BL04",
     "亞東醫院": "BL05", "府中": "BL06", "板橋": "BL07", "新埔": "BL08",
@@ -88,7 +96,7 @@ STATION_MAP: dict[str, str] = {
     "圓山": "R14", "劍潭": "R15", "士林": "R16",
     "芝山": "R17", "明德": "R18", "石牌": "R19",
     "唭哩岸": "R20", "奇岩": "R21", "北投": "R22",
-    "復興崗": "R23", "忠義": "R24", "關渡": "R25",
+    "新北投": "R22A", "復興崗": "R23", "忠義": "R24", "關渡": "R25",
     "竹圍": "R26", "紅樹林": "R27", "淡水": "R28",
     # 松山新店線 G（轉乘站以 G 為主，O/BL 為輔）
     "新店": "G01", "新店區公所": "G02", "七張": "G03", "小碧潭": "G03A",
@@ -119,7 +127,6 @@ STATION_MAP: dict[str, str] = {
     "臺北101/世貿": "R03",
     "臺北101∕世貿": "R03",
     "台北101∕世貿": "R03",
-    "新北投": "R22",      # 新北投是北投的支線，歸入北投
     "大橋頭站": "O12",    # 部分 CSV 帶「站」字
     "廣慈奉天宮": "R01",
     "奉天宮": "R01",
@@ -272,123 +279,109 @@ def process_csv_stream(year: int, month: int, verbose: bool = True, local_path: 
     total_rows = 0
     mapped_rows = 0
     skipped_hour = 0
-    skipped_name = 0
-    skipped_date = 0
     distinct_dates: set[str] = set()
-
+    raw_totals = dict.fromkeys(PERIODS, 0)
+    valid_days = {date(year, month, d).isoformat() for d in range(1, calendar.monthrange(year, month)[1]+1)}
     checksum = hashlib.sha256()
     bytes_read = 0
     source = _SourceReader(year, month, local_path, verbose, cache_path=cache_path)
 
-    try:
-        chunk_size = 1024 * 256  # 256 KB per chunk
+    def decoded_lines():
+        # 保留不完整的位元組行，避免在中文字中間解碼。僅用完整標頭決定編碼。
+        nonlocal bytes_read
+        pending = b''
         encoding = None
-        first_chunk = True
-        line_buffer = ""
-
         while True:
-            chunk = source.read(chunk_size)
+            chunk = source.read(256 * 1024)
+            checksum.update(chunk)
+            bytes_read += len(chunk)
+            data = pending + chunk
+            if chunk:
+                boundary = data.rfind(b'\n') + 1
+                pending = data[boundary:]
+                data = data[:boundary]
+                if len(pending) > 1024 * 1024:
+                    raise ValueError('OD_LINE_TOO_LONG')
+                if not data:
+                    continue
+            if encoding is None:
+                encoding = 'big5' if data.startswith('日期'.encode('big5')) else 'utf-8-sig'
+            yield from data.decode(encoding).splitlines(keepends=True)
+            if encoding == 'utf-8-sig':
+                encoding = 'utf-8'
             if not chunk:
                 break
 
-            checksum.update(chunk)
-            bytes_read += len(chunk)
-
-            if first_chunk:
-                # 偵測 BOM
-                if chunk.startswith(b'\xef\xbb\xbf'):
-                    chunk = chunk[3:]
-                    encoding = 'utf-8-sig'
-                else:
-                    encoding = 'utf-8'
-                first_chunk = False
-
+    try:
+        reader = csv.reader(decoded_lines(), strict=True)
+        if next(reader, None) != ['日期', '時段', '進站', '出站', '人次']:
+            raise ValueError('OD_HEADER_INVALID')
+        for row in reader:
+            if not row:
+                continue
+            total_rows += 1
             try:
-                decoded = chunk.decode(encoding)
-            except UnicodeDecodeError:
-                encoding = 'big5'
-                try:
-                    decoded = chunk.decode(encoding)
-                except Exception:
-                    decoded = chunk.decode('utf-8', errors='replace')
+                day, hour_str, start, end, count_str = row
+                hour, count = int(hour_str), int(count_str)
+                day = day.strip()
+                if not 0 <= hour <= 23 or count < 0:
+                    raise ValueError()
+            except ValueError as exc:
+                raise ValueError(f'OD_INVALID_ROW line={reader.line_num} {row!r}') from exc
+            # 12 月檔可附隔年元旦凌晨延長營運資料，六時段內才要求同月。
+            if hour in HOUR_TO_PERIOD and day not in valid_days:
+                raise ValueError(f'OD_INVALID_DATE line={reader.line_num} {day!r}')
+            if count < MIN_FLOW:
+                continue
+            period = HOUR_TO_PERIOD.get(hour)
+            if period is None:
+                skipped_hour += 1
+                continue
 
-            line_buffer += decoded
-            lines = line_buffer.split('\n')
-            line_buffer = lines[-1]  # 最後一個可能不完整
-
-            for line in lines[:-1]:
-                line = line.strip()
-                if not line:
-                    continue
-
-                # 跳過 header
-                if line.startswith('日期'):
-                    continue
-
-                parts = line.split(',')
-                if len(parts) < 5:
-                    continue
-
-                # 日期,時段,進站,出站,人次
-                date_str, hour_str, from_name, to_name, count_str = parts[0], parts[1], parts[2], parts[3], parts[4]
-
-                total_rows += 1
-
-                try:
-                    count = int(count_str.strip())
-                except ValueError:
-                    continue
-
-                if count < MIN_FLOW:
-                    continue  # 跳過零流量
-
-                try:
-                    hour = int(hour_str.strip())
-                except ValueError:
-                    continue
-
-                period = HOUR_TO_PERIOD.get(hour)
-                if period is None:
-                    skipped_hour += 1
-                    continue
-
-                from_id = STATION_MAP.get(from_name.strip())
-                to_id = STATION_MAP.get(to_name.strip())
-                if from_id is None or to_id is None:
-                    skipped_name += 1
-                    continue
-
-                # od_by_period（舊管線）的累加條件必須與 Phase 1 以前完全相同，
-                # 不得因為日期欄位格式異常而跳過——否則新程式碼會悄悄改變舊管線的輸出，
-                # 即使這次 fixture 剛好沒有觸發也一樣是隱性風險。日期驗證只影響 daily_by_period。
-                od_by_period[period][(from_id, to_id)] += count
-                mapped_rows += 1
-
-                service_date = date_str.strip()
-                if len(service_date) != 10 or service_date[4] != '-' or service_date[7] != '-':
-                    skipped_date += 1
-                    continue
-
-                daily_by_period[period][(service_date, from_id, to_id)] += count
-                distinct_dates.add(service_date)
-
-        # 處理最後一行（無結尾換行的情況）
-        if line_buffer.strip() and not line_buffer.startswith('日期'):
-            parts = line_buffer.strip().split(',')
-            if len(parts) >= 5:
-                total_rows += 1
+            raw_totals[period] += count
+            from_id = STATION_MAP.get(start.strip())
+            to_id = STATION_MAP.get(end.strip())
+            if not from_id or not to_id:
+                raise ValueError(f'OD_UNKNOWN_STATION line={reader.line_num} {start!r} → {end!r} ({count})')
+            od_by_period[period][from_id, to_id] += count
+            daily_by_period[period][day, from_id, to_id] += count
+            distinct_dates.add(day)
+            mapped_rows += 1
     finally:
         source.close()
 
+    if source.upstream_content_length is not None and bytes_read != source.upstream_content_length:
+        raise ValueError('OD_CONTENT_LENGTH_MISMATCH')
+    if not mapped_rows:
+        raise ValueError('OD_EMPTY')
+    totals = {}
+    for period in PERIODS:
+        totals[period] = {'raw': raw_totals[period], 'daily': sum(daily_by_period[period].values()),
+                          'monthly': sum(od_by_period[period].values())}
+        if len(set(totals[period].values())) != 1:
+            raise ValueError(f'OD_TOTAL_MISMATCH {period} {totals[period]}')
+
+    r01 = {'origin': 0, 'destination': 0, 'first_day': None, 'last_day': None}
+    for entries in daily_by_period.values():
+        for (day, origin, dest), count in entries.items():
+            if origin == 'R01' or dest == 'R01':
+                if origin == 'R01':
+                    r01['origin'] += count
+                if dest == 'R01':
+                    r01['destination'] += count
+                r01['first_day'] = min(r01['first_day'] or day, day)
+                r01['last_day'] = max(r01['last_day'] or day, day)
+
     if verbose:
-        print(f"[解析] 共 {total_rows:,} 行（流量>0），成功對應 {mapped_rows:,} 行", flush=True)
-        print(f"       略過（非高峰外時段）: {skipped_hour:,}，略過（站名未對應）: {skipped_name:,}，略過（日期格式異常）: {skipped_date:,}", flush=True)
-        print(f"       涵蓋日期：{min(distinct_dates) if distinct_dates else '無'} ~ {max(distinct_dates) if distinct_dates else '無'}（共 {len(distinct_dates)} 天）", flush=True)
+        print(f"[解析] 共 {total_rows:,} 行，六時段正流量對應 {mapped_rows:,} 行，略過其他時段正流量 {skipped_hour:,} 行", flush=True)
+        print(f"[對帳] {totals} R01={r01}", flush=True)
 
     stats = {
+        'period_passengers': totals,
+        'r01': r01,
         'skipped_hour': skipped_hour,
-        'skipped_name': skipped_name,
-        'skipped_date': skipped_date,
+        'skipped_name': 0,
+        'skipped_date': 0,
         'distinct_dates': len(distinct_dates),
         'min_date': min(distinct_dates) if distinct_dates else None,
         'max_date': max(distinct_dates) if distinct_dates else None,
@@ -406,6 +399,22 @@ def process_csv_stream(year: int, month: int, verbose: bool = True, local_path: 
     }
 
     return od_by_period, daily_by_period, total_rows, mapped_rows, stats
+
+
+def validate_od_month(year, month, monthly, daily, stats):
+    """僅對完整月執行，產生 SQL 或封存前即停止有缺口的匯入。"""
+    expected_days = calendar.monthrange(year, month)[1]
+    for period in PERIODS:
+        if len({day for day, _, _ in daily[period]}) != expected_days:
+            raise ValueError(f'OD_INCOMPLETE_MONTH {year}-{month:02d} {period}')
+    r01 = stats['r01']
+    if (year, month) >= (2026, 9) and not (r01['origin'] and r01['destination']):
+        raise ValueError(f'OD_R01_MISSING {year}-{month:02d} {r01}')
+    aggregate = aggregate_range_from_daily(daily)
+    if aggregate != monthly:
+        raise ValueError('OD_PAIR_MISMATCH')
+    return aggregate
+
 
 # ============================================================
 # SQL 生成
@@ -695,19 +704,8 @@ def _apply_local_wrangler(sql_path: str, project_root: str, db_name: str = 'mrt-
     print(f"[完成] 資料已匯入本地 D1（{db_name}）")
 
 def _apply_remote_wrangler(sql_path: str, project_root: str, db_name: str = 'mrt-rank-db') -> None:
-    """
-    用 wrangler 匯入遠端 Cloudflare D1，並先套用 migrations。
-
-    db_name 預設為正式資料庫 'mrt-rank-db'；操作維運/驗證時應明確傳入一個可拋棄的
-    測試資料庫名稱（例如 --db-name mrt-rank-db-phase2b-test），避免任何驗證動作
-    意外寫入正式資料庫。
-    """
+    """Month imports never implicitly apply remote schema changes."""
     wrangler_bin = _wrangler_bin(project_root)
-    _run_wrangler(
-        [wrangler_bin, 'd1', 'migrations', 'apply', db_name, '--remote'],
-        project_root,
-        '遠端 D1 migrations',
-    )
     _run_wrangler(
         [wrangler_bin, 'd1', 'execute', db_name, '--remote', '--file', sql_path],
         project_root,
@@ -1017,7 +1015,7 @@ def apply_maintenance_reimport(
     print("\n✅ Maintenance re-import 完成，列數核對全部通過。強烈建議接著執行 verify_range_parity.py 再次確認 parity。")
 
 
-MANIFEST_SCHEMA_VERSION = 3  # Phase 2C：新增 r2_* 封存欄位；Phase 2B 是 version 2，Phase 2A 是 version 1（無此欄位）
+MANIFEST_SCHEMA_VERSION = 4  # Phase 5.5：新增逐時段人次對帳與 R01 覆蓋
 
 
 def generate_manifest(
@@ -1083,7 +1081,9 @@ def generate_manifest(
             'range_pagerank_row_count': range_meta['pr_count'],
         },
         'timings_seconds': timings,
-        'etl_version': 'phase2c',
+        'etl_version': 'phase5.5',
+        'period_passengers': stats['period_passengers'],
+        'r01': stats['r01'],
     }
 
 
@@ -1116,43 +1116,41 @@ def compute_service_date_period_coverage(
          「某天只匯入 5 個 period」的情況。
     不要求同一天每個 OD pair 都存在，也不對缺的 period 補 0。
     """
-    row = _d1_json_query(
-        f"SELECT MIN(service_date) as min_date, MAX(service_date) as max_date, "
-        f"COUNT(DISTINCT service_date) as distinct_dates "
-        f"FROM daily_od_flow WHERE service_date BETWEEN '{start_date}' AND '{end_date}'",
-        project_root, db_name, remote,
-    )[0]
-    distinct_dates = row['distinct_dates'] or 0
-
-    incomplete_rows = _d1_json_query(
-        f"SELECT service_date, GROUP_CONCAT(DISTINCT period) as periods_present, "
-        f"COUNT(DISTINCT period) as period_count FROM daily_od_flow "
-        f"WHERE service_date BETWEEN '{start_date}' AND '{end_date}' "
-        f"GROUP BY service_date HAVING period_count <> {len(PERIODS)} "
-        f"ORDER BY service_date LIMIT 50",
-        project_root, db_name, remote,
-    )
-    incomplete_period_days = []
-    for r in incomplete_rows:
-        present = set((r['periods_present'] or '').split(','))
-        missing = sorted(PERIOD_SET - present)
-        incomplete_period_days.append({
-            'service_date': r['service_date'],
-            'periods_present': sorted(present),
-            'missing_periods': missing,
-        })
-    count_row = _d1_json_query(
-        f"SELECT COUNT(*) as n FROM (SELECT service_date FROM daily_od_flow "
-        f"WHERE service_date BETWEEN '{start_date}' AND '{end_date}' "
-        f"GROUP BY service_date HAVING COUNT(DISTINCT period) <> {len(PERIODS)})",
-        project_root, db_name, remote,
-    )[0]
-    incomplete_period_day_count = count_row['n'] or 0
+    # Seek the first date / period after each distinct key in idx_daily_od_date.
+    # This also finds unexpected periods. Never infer completeness from monthly totals.
+    rows = _d1_json_query(f"""
+        WITH RECURSIVE days(d) AS (
+          SELECT MIN(service_date) FROM daily_od_flow
+          WHERE service_date BETWEEN '{start_date}' AND '{end_date}'
+          UNION ALL
+          SELECT (SELECT MIN(service_date) FROM daily_od_flow
+                  WHERE service_date > days.d AND service_date <= '{end_date}')
+          FROM days WHERE d IS NOT NULL
+        ), slots(d,p) AS (
+          SELECT d, (SELECT MIN(period) FROM daily_od_flow WHERE service_date = d)
+          FROM days WHERE d IS NOT NULL
+          UNION ALL
+          SELECT d, (SELECT MIN(period) FROM daily_od_flow
+                     WHERE service_date = slots.d AND period > slots.p)
+          FROM slots WHERE p IS NOT NULL
+        )
+        SELECT d AS service_date, p AS period FROM slots WHERE p IS NOT NULL ORDER BY d, p
+        """, project_root, db_name, remote)
+    by_date = defaultdict(set)
+    for row in rows:
+        by_date[row['service_date']].add(row['period'])
+    distinct_dates = len(by_date)
+    first, last = min(by_date,default=None), max(by_date,default=None)
+    incomplete_period_days = [
+        dict(service_date=day, periods_present=sorted(present), missing_periods=sorted(PERIOD_SET-present))
+        for day, present in sorted(by_date.items()) if present != PERIOD_SET
+    ]
+    incomplete_period_day_count = len(incomplete_period_days)
 
     is_complete = (
         distinct_dates == expected_day_count
-        and row['min_date'] == start_date
-        and row['max_date'] == end_date
+        and first == start_date
+        and last == end_date
         and incomplete_period_day_count == 0
     )
     coverage = {
@@ -1160,11 +1158,11 @@ def compute_service_date_period_coverage(
         'end_date': end_date,
         'expected_day_count': expected_day_count,
         'actual_day_count': distinct_dates,
-        'actual_min_date': row['min_date'],
-        'actual_max_date': row['max_date'],
+        'actual_min_date': first,
+        'actual_max_date': last,
         'expected_period_count': len(PERIODS),
         'incomplete_period_day_count': incomplete_period_day_count,
-        'incomplete_period_days_sample': incomplete_period_days,
+        'incomplete_period_days_sample': incomplete_period_days[:50],
         'is_complete': is_complete,
     }
     coverage['coverage_note'] = build_coverage_note(coverage)
@@ -1348,6 +1346,32 @@ def generate_range_materialization_sql(
     }
 
 
+def require_remote_budget(args):
+    if not args.apply_remote:
+        return
+    from d1_budget import check_budget
+    try:
+        needed = check_budget(os.environ.get('D1_ACCOUNT_USAGE'),args.year,args.month,args.maintenance_reimport)
+    except ValueError as exc:
+        print(f'D1_BUDGET_BLOCKED {exc}', file=sys.stderr)
+        sys.exit(2)
+    print('[D1] 本次預留情境（非計費上限）', needed)
+
+
+def insert_only(sql):
+    """Normal imports must fail on a conflicting key, even after preflight."""
+    statements = []
+    for line in sql.splitlines():
+        if line.startswith('DELETE FROM '):
+            continue
+        if line.startswith('INSERT OR REPLACE INTO '):
+            line = 'INSERT INTO ' + line[len('INSERT OR REPLACE INTO '):]
+        if line.strip() and not line.startswith(('--','INSERT INTO ')):
+            raise ValueError('Unexpected monthly SQL statement')
+        statements.append(line)
+    return '\n'.join(statements)+'\n'
+
+
 def main():
     parser = argparse.ArgumentParser(
         description="MetroPulse OD Data Import — 下載台北捷運 OD 旅運量並匯入 D1"
@@ -1408,6 +1432,7 @@ def main():
 
     project_root = os.path.dirname(os.path.dirname(__file__))
 
+    require_remote_budget(args)
     # Cost guard 必須在 CSV 下載／解析、R2 封存、SQL 生成與 D1 write 之前執行。
     # 正常匯入只有「所有目標表皆無該月足跡」才允許進入；完整或部分既有狀態一律 fail closed。
     if args.apply_local or args.apply_remote:
@@ -1454,7 +1479,13 @@ def main():
 
     station_ids = get_all_station_ids()
 
-    # 舊管線：real_od_flow / real_pagerank（邏輯與輸出未變動）
+    # 新管線：range 聚合（daily_od_flow → range_od_flow → range_pagerank，range_type='month'）
+    print("[聚合] daily → range_od_flow（Python 端 SUM，模擬 SQL GROUP BY）...", flush=True)
+    t3 = datetime.now()
+    range_od_agg = validate_od_month(args.year, args.month, od_by_period, daily_by_period, stats)
+    t_aggregate = (datetime.now() - t3).total_seconds()
+
+    # 既有月表沿用相同的站碼與 PageRank 公式
     print("\n[生成] real_od_flow / real_pagerank（既有管線，未變動）...", flush=True)
     t1 = datetime.now()
     sql_old = generate_sql(args.year, args.month, od_by_period, total_rows)
@@ -1465,12 +1496,6 @@ def main():
     t2 = datetime.now()
     sql_daily, daily_row_count = generate_daily_sql(args.year, args.month, daily_by_period)
     t_daily = (datetime.now() - t2).total_seconds()
-
-    # 新管線：range 聚合（daily_od_flow → range_od_flow → range_pagerank，range_type='month'）
-    print("[聚合] daily → range_od_flow（Python 端 SUM，模擬 SQL GROUP BY）...", flush=True)
-    t3 = datetime.now()
-    range_od_agg = aggregate_range_from_daily(daily_by_period, stats['min_date'], stats['max_date'])
-    t_aggregate = (datetime.now() - t3).total_seconds()
 
     print("[計算] range_pagerank...", flush=True)
     t4 = datetime.now()
@@ -1488,6 +1513,9 @@ def main():
     # 不會出現只有一邊更新的半套狀態。
     combined_sql = sql_old + "\n\n" + sql_daily + "\n\n" + sql_range + "\n"
 
+    if not args.maintenance_reimport:
+        combined_sql = insert_only(combined_sql)
+
     with open(output_path, 'w', encoding='utf-8') as f:
         f.write(combined_sql)
 
@@ -1502,6 +1530,8 @@ def main():
     print(f"  合併 SQL 檔案大小：{file_size_mb:.2f} MB")
     print(f"  耗時：parse={t_parse:.2f}s old_pipeline_sql={t_old_pipeline:.2f}s daily_sql={t_daily:.2f}s aggregate={t_aggregate:.2f}s range_pagerank={t_range_pagerank:.2f}s")
 
+    # A lengthy parse may have invalidated the operator's usage snapshot.
+    require_remote_budget(args)
     # R2 raw-source 封存（decision 4）。刻意保持簡單：只在明確要求時做，單次嘗試。
     r2_info = {
         'r2_bucket': None, 'r2_object_key': None,
@@ -1518,6 +1548,7 @@ def main():
         if ok:
             r2_info['r2_uploaded_at'] = datetime.now().isoformat(timespec='seconds')
 
+    require_remote_budget(args)
     imported_at = None
     t_apply = 0.0
     is_reimport = args.maintenance_reimport

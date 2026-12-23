@@ -1,0 +1,174 @@
+{
+ "month": "202611",
+ "stations": 109,
+ "rows": [
+  {
+   "kind": "weekday",
+   "period": "morning_peak",
+   "pearson": 0.9742,
+   "low": [
+    "海山",
+    -25.5
+   ],
+   "high": [
+    "東湖",
+    47.9
+   ],
+   "over10": 57
+  },
+  {
+   "kind": "weekday",
+   "period": "morning",
+   "pearson": 0.9916,
+   "low": [
+    "亞東醫院",
+    -17.9
+   ],
+   "high": [
+    "東湖",
+    29.2
+   ],
+   "over10": 35
+  },
+  {
+   "kind": "weekday",
+   "period": "noon",
+   "pearson": 0.9988,
+   "low": [
+    "板橋",
+    -8.9
+   ],
+   "high": [
+    "葫洲",
+    11.5
+   ],
+   "over10": 4
+  },
+  {
+   "kind": "weekday",
+   "period": "afternoon",
+   "pearson": 0.9989,
+   "low": [
+    "萬芳社區",
+    -14.9
+   ],
+   "high": [
+    "輔大",
+    11.9
+   ],
+   "over10": 5
+  },
+  {
+   "kind": "weekday",
+   "period": "evening_peak",
+   "pearson": 0.9913,
+   "low": [
+    "松山機場",
+    -20.1
+   ],
+   "high": [
+    "頂埔",
+    21.9
+   ],
+   "over10": 34
+  },
+  {
+   "kind": "weekday",
+   "period": "night",
+   "pearson": 0.989,
+   "low": [
+    "松山機場",
+    -22.2
+   ],
+   "high": [
+    "迴龍",
+    26.2
+   ],
+   "over10": 44
+  },
+  {
+   "kind": "weekend",
+   "period": "morning_peak",
+   "pearson": 0.9955,
+   "low": [
+    "板橋",
+    -33.0
+   ],
+   "high": [
+    "東湖",
+    28.6
+   ],
+   "over10": 35
+  },
+  {
+   "kind": "weekend",
+   "period": "morning",
+   "pearson": 0.996,
+   "low": [
+    "板橋",
+    -24.9
+   ],
+   "high": [
+    "東湖",
+    26.6
+   ],
+   "over10": 30
+  },
+  {
+   "kind": "weekend",
+   "period": "noon",
+   "pearson": 0.9987,
+   "low": [
+    "板橋",
+    -14.3
+   ],
+   "high": [
+    "東湖",
+    15.3
+   ],
+   "over10": 11
+  },
+  {
+   "kind": "weekend",
+   "period": "afternoon",
+   "pearson": 0.9998,
+   "low": [
+    "萬芳社區",
+    -4.9
+   ],
+   "high": [
+    "三重",
+    7.6
+   ],
+   "over10": 0
+  },
+  {
+   "kind": "weekend",
+   "period": "evening_peak",
+   "pearson": 0.9982,
+   "low": [
+    "忠義",
+    -15.2
+   ],
+   "high": [
+    "三重",
+    11.1
+   ],
+   "over10": 11
+  },
+  {
+   "kind": "weekend",
+   "period": "night",
+   "pearson": 0.9945,
+   "low": [
+    "動物園",
+    -20.8
+   ],
+   "high": [
+    "迴龍",
+    21.6
+   ],
+   "over10": 27
+  }
+ ]
+}
