@@ -153,7 +153,7 @@ with sync_playwright() as pw:
     seen = len(requests); go(page); check('預設收合，沒有讀起站檔', not page.evaluate("document.querySelector('#example').open") and not any('/od/' in u for u in requests[seen:]) and 'from=' not in page.url)
     page.focus('#example summary'); page.keyboard.press('Enter'); page.wait_for_selector('.calc table'); check('鍵盤展開，預設從台北車站找景點', '下午從台北車站出發，想找景點' in text(page, '.calc'))
     for n in SHUT: go(page, '?from=' + data('station-info.json')['stations'][n]['codes'][0] + '#example'); check(n + '當起站：沒有算式，寫資料不足', '資料不足' in text(page, '#example-body') and page.locator('.calc table').count() == 0, text(page, '#example-body'))
-    page.route('**/od/*', lambda r: r.abort()); page.goto(BASE + '/'); page.goto(BASE + '/study?from=R28#example'); page.wait_for_selector('#example-fail button'); check('算式載入失敗：其他內容還在', page.locator('#net').is_visible() and page.locator('#trend .plot').is_visible())
+    page.route('**/od/*', lambda r: r.abort()); page.goto(BASE + '/'); page.goto(BASE + '/study?from=R28#example'); page.wait_for_selector('#example-fail button'); page.wait_for_selector('#net'); page.wait_for_selector('#trend .plot'); check('算式載入失敗：其他內容還在', page.locator('#net').is_visible() and page.locator('#trend .plot').is_visible())
     page.unroute('**/od/*'); page.click('#example-fail button'); page.wait_for_selector('.calc table'); check('算式重試成功', page.locator('#example-fail').is_hidden())
     page.evaluate('scrollTo(0, 0)'); page.click('.keys a'); page.wait_for_timeout(200); check('PageRank 是什麼：跳到算法', page.evaluate("Math.abs(document.querySelector('#method').getBoundingClientRect().top - 70) < 40"))
 
