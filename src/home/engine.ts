@@ -1,7 +1,7 @@
 /**
  * 首頁的推薦計算，在瀏覽器執行。資料只來自 /data/ 的靜態檔，公式沿用 lib/trial.ts。
  */
-import { routeBetween, tripLabel, tripsFrom, type NetworkTrip } from '../lib/network';
+import { legsOf, routeBetween, tripLabel, tripsFrom, type NetworkTrip, type RouteLeg } from '../lib/network';
 import { rankTrial } from '../lib/trial';
 import type { PreferenceCategory, RecommendationResult, Station, StationTag } from '../lib/types';
 
@@ -143,4 +143,4 @@ export function chain(origin: string, stops: string[], codeOf: (name: string) =>
   };
 }
 
-export { routeBetween, tripLabel, tripsFrom };
+export { legsOf, routeBetween, tripLabel, tripsFrom, type RouteLeg };

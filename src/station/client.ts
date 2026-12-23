@@ -55,7 +55,7 @@ async function start() {
     : '原始檔沒有這一站的到站紀錄，所以不顯示熱門度和名次。這不代表沒有人搭。';
   $('#actions').innerHTML = (result.available ? `<a class="go" href="${esc(links.start)}">從${n}出發，找下一站</a>` : '')
     + (day || opened ? `<a class="box" href="${esc(own.study)}">看${n}的數據</a>` : '')
-    + (from ? `<a class="back" href="${esc(links.home)}">回到從${esc(from)}出發的推薦</a>` : '');
+    + (from ? `<a class="back" href="${esc(links.home)}&to=${info.stations[name].codes[0]}">回到從${esc(from)}出發的推薦</a>` : '');
 
   const wish = preference === 'all' ? '不限定想做什麼' : `想找${HOME_PREFERENCES.find(p => p[0] === preference)![1]}`, none = `<div class="lack"><b>資料不足</b><p>${when}沒有足夠的紀錄，看不出大家從${n}去哪。這不代表沒有人搭。</p></div>`;
   $('#picks').innerHTML = !result.available ? '<div class="lack"><b>資料不足</b><p>沒有出發紀錄就不推薦，也不用其他數字代替。</p></div>'

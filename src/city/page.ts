@@ -34,7 +34,7 @@ ${header('city')}
   </div>
 </section>
 <section class="in" aria-labelledby="tops-title">
-  <h2 id="tops-title">大家都去</h2>
+  <h2 id="tops-title">全路網最熱門</h2>
   <p class="note" id="tops-note"></p>
   <div class="tops" id="tops"></div>
   <div id="numbers"></div>

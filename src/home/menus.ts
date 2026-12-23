@@ -9,6 +9,8 @@ const phone = matchMedia('(max-width:767px)');
 const esc = (s: string) => s.replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
 const q = <T extends Element = HTMLElement>(root: ParentNode, selector: string) => root.querySelector(selector) as unknown as T;
 
+export const NOT_FOUND = '找不到這一站。可以輸入中文、英文或站碼，例如淡水、Tamsui 或 R28。';
+
 /** 播完關閉的動畫再真的收起來。沒有動畫（減少動態效果）時馬上收。途中又打開就不收。 */
 async function leave(el: HTMLElement, end: () => void) {
   if (el.classList.contains('leaving')) return;
@@ -33,7 +35,7 @@ function makeSheet() {
   sheet.className = 'sheet';
   sheet.setAttribute('aria-labelledby', 'sheet-title');
   sheet.innerHTML = `<div class="sheet-box"><div class="sheet-head"><h2 id="sheet-title" tabindex="-1" autofocus></h2><button type="button" class="icon" aria-label="關閉"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 20 20"><path d="M2 2 18 18M18 2 2 18" stroke="currentColor" stroke-width="2"/></svg></button></div>
-<div class="picker-find" hidden><input type="search" aria-label="搜尋站名" placeholder="搜尋站名、英文或站碼" autocomplete="off" enterkeyhint="search"></div><div class="sheet-list"></div></div>`;
+<div class="picker-find" hidden><input type="search" aria-label="搜尋站名" placeholder="搜尋站名、英文或站碼" autocomplete="off" enterkeyhint="search"><button type="button" class="box by-map" aria-haspopup="dialog" hidden>用路線圖選站</button></div><div class="sheet-list"></div></div>`;
   document.body.append(sheet);
   const me = sheet, box = q(me, '.sheet-box'), head = q(me, '.sheet-head');
   softEscape(me);
@@ -58,12 +60,15 @@ function makeSheet() {
   phone.addEventListener('change', () => { if (!phone.matches) closeDialog(me); });
   return me;
 }
-function openSheet(title: string, current: string, rows: (text: string) => (Item | Group)[], choose: (value: string) => void, none = '') {
+function openSheet(title: string, current: string, rows: (text: string) => (Item | Group)[], choose: (value: string) => void, none = '', byMap?: () => void) {
   const me = sheet ?? makeSheet(), list = q(me, '.sheet-list'), find = q<HTMLInputElement>(me, 'input');
   me.classList.remove('leaving');
   q(me, 'h2').textContent = title;
   q(me, '.picker-find').hidden = !none;
   me.classList.toggle('tall', !!none);
+  const map = q(me, '.by-map');
+  map.hidden = !byMap;
+  map.onclick = () => { closeDialog(me); byMap?.(); };
   find.value = '';
   q(me, '.sheet-box').style.setProperty('--drag', '0px');
   const fill = () => {
@@ -110,7 +115,7 @@ function dropdown(control: HTMLElement, list: HTMLElement, pick: (value: string)
       list.classList.remove('leaving');
       list.hidden = false;
       control.setAttribute('aria-expanded', 'true');
-      if (list.getBoundingClientRect().bottom > innerHeight) list.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+      if (list.getBoundingClientRect().bottom > innerHeight) list.scrollIntoView({ block: 'nearest', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
     }
     const at = first ? (values.length ? 0 : -1) : values.indexOf(current);
     mark(at, false);
@@ -126,14 +131,14 @@ function dropdown(control: HTMLElement, list: HTMLElement, pick: (value: string)
     move: (step: number) => { if (values.length) mark((active + step + values.length) % values.length); }, jump: (i: number) => { if (values.length) mark(i < 0 ? values.length - 1 : i); } };
 }
 
-/** #from 和 #from-list：打字搜尋，上下鍵選，Enter 確定，Esc 還原。手機改開面板，不會一點就跳出鍵盤。 */
-export function wireStationField({ search, option }: ReturnType<typeof stationSearch>, current: () => string, choose: (name: string) => void) {
-  const input = q<HTMLInputElement>(document, '#from'), none = '找不到這個站名，試試別的寫法。';
+/** #from 和 #from-list：打字搜尋，上下鍵選，Enter 確定，Esc 還原。手機改開面板，不會一點就跳出鍵盤。byMap 在面板裡加上用路線圖選站。 */
+export function wireStationField({ search, option }: ReturnType<typeof stationSearch>, current: () => string, choose: (name: string) => void, byMap?: () => void) {
+  const input = q<HTMLInputElement>(document, '#from'), none = NOT_FOUND;
   const title = q(document, 'label[for=from]').textContent!;
   const rows = (text: string) => search(text).map(n => ({ value: n, html: option(n) }));
   const pick = (n: string) => { if (n === current()) input.value = n; else choose(n); };
   const list = dropdown(input, q(document, '#from-list'), pick);
-  const open = (text = '') => phone.matches ? openSheet(title, current(), rows, pick, none) : list.open(rows(text), current(), !!text, none);
+  const open = (text = '') => phone.matches ? openSheet(title, current(), rows, pick, none, byMap) : list.open(rows(text), current(), !!text, none);
   const set = () => { input.readOnly = phone.matches; input.setAttribute('aria-haspopup', phone.matches ? 'dialog' : 'listbox'); list.close(); };
   set(); phone.addEventListener('change', set);
   input.addEventListener('focus', () => { if (!phone.matches) input.select(); });
@@ -162,6 +167,7 @@ export function wireSelect(select: HTMLSelectElement) {
   button.type = 'button'; button.id = select.id + '-button'; button.className = 'value';
   for (const [k, v] of Object.entries({ role: 'combobox', 'aria-haspopup': 'listbox', 'aria-expanded': 'false', 'aria-controls': box.id, 'aria-labelledby': `${label.id} ${button.id}` })) button.setAttribute(k, v);
   label.htmlFor = button.id;
+  if (select.hasAttribute('aria-describedby')) button.setAttribute('aria-describedby', select.getAttribute('aria-describedby')!);
   select.classList.add('sr'); select.tabIndex = -1; select.setAttribute('aria-hidden', 'true');
   const frame = document.createElement('div');
   frame.className = 'control'; frame.append(button, box); select.after(frame);

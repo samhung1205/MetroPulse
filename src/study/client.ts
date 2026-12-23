@@ -20,7 +20,7 @@ const isMonth = (id: string) => /^\d{6}$/.test(id);
 const query = new URLSearchParams(location.search);
 const wanted = (key: string, list: string[], other: string) => list.includes(query.get(key) ?? '') ? query.get(key)! : other;
 const state = {
-  station: '淡水',
+  station: '台北車站',
   // 日子、時段和偏好跟著推薦頁，沒有帶就用推薦頁的預設值。
   ...readContext(query),
   range: wanted('range', [...MONTHS, ...RANGES.map(r => r.id)], MONTHS.at(-1)!),

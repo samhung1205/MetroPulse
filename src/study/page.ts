@@ -24,7 +24,7 @@ export function opening(leaders: Record<string, string[]>): string {
 
 const WEIGHTS: [string, string, number, string][] = [
   ['符合你想做的事', '車站的景點、美食、購物等特色，由人工整理', TRIAL_WEIGHTS.w3, 'c0'],
-  ['這時段比較熱', '來自 PageRank：這個時段的數值，除以這一站六個時段的平均', TRIAL_WEIGHTS.w1, 'c1'],
+  ['這時段的熱度', '來自 PageRank：這個時段的數值，除以這一站六個時段的平均', TRIAL_WEIGHTS.w1, 'c1'],
   ['從這站常去', '從你這站去的人次比例，除以那一站的 PageRank', TRIAL_WEIGHTS.w2, 'c2'],
   ['旅行成本', '搭越多站、轉乘越多次，扣越多分', -TRIAL_WEIGHTS.w4, 'c3'],
 ];
