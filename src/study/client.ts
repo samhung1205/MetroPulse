@@ -1,7 +1,7 @@
 import { odFile, recommendFrom, type MonthData, type OdData, type StationInfo } from '../home/engine';
 import { createMap } from '../home/map';
 import { HOME_MONTH, HOME_MONTH_LABEL, HOME_PERIODS, HOME_PREFERENCES } from '../home/page';
-import { $, all, arrowSelect, esc, load, pageLinks, percent, stationSearch, wireNav, wireStationField } from '../home/shared';
+import { $, all, esc, load, pageLinks, percent, stationSearch, wireNav, wireSelect, wireStationField } from '../home/shared';
 import { describeFit, fitArrivals, type ArrivalFit } from '../lib/arrivals';
 import type { PreferenceCategory } from '../lib/types';
 import { percentTick, rows, scale, ticks, whole } from './charts';
@@ -301,7 +301,7 @@ async function start() {
   state.station = state.pick = named('station', state.station);
   state.from = named('from', state.from);
   map = createMap(info.stations);
-  const select = (id: string, value: string, change: (v: string) => void) => { const s = $<HTMLSelectElement>(id); s.value = value; s.onchange = () => change(s.value); arrowSelect(s); };
+  const select = (id: string, value: string, change: (v: string) => void) => { const s = $<HTMLSelectElement>(id); s.value = value; s.onchange = () => change(s.value); wireSelect(s); };
   select('#range', state.range, v => { state.range = v; loadRange(); });
   select('#event', state.event, v => { state.event = v; save(); renderHoliday(); });
   all('[data-period]').forEach(b => b.onclick = () => { state.period = b.dataset.period!; save(); renderPeriod(); });

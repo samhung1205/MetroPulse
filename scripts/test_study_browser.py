@@ -99,6 +99,10 @@ with sync_playwright() as pw:
     page.click('#top li:nth-child(2) button'); page.wait_for_function(READY); check('點前十名換站', '西門' in text(page, '#trend h3') and page.evaluate("document.activeElement.dataset.name") == '西門')
 
     # --- Holidays: two years, one year only
+    for id, count in (('#range', len(INDEX['months']) + len(INDEX['ranges'])), ('#event', len(INDEX['events']))):
+        was = page.input_value(id); page.click(id); box, field, view = page.locator(id + '+.options').bounding_box(), page.locator(id).bounding_box(), page.viewport_size
+        items = page.locator(id + '+.options [data-value]').count(); page.keyboard.press('ArrowDown'); moved = page.input_value(id) != was; page.keyboard.press('Escape'); page.wait_for_function(READY)
+        check(id + ' 打開網站自己的清單，和欄位同寬，沒有超出畫面', items == count and moved and page.input_value(id) == was and page.locator(id + '+.options').is_hidden() and box['width'] >= field['width'] - 1 and box['x'] + box['width'] <= view['width'], (items, box, field))
     for e in INDEX['events']:
         page.select_option('#event', e['key']); bars = page.locator('#holiday .cols i').count(); say = text(page, '#holiday .say')
         check(f"{e['name']}：{len(e['ranges'])} 年", bars == 6 * len(e['ranges']) and (f"目前只有 {e['ranges'][0][-4:]} 年" in say) == (len(e['ranges']) == 1), say)

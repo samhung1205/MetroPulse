@@ -10,8 +10,8 @@
 .periods button[aria-pressed=true]{background:var(--ink);color:#fff}
 .periods b{display:block;font-size:18px}
 .periods span{font-size:18px}
-.range select{min-width:210px}
-.event select{min-width:170px}
+.range select,.range .options{min-width:210px}
+.event select,.event .options{min-width:170px}
 .study section[id],.study #main,.calc{scroll-margin-top:70px}
 
 .network{display:grid;grid-template-columns:minmax(0,1fr) 320px;border-bottom:1px solid var(--ink)}
@@ -19,7 +19,7 @@
 .picked{display:flex;flex-wrap:wrap;align-items:baseline;gap:0 16px;min-height:44px}
 .picked b{font-size:28px;line-height:1.4;color:var(--accent)}
 .net-view{overflow-x:auto;overscroll-behavior-x:contain}
-#net{display:block;width:100%;aspect-ratio:1170/760}
+#net{cursor:default;user-select:none;display:block;width:100%;aspect-ratio:1170/760}
 #net circle,.keys circle{fill:var(--ink);stroke:#fff;stroke-width:2}
 #net circle.on{fill:var(--accent)}
 #net circle.none,.keys circle.none{fill:#fff;stroke:var(--muted);stroke-width:1.8;stroke-dasharray:3 2.4}

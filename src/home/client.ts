@@ -3,7 +3,7 @@ import { MIN_PREFERENCE } from '../lib/trial';
 import { chain, noDepartures, odFile, recommendFrom, routeBetween, tripLabel, type HomeResult, type MonthData, type OdData, type Pick, type StationInfo } from './engine';
 import { VIEW, createMap } from './map';
 import { HOME_PERIODS, HOME_PREFERENCES, stationName } from './page';
-import { $, all, arrowSelect, esc, load, pageLinks, stationSearch, wireNav, wireStationField } from './shared';
+import { $, all, esc, load, pageLinks, stationSearch, wireNav, wireSelect, wireStationField } from './shared';
 
 const NUMBERS = '零一兩三四五';
 const month = document.body.dataset.month!;
@@ -218,7 +218,7 @@ async function start() {
   $('#controls').addEventListener('submit', e => e.preventDefault());
   const period = $<HTMLSelectElement>('#period');
   period.onchange = () => { state.period = period.value; run(); };
-  arrowSelect(period);
+  wireSelect(period);
   all('[data-pref]').forEach(b => b.onclick = () => { state.preference = b.dataset.pref as PreferenceCategory; state.tab = 'fit'; run(); });
   all('[data-tab]').forEach(b => b.onclick = () => { state.tab = b.dataset.tab as 'fit' | 'all'; state.selected = 0; if (result) render(); });
   all('dialog [data-close]').forEach(b => b.onclick = () => b.closest('dialog')!.close());

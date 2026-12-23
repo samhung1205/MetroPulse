@@ -94,12 +94,52 @@ export function wireStationField({ search, option }: ReturnType<typeof stationSe
   list.addEventListener('click', e => { const li = (e.target as Element).closest('li[id]'); if (li) pick(found[[...list.children].indexOf(li)]); });
 }
 
-/** macOS 按方向鍵會打開系統選單。改成直接換選項，和 Windows 一樣；空白鍵和滑鼠照常打開選單。 */
-export function arrowSelect(select: HTMLSelectElement) {
-  select.addEventListener('keydown', e => {
-    if (e.altKey || e.metaKey || e.ctrlKey || !['ArrowUp', 'ArrowDown'].includes(e.key)) return;
-    e.preventDefault();
-    const next = Math.max(0, Math.min(select.options.length - 1, select.selectedIndex + (e.key === 'ArrowDown' ? 1 : -1)));
-    if (next !== select.selectedIndex) { select.selectedIndex = next; select.dispatchEvent(new Event('change')); }
+/**
+ * 選單打開後用和車站欄位相同的清單，不用系統選單。觸控時維持系統選單，比較好按。
+ * 原本的 select 留著：標籤、目前的值和讀螢幕軟體都照舊，所以清單只給眼睛看。
+ * 上下鍵直接換選項，空白鍵或 Enter 打開，Esc 還原。
+ */
+export function wireSelect(select: HTMLSelectElement) {
+  const list = document.createElement('ul');
+  list.className = 'options';
+  list.hidden = true;
+  list.setAttribute('aria-hidden', 'true');
+  select.after(list);
+  let touch = false, before = select.value;
+  const mark = () => list.querySelectorAll<HTMLElement>('[data-value]').forEach(li => {
+    const on = li.dataset.value === select.value;
+    li.setAttribute('aria-selected', String(on));
+    if (on && !list.hidden) list.scrollTop = Math.max(li.offsetTop - (list.clientHeight - li.offsetHeight) / 2, 0);
   });
+  const close = () => { list.hidden = true; };
+  const open = () => {
+    const item = (o: HTMLOptionElement) => `<li data-value="${esc(o.value)}">${esc(o.text)}</li>`;
+    list.innerHTML = [...select.children].map(c => c instanceof HTMLOptGroupElement ? `<li class="group">${esc(c.label)}</li>${[...c.children].map(o => item(o as HTMLOptionElement)).join('')}` : item(c as HTMLOptionElement)).join('');
+    before = select.value;
+    list.style.minWidth = select.offsetWidth + 'px';
+    list.hidden = false;
+    mark();
+  };
+  const choose = (value: string) => { if (value !== select.value) { select.value = value; select.dispatchEvent(new Event('change')); } };
+  select.addEventListener('pointerdown', e => { touch = e.pointerType === 'touch'; });
+  select.addEventListener('mousedown', e => {
+    if (touch || e.button) return;
+    e.preventDefault();
+    select.focus();
+    if (list.hidden) open(); else close();
+  });
+  select.addEventListener('keydown', e => {
+    if (e.metaKey || e.ctrlKey) return;
+    if (e.key === ' ' || e.key === 'Enter' || (e.altKey && e.key === 'ArrowDown')) { e.preventDefault(); if (list.hidden) open(); else close(); }
+    else if (e.key === 'Escape' && !list.hidden) { e.preventDefault(); close(); choose(before); }
+    else if (!e.altKey && (e.key === 'ArrowUp' || e.key === 'ArrowDown')) {
+      e.preventDefault();
+      choose(select.options[Math.max(0, Math.min(select.options.length - 1, select.selectedIndex + (e.key === 'ArrowDown' ? 1 : -1)))].value);
+    }
+  });
+  select.addEventListener('change', mark);
+  select.addEventListener('blur', close);
+  list.addEventListener('pointerdown', e => e.preventDefault());   // keep focus on the select
+  list.addEventListener('mousedown', e => e.preventDefault());
+  list.addEventListener('click', e => { const li = (e.target as Element).closest<HTMLElement>('[data-value]'); if (li) { close(); choose(li.dataset.value!); } });
 }

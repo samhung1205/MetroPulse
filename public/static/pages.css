@@ -18,7 +18,8 @@
 .page .field label:not(.sr){flex:none;font-size:16px;font-weight:600}
 .page .field select,.page .field input{font-weight:600;font-size:18px}
 .station input{width:220px;font-size:22px}
-.station .options{left:auto;right:0}
+:is(.station,.range,.event) .options{left:auto;right:0}
+:is(.range,.event) .options{min-width:0}
 .fail{padding-block:32px}
 .fail .box{margin-top:14px}
 .intro .note{margin-top:6px}
@@ -28,7 +29,10 @@ caption{text-align:left;font-weight:600;padding-bottom:8px}
 th,td{padding:10px 14px 10px 0;border-bottom:1px solid var(--hair);text-align:left;vertical-align:top}
 thead th{font-size:15px;color:var(--muted);border-color:var(--ink)}
 details{margin-top:8px}
-summary{min-height:44px;line-height:44px;font-weight:600;cursor:pointer}
+summary{min-height:44px;line-height:44px;font-weight:600;cursor:pointer;list-style:none}
+summary::-webkit-details-marker{display:none}
+summary::after{content:"";display:inline-block;width:9px;height:9px;margin-left:12px;border:solid var(--ink);border-width:0 2px 2px 0;transform:translateY(-3px) rotate(45deg)}
+details[open]>summary::after{transform:translateY(2px) rotate(225deg)}
 details .scroll{max-height:430px;overflow:auto;margin-bottom:18px}
 details table{font-size:15px}
 details caption{font-size:15px}
