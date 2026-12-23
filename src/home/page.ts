@@ -22,6 +22,22 @@ export const stationName = (name: string) => name.endsWith('站') ? name : name 
 /** 例如「晚上 19 到 23 點」。 */
 export const hoursLabel = ([, name, hours]: [string, string, string]) => `${name} ${hours.split('–').map(t => Number(t.slice(0, 2))).join(' 到 ')} 點`;
 
+/** 分享連結時的預覽要用完整網址。 */
+const SITE = 'https://metro-go.pages.dev';
+/** 分頁和手機主畫面的圖示，以及分享連結時的標題和圖。圖檔由 scripts/draw_icons.py 產生。 */
+const icons = `<link rel="icon" href="/static/icons/icon.svg" type="image/svg+xml">
+<link rel="icon" href="/static/icons/icon-32.png" sizes="32x32" type="image/png">
+<link rel="apple-touch-icon" href="/static/icons/icon-180.png">`;
+const identity = (title: string, description: string) => `${icons}
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="順路">
+<meta property="og:title" content="${title}">
+<meta property="og:description" content="${description}">
+<meta property="og:image" content="${SITE}/static/icons/share.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">`;
+
 // ---------- Frame shared by the research, station and city pages
 export const head = (title: string, description: string, script: string, canonical = '') => `<!DOCTYPE html>
 <html lang="zh-Hant-TW">
@@ -30,6 +46,7 @@ export const head = (title: string, description: string, script: string, canonic
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>${title}</title>
 <meta name="description" content="${description}">${canonical ? `\n<link rel="canonical" href="${canonical}">` : ''}
+${identity(title, description)}
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cormorant:ital,wght@0,500;0,600;1,600&family=Noto+Serif+TC:wght@400;600&display=swap">
@@ -55,7 +72,7 @@ export const footer = (first: string) => `<footer>
 export function renderNotFound(): string {
   return `<!DOCTYPE html>
 <html lang="zh-Hant-TW">
-<head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>找不到這個頁面｜順路</title><link rel="stylesheet" href="/static/home.css"></head>
+<head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>找不到這個頁面｜順路</title>${icons}<link rel="stylesheet" href="/static/home.css"></head>
 <body><main><section><h2>找不到這個頁面</h2><p class="links"><a href="/">回到推薦</a></p></section></main></body>
 </html>`;
 }
@@ -69,6 +86,7 @@ export function renderHome(): string {
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>順路｜台北捷運站點推薦</title>
 <meta name="description" content="選出發站、時段和想做的事，用北捷歷史人流的 PageRank 找出適合去的三站。">
+${identity('順路｜台北捷運站點推薦', '選出發站、時段和想做的事，找出適合去的三站。')}
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cormorant:wght@500;600&family=Noto+Serif+TC:wght@400;600&display=swap">

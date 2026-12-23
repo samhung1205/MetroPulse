@@ -25,7 +25,7 @@ export async function siteFiles() {
     'data/LICENSE.txt': `臺北大眾捷運股份有限公司 ${home.DATA_YEARS} 年 臺北捷運每日分時各站OD流量統計資料\n${home.LICENSE_NOTICE}\n政府資料開放授權條款：https://data.gov.tw/license\n\n資料集：https://data.taipei/dataset/detail?id=63f31c7e-7fc3-418b-bd82-b95158755b4d\n這個資料夾的檔案由順路整理和計算，已和原始資料不同。提供機關沒有為結果背書。\nstation-info.json 的車站特色由順路自行整理，不屬於上述資料。\n`,
   }
   const copies = [
-    ...Object.keys(SCRIPTS).map(f => f.replace('public/', '')), ...['home', 'pages', 'study'].map(n => `static/${n}.css`), ...['day', 'dusk', 'night'].map(n => `static/hero/${n}.webp`),
+    ...Object.keys(SCRIPTS).map(f => f.replace('public/', '')), ...['home', 'pages', 'study'].map(n => `static/${n}.css`), ...['day', 'dusk', 'night'].map(n => `static/hero/${n}.webp`), ...['icon.svg', 'icon-32.png', 'icon-180.png', 'share.jpg'].map(n => 'static/icons/' + n),
     'data/station-info.json', ...months.map(m => `data/${m}/stations.json`), ...list('data/ranges'), ...list('data/station'),
     ...list(`data/${month}/od`),   // the pages read departures of the newest month only
   ]

@@ -151,6 +151,8 @@ with sync_playwright() as pw:
         for path in ('/', '/city', '/study', '/method', '/station/R28'):
             page.goto(BASE + path); foot = page.inner_text('footer')
             check('頁尾標示 ' + path, '臺北大眾捷運股份有限公司 2025–' + HOME[:4] + ' 年「臺北捷運每日分時各站OD流量統計資料」' in foot and '得利用之' in foot and page.locator('footer a[href="https://data.gov.tw/license"]').count() == 1 and page.locator('a[href^="/api"]').count() == 0)
+            icons = page.eval_on_selector_all('link[rel~=icon], link[rel=apple-touch-icon], meta[property="og:image"]', 'e => e.map(x => new URL(x.href || x.content).pathname)')
+            check('分頁標題、圖示和分享預覽圖 ' + path, page.title().replace('｜', '').count('順路') == 1 and page.get_attribute('meta[property="og:title"]', 'content') == page.title() and len(icons) == 4 and all(page.request.get(BASE + u).ok for u in icons), (page.title(), icons))
         page.goto(BASE + '/'); page.click('footer a[href="/method"]'); check('頁尾 → 推薦方法', page.inner_text('h1') == '推薦方法')
         for path in ('/api', '/api/recommend?from=BL12', '/_worker.js', '/docs/README.md', f'/data/{OLDER}/od/%E6%B7%A1%E6%B0%B4.json'):
             r = page.goto(BASE + path); check('不存在，回 404：' + path, r.status == 404); problems[:] = [p for p in problems if path.split('?')[0] not in p and '404' not in p]

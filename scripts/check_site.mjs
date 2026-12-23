@@ -29,7 +29,7 @@ let bytes = 0
 const rows = files.map(f => {
   const body = readFileSync(`${OUT}/${f}`); bytes += body.length
   assert(body.length <= 25 * 1024 * 1024, 'Pages limit: 25 MiB a file')
-  if (!f.endsWith('.webp')) {
+  if (!/\.(webp|png|jpg)$/.test(f)) {
     const text = body.toString('utf8')
     for (const [what, pattern] of BANNED) assert(!pattern.test(text), `${what} in ${f}: ${text.match(pattern)?.[0]}`)
     for (const name of places) assert(!text.includes(name), `place name ${name} in ${f}`)
