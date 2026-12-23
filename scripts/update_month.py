@@ -305,7 +305,7 @@ def test():
             shots = WORK/'screenshots'
             page = lambda name,*part: ([sys.executable,f'scripts/{name}.py',base,str(shots),*part],{})
             together({'browser: homepage':page('test_home_browser'),'browser: research':page('test_study_browser'),
-                      **{f'browser: {p}':page('test_pages_browser',p) for p in ('layout','stations','links','city','method')}},limit=4)
+                      **{f'browser: {p}':page('test_pages_browser',p) for p in ('layout','stations','links','city','method','menus')}},limit=4)
         finally:
             os.killpg(server.pid,signal.SIGTERM)
             server.wait(20)

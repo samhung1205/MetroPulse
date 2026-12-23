@@ -11,4 +11,4 @@ CONTRAST = r"""() => {
     lowest = Math.min(lowest, r); if (r < 4.5) bad.push(el.tagName + ' ' + el.textContent.trim().slice(0,20) + ' ' + r.toFixed(2));
   }
   return { lowest, bad } }"""
-SMALL = """() => [...document.querySelectorAll('button, select, input')].filter(e => e.checkVisibility()).map(e => [e.textContent.trim().slice(0,12) || e.id, e.getBoundingClientRect().height, e.getBoundingClientRect().width]).filter(r => r[1] < 43.9 || r[2] < 43.9)"""
+SMALL = """() => [...document.querySelectorAll('button, select, input')].filter(e => e.checkVisibility() && !e.closest('.sr')).map(e => [e.textContent.trim().slice(0,12) || e.id, e.getBoundingClientRect().height, e.getBoundingClientRect().width]).filter(r => r[1] < 43.9 || r[2] < 43.9)"""

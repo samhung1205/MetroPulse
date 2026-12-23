@@ -1,6 +1,7 @@
 import { TOTAL, odFile, openedOf, ranksOf, recommendTotal, type OdData, type StationInfo, type TotalData } from '../home/engine';
 import { HOME_DAYS, HOME_PERIODS, HOME_PREFERENCES, hoursLabel } from '../home/page';
-import { $, all, esc, load, pageLinks, readContext, stationSearch, wireNav, wireStationField } from '../home/shared';
+import { $, all, esc, load, pageLinks, readContext, stationSearch, wireNav } from '../home/shared';
+import { wireStationField } from '../home/menus';
 import { X, dayOf, describePeak, middle, peakOf, ridge, type Day } from '../lib/heat';
 import { CITY_HEIGHT } from './page';
 

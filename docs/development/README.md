@@ -151,7 +151,7 @@ node scripts/test_study.mjs      # 研究頁的數字和舊 /analytics API、num
 node scripts/test_pages.mjs      # 站點頁、城市的一天、推薦方法和頁尾標示
 ```
 
-首頁程式在 `src/home/`：`page.ts` 是 HTML，`engine.ts` 計算，`map.ts` 畫路線圖，`client.ts` 處理操作，`shared.ts` 是四頁共用的站名搜尋、讀檔和頁間連結（`pageLinks`）。`page.ts` 也有其他三頁共用的頁首和頁尾，樣式在 `public/static/pages.css`。研究頁在 `src/study/`：`page.ts` 是 HTML，`map.ts` 畫圓，`charts.ts` 算刻度，`example.ts` 列出一次推薦的算式（數字來自首頁的 `engine.ts`），`client.ts` 處理資料和操作。迴歸和比較的句子在 `src/lib/arrivals.ts`。推薦方法在 `src/method/page.ts`，沒有程式。站點頁在 `src/station/`，城市的一天在 `src/city/`，兩頁共用 `src/lib/heat.ts` 計算時段熱度和畫山稜。改完要重新產生 `public/static/` 的 `home.js`、`study.js`、`city.js` 和 `station.js`：
+首頁程式在 `src/home/`：`page.ts` 是 HTML，`engine.ts` 計算，`map.ts` 畫路線圖，`client.ts` 處理操作，`shared.ts` 是四頁共用的站名搜尋、讀檔和頁間連結（`pageLinks`），`menus.ts` 是四頁共用的車站欄位和下拉選單：768px 以上從欄位展開清單，以下從畫面下方滑上面板。主選單在 `page.ts` 的 `menu()`，用瀏覽器內建的 popover，768px 以下收進右上角。過場動畫都在 `home.css`，使用者設定減少動態效果時會關閉。`page.ts` 也有其他三頁共用的頁首和頁尾，樣式在 `public/static/pages.css`。研究頁在 `src/study/`：`page.ts` 是 HTML，`map.ts` 畫圓，`charts.ts` 算刻度，`example.ts` 列出一次推薦的算式（數字來自首頁的 `engine.ts`），`client.ts` 處理資料和操作。迴歸和比較的句子在 `src/lib/arrivals.ts`。推薦方法在 `src/method/page.ts`，沒有程式。站點頁在 `src/station/`，城市的一天在 `src/city/`，兩頁共用 `src/lib/heat.ts` 計算時段熱度和畫山稜。改完要重新產生 `public/static/` 的 `home.js`、`study.js`、`city.js` 和 `station.js`：
 
 ```bash
 node scripts/build_home_js.mjs

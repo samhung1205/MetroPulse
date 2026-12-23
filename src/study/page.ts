@@ -66,8 +66,8 @@ ${header('study')}
 <section class="in" aria-labelledby="long-title">
   <div class="split"><h2 id="long-title">一站看久一點</h2>
     <div class="field station"><label for="from">車站</label>
-      <input id="from" role="combobox" aria-expanded="false" aria-controls="from-list" aria-autocomplete="list" autocomplete="off" spellcheck="false" aria-describedby="from-help">
-      <ul id="from-list" class="options" role="listbox" aria-label="車站" hidden></ul>
+      <div class="control"><input id="from" role="combobox" aria-expanded="false" aria-controls="from-list" aria-autocomplete="list" autocomplete="off" spellcheck="false" aria-describedby="from-help">
+      <ul id="from-list" class="options" role="listbox" aria-label="車站" hidden></ul></div>
       <span class="sr" id="from-help">輸入中文、英文或站碼，用上下鍵選，按 Enter 確定。</span>
     </div>
   </div>

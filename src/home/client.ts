@@ -3,7 +3,8 @@ import { MIN_PREFERENCE } from '../lib/trial';
 import { TOTAL, chain, odFile, openedOf, recommendTotal, routeBetween, tripLabel, type DayKind, type HomeResult, type OdData, type Pick, type StationInfo, type TotalData } from './engine';
 import { VIEW, createMap } from './map';
 import { HOME_DAYS, HOME_PERIODS, SPAN, stationName } from './page';
-import { $, all, esc, load, pageLinks, readContext, stationSearch, wireNav, wireSelect, wireStationField } from './shared';
+import { $, all, esc, load, pageLinks, readContext, stationSearch, wireNav } from './shared';
+import { closeDialog, softEscape, wireSelect, wireStationField } from './menus';
 
 const NUMBERS = '零一兩三四五';
 const compact = matchMedia('(max-width: 1019px)');
@@ -56,11 +57,12 @@ function fail(retry: () => void) {
 
 function setTone() { document.body.dataset.tone = state.period === 'night' ? 'night' : ['afternoon', 'evening_peak'].includes(state.period) ? 'dusk' : 'day'; }
 
+let showPeriod = () => {};
 function fill() {
   all('[data-days]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.days === state.days)));
   all('[data-pref]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.pref === state.preference)));
   $<HTMLInputElement>('#from').value = state.origin;
-  $<HTMLSelectElement>('#period').value = state.period;
+  $<HTMLSelectElement>('#period').value = state.period; showPeriod();
 }
 
 const shown = () => !result?.available ? [] : state.tab === 'fit' ? result.picks.map(p => p.name) : result.popular.map(p => p.name);
@@ -182,7 +184,7 @@ function wirePicker({ search, option }: ReturnType<typeof stationSearch>) {
   const show = (n: string) => {
     draft = n; map.drawPicker(svg, n);
     $('#picker-foot').innerHTML = `<div>${option(n)}</div><button type="button" class="go" id="use">從${esc(n)}出發</button>`;
-    $('#use').onclick = () => { dialog.close(); if (n !== state.origin) setOrigin(n); };
+    $('#use').onclick = () => { closeDialog(dialog); if (n !== state.origin) setOrigin(n); };
   };
   const results = () => {
     const key = find.value.trim(), found = key ? search(key) : [];
@@ -192,7 +194,7 @@ function wirePicker({ search, option }: ReturnType<typeof stationSearch>) {
   svg.setAttribute('viewBox', [VIEW.x, VIEW.y, VIEW.w, VIEW.h].join(' '));
   $('#zones').innerHTML = ZONES.map(([n], i) => `<button type="button" data-zone="${i}">${n}</button>`).join('');
   $('#zones').onclick = e => { const b = (e.target as HTMLElement).closest<HTMLElement>('[data-zone]'); if (b) { find.value = ''; results(); const [, x, y] = ZONES[Number(b.dataset.zone)]; aim(x, y, true); } };
-  $('#pick-open').onclick = () => { find.value = ''; results(); show(state.origin); dialog.showModal(); fit(); const s = map.at.get(draft)!; aim(s.x, s.y, false); };
+  $('#pick-open').onclick = () => { find.value = ''; results(); show(state.origin); dialog.classList.remove('leaving'); if (!dialog.open) dialog.showModal(); fit(); const s = map.at.get(draft)!; aim(s.x, s.y, false); };
   svg.addEventListener('click', e => { const s = stationAt(e, svg, 26); if (s) show(s.name); });
   find.addEventListener('input', results);
   find.addEventListener('keydown', e => { if (e.key === 'Enter' && !e.isComposing) { e.preventDefault(); $<HTMLElement>('#found button')?.click(); } });
@@ -222,12 +224,12 @@ async function start() {
   $('#controls').addEventListener('submit', e => e.preventDefault());
   const period = $<HTMLSelectElement>('#period');
   period.onchange = () => { state.period = period.value; run(); };
-  wireSelect(period);
+  showPeriod = wireSelect(period);
   all('[data-days]').forEach(b => b.onclick = () => { state.days = b.dataset.days as DayKind; run(); });
   all('[data-pref]').forEach(b => b.onclick = () => { state.preference = b.dataset.pref as PreferenceCategory; state.tab = 'fit'; run(); });
   all('[data-tab]').forEach(b => b.onclick = () => { state.tab = b.dataset.tab as 'fit' | 'all'; state.selected = 0; if (result) render(); });
-  all('dialog [data-close]').forEach(b => b.onclick = () => b.closest('dialog')!.close());
-  $('#menu-open').onclick = () => $<HTMLDialogElement>('#menu').showModal();
+  all('dialog [data-close]').forEach(b => b.onclick = () => closeDialog(b.closest('dialog')!));
+  softEscape($<HTMLDialogElement>('#picker'));
   const stations = stationSearch(info);
   wireStationField(stations, () => state.origin, setOrigin); wireMap(); wirePicker(stations);
   fill();

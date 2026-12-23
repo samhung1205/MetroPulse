@@ -62,8 +62,8 @@ with sync_playwright() as pw:
     for width in (320, 360, 430, 600, 767, 768, 820, 900, 1019, 1020, 1100, 1440):
         page.set_viewport_size({'width': width, 'height': 900}); page.evaluate('scrollTo(0, 0)'); page.wait_for_timeout(60)
         bad += page.evaluate("""w => { const out = [], one = e => { const r = document.createRange(); r.selectNodeContents(e); return new Set([...r.getClientRects()].map(x => Math.round(x.top))).size === 1 }
-          for (const e of document.querySelectorAll('.periods b, .periods span, .range label, .head nav a, .intro .note')) if (!one(e)) out.push([w, '折行', e.textContent]);
-          for (const e of document.querySelectorAll('.periods button, .range select, .trio button, .calc table')) { const r = e.getBoundingClientRect(); if (r.left < 0 || r.right > w || e.scrollWidth > e.clientWidth + 1) out.push([w, '超出', e.id || e.textContent]) }
+          for (const e of document.querySelectorAll('.periods b, .periods span, .range label, .head nav a, .intro .note')) if (e.checkVisibility() && !one(e)) out.push([w, '折行', e.textContent]);
+          for (const e of document.querySelectorAll('.periods button, .range .value, .trio button, .calc table')) { const r = e.getBoundingClientRect(); if (r.left < 0 || r.right > w || e.scrollWidth > e.clientWidth + 1) out.push([w, '超出', e.id || e.textContent]) }
           const a = document.querySelector('.periods').getBoundingClientRect(), b = document.querySelector('.range').getBoundingClientRect(); if (a.right > b.left && a.bottom > b.top + 1) out.push([w, '重疊'])
           const t = document.querySelector('.calc table').getBoundingClientRect(), f = document.querySelector('.calc tfoot td').getBoundingClientRect(); if (Math.abs(t.right - f.right) > 1) out.push([w, '合計沒有靠右'])
           if (document.documentElement.scrollWidth > w) out.push([w, '橫向捲動']); return out }""", width)
@@ -101,9 +101,9 @@ with sync_playwright() as pw:
 
     # --- Holidays: two years, one year only
     for id, count in (('#range', len(INDEX['months']) + len(INDEX['ranges'])), ('#event', len(INDEX['events']))):
-        was = page.input_value(id); page.click(id); box, field, view = page.locator(id + '+.options').bounding_box(), page.locator(id).bounding_box(), page.viewport_size
-        items = page.locator(id + '+.options [data-value]').count(); page.keyboard.press('ArrowDown'); moved = page.input_value(id) != was; page.keyboard.press('Escape'); page.wait_for_function(READY)
-        check(id + ' 打開網站自己的清單，和欄位同寬，沒有超出畫面', items == count and moved and page.input_value(id) == was and page.locator(id + '+.options').is_hidden() and box['width'] >= field['width'] - 1 and box['x'] + box['width'] <= view['width'], (items, box, field))
+        was = page.input_value(id); page.click(id + '-button'); menu = page.locator(id + '-list'); page.wait_for_timeout(350); box, field, view = menu.bounding_box(), page.locator(id + '-button').bounding_box(), page.viewport_size
+        items = menu.locator('[data-value]').count(); page.keyboard.press('ArrowDown'); moved = page.input_value(id) == was; page.keyboard.press('Escape'); menu.wait_for(state='hidden')
+        check(id + ' 清單和欄位同寬、相連，沒有超出畫面', items == count and moved and page.input_value(id) == was and abs(box['width'] - field['width']) < 1 and abs(box['x'] - field['x']) < 1 and abs(box['y'] - field['y'] - field['height']) < 3 and box['y'] + box['height'] <= view['height'] + 1, (items, box, field))
     for e in INDEX['events']:
         page.select_option('#event', e['key']); bars = page.locator('#holiday .cols i').count(); say = text(page, '#holiday .say')
         check(f"{e['name']}：{len(e['ranges'])} 年", bars == 6 * len(e['ranges']) and (f"目前只有 {e['ranges'][0][-4:]} 年" in say) == (len(e['ranges']) == 1), say)
@@ -133,9 +133,9 @@ with sync_playwright() as pw:
             if focus() == to: return True
         return False
     page.keyboard.press('Tab'); check('第一個 Tab 是跳到內容', page.evaluate("document.activeElement.className") == 'skip')
-    done = tab('night'); page.keyboard.press('Enter'); done &= tab('range'); page.keyboard.press('ArrowDown'); page.wait_for_function(READY)
+    done = tab('night'); page.keyboard.press('Enter'); done &= tab('range-button'); [page.keyboard.press(k) for k in ('ArrowDown', 'ArrowDown', 'Enter')]; page.wait_for_function(READY)
     done &= tab('from'); page.keyboard.type('gongguan'); page.keyboard.press('Enter'); page.wait_for_function("document.querySelector('#trend h3')?.textContent.startsWith('公館')")
-    done &= tab('event'); page.keyboard.press('ArrowDown'); q = page.evaluate('location.search')
+    done &= tab('event-button'); [page.keyboard.press(k) for k in ('Enter', 'ArrowDown', 'Enter')]; q = page.evaluate('location.search')
     check('只用鍵盤換時段、月份、車站和連假', done and all(x in q for x in ('night', 'range=' + INDEX['months'][-2], 'station=G07', 'holiday=peace-memorial-day')), q)
     done = tab('SUMMARY'); page.keyboard.press('Enter'); check('鍵盤展開數字表', done and page.locator('#holidays[open], #months[open]').count() == 1)
 

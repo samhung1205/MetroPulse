@@ -1,5 +1,5 @@
 """Station page, 「城市的一天」 and 「推薦方法」 and the links between the pages, against the publication folder.
-Build and serve as in test_home_browser.py, then: python3 scripts/test_pages_browser.py http://127.0.0.1:4191 <screenshot folder> [layout|stations|links|city|method]
+Build and serve as in test_home_browser.py, then: python3 scripts/test_pages_browser.py http://127.0.0.1:4191 <screenshot folder> [layout|stations|links|city|method|menus]
 Without the last word every part runs. The parts do not depend on each other, so they can run at the same time.
 """
 import json, os, re, sys
@@ -112,7 +112,7 @@ with sync_playwright() as pw:
         check('從這站出發', page.input_value('#from') == '淡水' and q(page.url) == {'from': 'R28', 'days': 'weekday', 'time_period': 'night', 'preference': 'food'}, page.url)
         page.click('.top-nav [data-page=city]'); ready(page); check('推薦 → 城市的一天', page.inner_text('#sel') == '淡水' and q(page.url)['time_period'] == 'night', page.url)
         go(page, '/station/R28?from=ZZ&time_period=oops&preference=%3Cb%3E'); check('網址條件寫錯：用預設值', '平日下午，想找景點' in page.inner_text('#picks') and page.locator('.actions .back').count() == 0)
-        phone = page_at(390); go(phone, '/?from=R28&time_period=night&preference=food'); phone.click('.menu-open'); phone.click('#menu [data-page=city]'); ready(phone); check('手機選單 → 城市的一天', q(phone.url)['time_period'] == 'night', phone.url)
+        phone = page_at(390); go(phone, '/?from=R28&time_period=night&preference=food'); phone.click('.menu-open >> nth=0'); phone.click('#menu [data-page=city]'); ready(phone); check('手機選單 → 城市的一天', q(phone.url)['time_period'] == 'night', phone.url)
 
     if PART in ('', 'city'):
         page = page_at(1280)
@@ -157,8 +157,8 @@ with sync_playwright() as pw:
             check(f'{w}: 推薦方法沒有左右捲動、對比和按鈕大小', page.evaluate('document.documentElement.scrollWidth') <= w and not bad and edge >= 20 and not page.evaluate(SMALL), [bad, edge, page.evaluate(SMALL)])
             page.screenshot(path=SHOTS/f'method-{w}.png', full_page=True); page.context.close()
         page = page_at(1280); page.goto(BASE + '/method'); t = page.inner_text('main')
-        check('推薦方法內容', page.locator('main h2').all_inner_texts()[:3] == ['第一步：從人流算出 PageRank', '第二步：從 PageRank 取出兩個訊號', '第三步：合成推薦分數'] and page.locator('table tbody tr').count() == 12 and '幾乎一樣' not in t and '不代表 PageRank 比較準' in t and page.locator('script').count() == 0)
-        page.locator('summary').first.click(); check('展開說明', '若所有值相同，norm 回傳 0.5' in page.inner_text('main'))
+        check('推薦方法內容', page.locator('main h2').all_inner_texts()[:3] == ['第一步：從人流算出 PageRank', '第二步：從 PageRank 取出兩個訊號', '第三步：合成推薦分數'] and page.locator('table tbody tr').count() == 12 and '幾乎一樣' not in t and '不代表 PageRank 比較準' in t and page.locator('script[src]').count() == 0)
+        page.locator('summary').first.click(); page.wait_for_timeout(400); check('展開說明', '若所有值相同，norm 回傳 0.5' in page.inner_text('main'))
         page.click('header [data-page=study]'); page.wait_for_function("document.querySelector('#top li')"); check('推薦方法 → 研究', page.url.split('?')[0].endswith('/study'))
         page.locator('#ppr').scroll_into_view_if_needed(); page.locator('#ppr').screenshot(path=SHOTS/'study-ppr.png'); page.locator('#compare').screenshot(path=SHOTS/'study-compare.png')
         # --- Attribution and links on every page; nothing leads to the old API
@@ -170,6 +170,63 @@ with sync_playwright() as pw:
         page.goto(BASE + '/'); page.click('footer a[href="/method"]'); check('頁尾 → 推薦方法', page.inner_text('h1') == '推薦方法')
         for path in ('/api', '/api/recommend?from=BL12', '/_worker.js', '/docs/README.md', f'/data/{HOME}/od/%E6%B7%A1%E6%B0%B4.json'):
             r = page.goto(BASE + path); check('不存在，回 404：' + path, r.status == 404); problems[:] = [p for p in problems if path.split('?')[0] not in p and '404' not in p]
+
+    if PART in ('', 'menus'):
+        # --- The main menu: a row of links on wide screens, the same unfolding menu on every page on a phone
+        rect = lambda page, s: page.locator(s).bounding_box(); still = lambda page: page.evaluate("Promise.all(document.getAnimations().map(a => a.finished.catch(() => 0))).then(() => 1)")
+        for path, current in {'/': '推薦', '/city': '城市的一天', '/study': '研究', '/station/R28': None, '/method': '推薦方法'}.items():
+            for w in (320, 390):
+                page = page_at(w, has_touch=True, is_mobile=True); page.goto(BASE + path)
+                if path != '/method': ready(page)
+                was = rect(page, '.menu-open >> nth=0'); page.tap('.menu-open >> nth=0'); moving = page.evaluate("document.getAnimations().length > 0"); still(page)
+                got = page.locator('#menu nav a').all_inner_texts(); on = page.locator('#menu [aria-current]').all_inner_texts(); now = rect(page, '#menu .menu-open'); box = rect(page, '.nav-box')
+                small = page.evaluate("[...document.querySelectorAll('#menu nav a')].filter(e => e.getBoundingClientRect().height < 44 || e.getBoundingClientRect().width < innerWidth - 45).map(e => e.textContent)")
+                check(f'{w} {path}: 選單有過場，四頁都在，標出目前這頁，叉在原本的位置', moving and got == ['推薦', '城市的一天', '研究', '推薦方法'] and on == ([current] if current else []) and abs(now['x'] - was['x']) < 1 and abs(now['y'] - was['y']) < 1 and box['x'] == 0 and box['width'] == w and not small, (moving, got, on, was, now, small))
+                page.touchscreen.tap(w / 2, WIDTHS[w] - 40); page.locator('#menu .nav-box').wait_for(state='hidden'); page.tap('.menu-open >> nth=0'); still(page); page.tap('#menu .menu-open'); page.locator('#menu .nav-box').wait_for(state='hidden')
+                page.context.close()
+        check('手機選單：點外面或叉都能收起', True)
+        page = page_at(390, has_touch=True, is_mobile=True); go(page, '/?from=R28'); page.tap('.menu-open >> nth=0'); page.tap('#menu [data-page=study]'); page.wait_for_function("document.querySelector('#top li')"); page.go_back(); ready(page)
+        check('按上一頁回來時選單是收起的', not page.locator('#menu .nav-box').is_visible())
+        page = page_at(1280); page.add_init_script("addEventListener('pagereveal', e => { window.faded = !!e.viewTransition })"); go(page, '/city'); page.click('nav [data-page=study]'); page.wait_for_function("document.querySelector('#top li')"); check('換頁時淡入淡出', page.evaluate('window.faded')); page.context.close()
+        for w in (768, 1280):
+            page = page_at(w); bad = []
+            for path in ('/', '/city', '/study', '/station/R28', '/method'):
+                page.goto(BASE + path); links = page.locator('nav a:visible').all_inner_texts()
+                if links != ['推薦', '城市的一天', '研究'] or page.locator('.menu-open:visible').count(): bad.append((path, links))
+            check(f'{w}: 每頁直接列出連結，不用選單', not bad, bad); page.context.close()
+        # --- Phone: fields open the site's own sheet, without the keyboard
+        page = page_at(390, has_touch=True, is_mobile=True); go(page, '/?from=BL12&time_period=afternoon'); sheet = page.locator('.sheet'); page.screenshot(path=SHOTS/'menus-390.png')
+        page.tap('#period-button'); moving = page.evaluate("document.getAnimations().length > 0"); still(page); box = rect(page, '.sheet-box')
+        check('手機時段：從下方滑上來，貼齊畫面底部，標出目前的時段', moving and box['x'] == 0 and box['width'] == 390 and abs(box['y'] + box['height'] - 844) < 1 and page.locator('.sheet-list button').count() == 6 and '下午' in page.locator('.sheet-list [aria-current]').inner_text() and page.locator('.picker-find input:visible').count() == 0, box)
+        page.screenshot(path=SHOTS/'sheet-period-390.png'); page.locator('.sheet-list button').nth(5).tap(); page.wait_for_function("location.search.includes('night')"); sheet.wait_for(state='hidden'); check('選了就套用並收起', page.inner_text('#period-button').startswith('晚上'))
+        page.tap('#from'); still(page); page.screenshot(path=SHOTS/'sheet-station-390.png')
+        check('手機車站：不跳出鍵盤，捲到目前的站', page.evaluate("document.activeElement.tagName !== 'INPUT' && document.querySelector('#from').readOnly") and page.evaluate("(() => { const a = document.querySelector('.sheet-list [aria-current]').getBoundingClientRect(), b = document.querySelector('.sheet-list').getBoundingClientRect(); return a.top >= b.top && a.bottom <= b.bottom })()") and page.locator('.sheet-list button').count() == 119)
+        tall = rect(page, '.sheet-box')['height']; page.fill('.sheet input', 'zzz'); none = page.inner_text('.sheet-list'); page.fill('.sheet input', '臺大'); found = page.locator('.sheet-list b').all_inner_texts()
+        check('面板裡搜尋，高度不跳動', '找不到這個站名' in none and '台大醫院' in found and rect(page, '.sheet-box')['height'] == tall, found)
+        page.locator('.sheet-list button', has_text='台大醫院').tap(); page.wait_for_function("document.querySelector('#from').value === '台大醫院'"); sheet.wait_for(state='hidden'); check('選站後套用', 'from=R09' in page.url, page.url)
+        def drag(far, steps=6):
+            page.tap('#period-button'); still(page); cdp = page.context.new_cdp_session(page); y = rect(page, '.sheet-head')['y'] + 20; send = lambda kind, d: cdp.send('Input.dispatchTouchEvent', {'type': kind, 'touchPoints': [] if kind == 'touchEnd' else [{'x': 120, 'y': y + d}]})
+            send('touchStart', 0)
+            for i in range(1, steps + 1): send('touchMove', far * i / steps); page.wait_for_timeout(30)
+            send('touchEnd', far)
+        drag(200); sheet.wait_for(state='hidden'); check('往下拉就收起', True)
+        drag(40); page.wait_for_timeout(500); check('只拉一點會彈回去', sheet.is_visible() and abs(rect(page, '.sheet-box')['y'] + rect(page, '.sheet-box')['height'] - 844) < 1)
+        page.touchscreen.tap(195, 60); sheet.wait_for(state='hidden'); page.tap('#period-button'); still(page); page.keyboard.press('Escape'); sheet.wait_for(state='hidden'); check('點外面或按 Esc 收起，條件不變', page.input_value('#period') == 'night')
+        go(page, '/study'); page.tap('#range-button'); still(page); check('研究頁的期間也用同一種面板，有分組', page.locator('.sheet-list h3').count() >= 4 and page.inner_text('#sheet-title') == '資料期間'); page.screenshot(path=SHOTS/'sheet-range-390.png'); page.locator('.sheet-list button').nth(1).tap(); page.wait_for_function(f"location.search.includes('range={TOTAL['months'][-2]}')"); sheet.wait_for(state='hidden')
+        go(page, '/city'); page.tap('#from'); still(page); page.locator('.sheet-list button').nth(0).tap(); page.wait_for_function("location.search.includes('station=BL01')"); check('城市的一天加一站也用同一種面板', page.input_value('#from') == '頂埔'); page.context.close()
+        # --- Wide: one surface attached to the fields. Switching fields keeps it in place
+        page = page_at(1280); go(page, '/?from=BL12'); row = rect(page, '.fields'); page.click('#from'); moving = page.evaluate("document.getAnimations().length > 0"); still(page); a = rect(page, '#from-list'); page.click('#period-button'); page.locator('#from-list').wait_for(state='hidden'); still(page); b = rect(page, '#period-list')
+        check('電腦：清單和整列同寬、相連，換欄位時位置不變', moving and all(abs(x['x'] - row['x']) < 1 and abs(x['width'] - row['width']) < 1 and abs(x['y'] - row['y'] - row['height']) < 3 for x in (a, b)), (row, a, b))
+        page.click('#period-button'); page.locator('#period-list').wait_for(state='hidden'); page.click('#period-button'); page.mouse.click(900, 700); page.locator('#period-list').wait_for(state='hidden'); check('再點一次或點別處收起', True)
+        page.click('#from'); page.locator('#from-list li').nth(11).hover(); one = page.locator('#from-list .on').count(); page.keyboard.press('ArrowDown'); check('滑鼠和鍵盤只有一個反白', one == 1 and page.locator('#from-list .on').count() == 1)
+        page.context.close(); page = page_at(390, has_touch=True, is_mobile=True, reduced_motion='reduce'); go(page, '/'); page.tap('#period-button'); quiet = page.evaluate("document.getAnimations().length"); page.locator('.sheet-list button').nth(0).tap(); page.wait_for_timeout(60); check('設定減少動態效果時沒有動畫', quiet == 0 and not page.locator('.sheet').is_visible(), quiet)
+        bad = {}
+        for w in (320, 360, 390):
+            for path, open_ in (('/', '#period-button'), ('/', '#from'), ('/study', '#range-button')):
+                page = page_at(w, has_touch=True, is_mobile=True); go(page, path); page.tap(open_); still(page); c = page.evaluate(CONTRAST)['bad']; s = page.evaluate("[...document.querySelectorAll('.sheet button, .sheet input:not([type=hidden])')].filter(e => e.checkVisibility() && (e.getBoundingClientRect().height < 44 || e.getBoundingClientRect().right > innerWidth + 1)).map(e => e.textContent)")
+                if c or s or page.evaluate('document.documentElement.scrollWidth') > w: bad[w, open_] = [c, s]
+                page.context.close()
+        check('面板在 320 到 390 寬的對比、按鈕大小和寬度', not bad, bad)
 
     own = sorted({re.sub(r'(/data/\d{6}|/data/total/od|/data/station|/data/ranges|/od|^/station)/.*', r'\1/*', unquote(urlsplit(u).path)) for u in requests if u.startswith(BASE)})
     check('網站自己沒有呼叫 /api', PART in ('', 'method') or not any(p.startswith('/api') for p in own), own)

@@ -25,6 +25,20 @@ const cross = '<svg aria-hidden="true" width="20" height="20" viewBox="0 0 20 20
 const PAGES: [string, string, string][] = [['home', '/', '推薦'], ['city', '/city', '城市的一天'], ['study', '/study', '研究']];
 /** 連結的條件由各頁的程式補上，見 shared.ts 的 wireNav。 */
 export const nav = (current?: string) => PAGES.map(([id, href, name]) => `<a href="${href}" data-page="${id}"${id === current ? ' aria-current="page"' : ''}>${name}</a>`).join('');
+/**
+ * 主選單。電腦和平板直接列在頁首；手機收進右上角，按了從頁首往下展開。
+ * 用瀏覽器內建的 popover，不需要程式，推薦方法頁也能用。
+ */
+const bars = '<span class="lines" aria-hidden="true"><i></i><i></i><i></i></span>';
+export const menu = (current?: string, kind = '') => `<button type="button" class="menu-open" popovertarget="menu" aria-label="選單">${bars}</button>
+  <div class="nav" id="menu" popover>
+    <div class="nav-box">
+      <div class="nav-head"><b>順路</b><button type="button" class="menu-open" popovertarget="menu" popovertargetaction="hide" aria-label="關閉選單">${bars}</button></div>
+      <nav${kind} aria-label="主選單">${nav(current)}<a class="more" href="/method"${current === 'method' ? ' aria-current="page"' : ''}>推薦方法</a></nav>
+    </div>
+    <button type="button" class="shade" popovertarget="menu" popovertargetaction="hide" tabindex="-1" aria-hidden="true"></button>
+  </div>
+  <script>addEventListener('pageshow',e=>{if(e.persisted)document.getElementById('menu').hidePopover?.()})</script>`;
 export const escapeHtml = (s: string) => s.replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
 export const stationName = (name: string) => name.endsWith('站') ? name : name + '站';
 /** 例如「晚上 19 到 23 點」。 */
@@ -36,7 +50,10 @@ const SITE = 'https://metro-go.pages.dev';
 const icons = `<link rel="icon" href="/static/icons/icon.svg" type="image/svg+xml">
 <link rel="icon" href="/static/icons/icon-32.png" sizes="32x32" type="image/png">
 <link rel="apple-touch-icon" href="/static/icons/icon-180.png">`;
+/** 換頁時淡入淡出。要寫在頁面裡，放在樣式檔時瀏覽器來不及讀到。 */
+const fade = '<style>@media (prefers-reduced-motion:no-preference){@view-transition{navigation:auto}}</style>';
 const identity = (title: string, description: string) => `${icons}
+${fade}
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="順路">
 <meta property="og:title" content="${title}">
@@ -64,7 +81,7 @@ ${script === 'method' ? '' : `<script type="module" src="/static/${script}.js"><
 export const header = (current?: string) => `<a class="skip" href="#main">跳到內容</a>
 <header class="in head">
   <a class="brand" href="/" data-page="home"><b>順路</b></a>
-  <nav aria-label="主選單">${nav(current)}</nav>
+  ${menu(current)}
 </header>`;
 /** 顯名聲明照政府資料開放授權條款第 1 版附件的寫法：提供機關、年份、資料名稱，再加這段聲明和條款網址。資料集沒有標版本號。 */
 export const DATA_YEARS = `${FIRST_MONTH.slice(0, 4)}–${HOME_MONTH.slice(0, 4)}`;
@@ -106,19 +123,18 @@ ${identity('順路｜台北捷運站點推薦', '選出發站、時段和想做�
     <div class="scene" aria-hidden="true"></div>
     <p class="brand"><b>順路</b><span>台北捷運站點推薦</span></p>
     <h1>搭捷運，<br>下一站去哪？</h1>
-    <button type="button" class="menu-open" id="menu-open" aria-label="選單" aria-haspopup="dialog"><svg aria-hidden="true" width="26" height="18" viewBox="0 0 26 18"><path d="M1 2H25M1 9H25M1 16H25" stroke="currentColor" stroke-width="2"/></svg></button>
   </header>
   <form class="controls" id="controls" aria-label="找下一站">
     <div class="fields">
       <div class="field">
         <label for="from">出發站</label>
-        <input id="from" role="combobox" aria-expanded="false" aria-controls="from-list" aria-autocomplete="list" aria-describedby="from-help" autocomplete="off" spellcheck="false" enterkeyhint="search">
+        <div class="control"><input id="from" role="combobox" aria-expanded="false" aria-controls="from-list" aria-autocomplete="list" aria-describedby="from-help" autocomplete="off" spellcheck="false" enterkeyhint="search">
+          <ul id="from-list" class="options" role="listbox" aria-label="出發站" hidden></ul></div>
         <span class="sr" id="from-help">輸入中文、英文或站碼，用上下鍵選，按 Enter 確定。</span>
-        <ul id="from-list" class="options" role="listbox" aria-label="出發站" hidden></ul>
       </div>
       <div class="field">
         <label for="period">時段</label>
-        <select id="period">${HOME_PERIODS.map(([v, n, h]) => `<option value="${v}">${n} ${h}</option>`).join('')}</select>
+        <select id="period">${HOME_PERIODS.map(([v, n, h]) => `<option value="${v}" data-note="${h}">${n} ${h}</option>`).join('')}</select>
       </div>
     </div>
     <div class="prefs when" role="group" aria-label="哪種日子">${HOME_DAYS.map(([v, n]) => `<button type="button" data-days="${v}" aria-pressed="false">${n}</button>`).join('')}</div>
@@ -131,7 +147,7 @@ ${identity('順路｜台北捷運站點推薦', '選出發站、時段和想做�
     <p class="map-note">路線示意，不是實際比例。粗線是到選定站點的走法。</p>
   </section>
   <div class="tabs" role="group" aria-label="推薦方式"><button type="button" data-tab="fit" aria-pressed="true">適合你</button><button type="button" data-tab="all" aria-pressed="false">大家都去</button></div>
-  <nav class="top-nav" aria-label="主選單">${nav('home')}</nav>
+  ${menu('home', ' class="top-nav"')}
   <section class="results" id="results" aria-live="polite" aria-busy="true"><p class="note">讀取旅運資料…</p></section>
 </div>
 <main id="main" hidden>
@@ -156,7 +172,6 @@ ${footer(`依 ${SPAN}的歷史旅運紀錄計算，不是即時人潮。${DAYS_N
   </div>
   <div class="picker-foot" id="picker-foot" aria-live="polite"></div>
 </dialog>
-<dialog id="menu" class="menu" aria-label="主選單"><button type="button" class="icon" data-close aria-label="關閉選單">${cross}</button><nav aria-label="主選單">${nav('home')}</nav></dialog>
 </body>
 </html>`;
 }

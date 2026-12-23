@@ -27,8 +27,8 @@ ${header('city')}
 <section class="in chosen">
   <div aria-live="polite"><h2 id="sel"></h2><p id="say"></p><p class="links" id="go"></p></div>
   <div class="field station"><label for="from">加一站來比</label>
-    <input id="from" role="combobox" aria-expanded="false" aria-controls="from-list" aria-autocomplete="list" autocomplete="off" spellcheck="false" placeholder="選一站" aria-describedby="from-help">
-    <ul id="from-list" class="options" role="listbox" aria-label="車站" hidden></ul>
+    <div class="control"><input id="from" role="combobox" aria-expanded="false" aria-controls="from-list" aria-autocomplete="list" autocomplete="off" spellcheck="false" placeholder="選一站" aria-describedby="from-help">
+    <ul id="from-list" class="options" role="listbox" aria-label="車站" hidden></ul></div>
     <span class="sr" id="from-help">輸入中文、英文或站碼，用上下鍵選，按 Enter 確定。</span>
     <button type="button" class="box" id="drop" hidden>拿掉</button>
   </div>

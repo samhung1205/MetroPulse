@@ -16,10 +16,8 @@
 .page main{display:block;border:0;max-width:none;padding:0}
 .range,.station,.event{display:flex;align-items:center;gap:14px}
 .page .field label:not(.sr){flex:none;font-size:16px;font-weight:600}
-.page .field select,.page .field input{font-weight:600;font-size:18px}
-.station input{width:220px;font-size:22px}
-:is(.station,.range,.event) .options{left:auto;right:0}
-:is(.range,.event) .options{min-width:0}
+.page .field :is(.value,input){font-weight:600;font-size:18px}
+.station .control{flex:none;width:300px}.station input{font-size:22px}
 .fail{padding-block:32px}
 .fail .box{margin-top:14px}
 .intro .note{margin-top:6px}
@@ -31,7 +29,7 @@ thead th{font-size:15px;color:var(--muted);border-color:var(--ink)}
 details{margin-top:8px}
 summary{min-height:44px;line-height:44px;font-weight:600;cursor:pointer;list-style:none}
 summary::-webkit-details-marker{display:none}
-summary::after{content:"";display:inline-block;width:9px;height:9px;margin-left:12px;border:solid var(--ink);border-width:0 2px 2px 0;transform:translateY(-3px) rotate(45deg)}
+summary::after{transition:transform .24s var(--ease);content:"";display:inline-block;width:9px;height:9px;margin-left:12px;border:solid var(--ink);border-width:0 2px 2px 0;transform:translateY(-3px) rotate(45deg)}
 details[open]>summary::after{transform:translateY(2px) rotate(225deg)}
 details .scroll{max-height:430px;overflow:auto;margin-bottom:18px}
 details table{font-size:15px}
@@ -49,8 +47,7 @@ details td.none{font:400 15px/1.7 'Noto Serif TC',serif;color:var(--muted)}
   section.in{padding-block:34px}
 }
 @media (max-width:767px){
-  .head nav{gap:18px}
-  .station{width:100%}.station input{flex:1;width:auto;min-width:0}.station .options{left:0;right:auto}
+  .station{width:100%}.station .control{flex:1;width:auto;min-width:0}
 }
 
 /* 天空的顏色由早到晚，左邊是早上 7 點，右邊是晚上 11 點 */

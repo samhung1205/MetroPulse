@@ -5,7 +5,7 @@ import { arrivalsSection } from '../lib/arrivals';
 export function renderMethod(): string {
   return `${head('推薦方法｜順路', '順路怎麼用台北捷運人流的 PageRank、偏好和旅行成本算出推薦。', 'method')}
 <body class="page method">
-${header()}
+${header('method')}
 <main id="main" class="in">
 <div class="lead"><h1>推薦方法</h1><p>這套推薦延伸自台北捷運人流的 PageRank 研究。先用人流算出每站的 PageRank，再從中取出兩個訊號，和偏好、旅行成本一起排序。</p></div>
 <section class="part">

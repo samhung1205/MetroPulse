@@ -1,7 +1,7 @@
 /* 順路首頁。山嵐配色：細線和留白分區，不用圓角卡片和陰影。 */
-:root{--ink:#17282c;--accent:#8a4350;--heat:#c08f94;--link:#6d7f9b;--muted:#51656a;--track:#eef1f0;--hair:#c9d2d1}
+:root{--ink:#17282c;--accent:#8a4350;--heat:#c08f94;--link:#6d7f9b;--muted:#51656a;--track:#eef1f0;--hair:#c9d2d1;--ease:cubic-bezier(.32,.72,0,1)}
 *,*::before,*::after{box-sizing:border-box}
-html{-webkit-text-size-adjust:100%}
+html{-webkit-text-size-adjust:100%;-webkit-tap-highlight-color:transparent}
 body{margin:0;background:#fff;color:var(--ink);font:400 17px/1.6 'Noto Serif TC','Songti TC','PMingLiU',serif;font-variant-numeric:lining-nums}
 h1,h2,p,ol,ul{margin:0;padding:0}
 ol,ul{list-style:none}
@@ -16,7 +16,7 @@ button{cursor:pointer;background:transparent;border:0;padding:0;font-weight:600}
 .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
 .note{font-size:15px;color:var(--muted)}
 .box{min-height:44px;padding:0 18px;border:1px solid var(--ink);background:#fff}
-.box:hover{background:var(--track)}
+.box:is(:hover,:active){background:var(--track)}
 [aria-busy=true]{opacity:.45;transition:opacity .2s .15s}
 .code{display:inline-block;padding:1px 7px;font:600 15px/1.5 Cormorant,serif;color:#fff}
 .code[data-line=O],.code[data-line=Y],.code[data-line=BR]{color:var(--ink)}
@@ -26,8 +26,8 @@ button{cursor:pointer;background:transparent;border:0;padding:0;font-weight:600}
    --hero 只跟視窗高度有關，切換「適合你／大家都去」時版面不會跳動。 */
 .finder{--hero:clamp(108px,100svh - 558px,420px);display:grid;grid-template:"hero top" 58px "hero map" calc(var(--hero) - 58px) "controls map" auto "results map" minmax(0,1fr) / 400px minmax(0,1fr);height:100svh;min-height:500px;border-bottom:1px solid var(--ink)}
 .hero{grid-area:hero;position:relative;overflow:hidden;padding:26px 36px 0;color:var(--hero-ink);background:linear-gradient(var(--sky-a),var(--sky-b))}
-.controls{grid-area:controls}.results{grid-area:results}.map{grid-area:map}.tabs,.top-nav{grid-area:top}
-.tabs{justify-self:start}.top-nav{justify-self:end}
+.controls{grid-area:controls}.results{grid-area:results}.map{grid-area:map}.tabs,.finder>.nav{grid-area:top}
+.tabs{justify-self:start}.finder>.nav{justify-self:end}
 .map,.tabs{border-left:1px solid var(--ink)}
 .map{border-top:1px solid var(--ink);display:flex;flex-direction:column;min-width:0}
 
@@ -47,30 +47,43 @@ button{cursor:pointer;background:transparent;border:0;padding:0;font-weight:600}
 .brand{position:relative;display:flex;align-items:baseline;gap:14px;font-weight:600;font-size:16px}
 .brand b{font-size:30px;line-height:1}
 .hero h1{position:relative;margin-top:18px;font-size:42px;line-height:1.25}
-.menu-open{display:none}
+.menu-open,.nav-head,.shade,.nav .more{display:none}
+.nav{display:block;position:static;inset:auto;width:auto;height:auto;margin:0;padding:0;border:0;background:none;color:inherit;overflow:visible}
 
 .controls{padding:20px 36px 0}
 .fields{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.08fr);gap:16px}
 .field{position:relative;min-width:0}
 .field label{display:block;font-size:15px;font-weight:400}
-.field input,.field select{appearance:none;width:100%;height:46px;padding:0 24px 0 0;border:0;border-bottom:2px solid var(--ink);background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='10'%3E%3Cpath d='M1 1 8 8 15 1' fill='none' stroke='%2317282c' stroke-width='2'/%3E%3C/svg%3E") no-repeat right 4px center;font-weight:600;text-overflow:ellipsis}
+.field :is(input,.value){appearance:none;width:100%;height:46px;padding:0 24px 0 0;border:0;border-bottom:2px solid var(--ink);background:none;font-weight:600;text-align:left;text-overflow:ellipsis;white-space:nowrap;overflow:hidden}
 /* 還沒打開時是選單，打開後才能打字 */
-.field select,.field input[aria-expanded=false]{cursor:pointer}
+.field input[aria-expanded=false]{cursor:pointer}
 .field input{font-size:21px}
-.field select{font-size:17px}
-.options{position:absolute;z-index:5;left:0;top:100%;width:min(330px,calc(100vw - 40px));max-height:330px;overflow:auto;background:#fff;border:1px solid var(--ink)}
-.options li,.found button{display:flex;align-items:center;justify-content:space-between;gap:12px;width:100%;min-height:52px;padding:4px 12px;border-bottom:1px solid var(--hair);cursor:pointer;text-align:left}
-.options li[aria-selected=true],.options li:hover{background:var(--track)}
+.field .value{font-size:17px}
+.control{position:relative}
+.control::after{content:"";position:absolute;right:6px;bottom:19px;width:10px;height:10px;border:solid var(--ink);border-width:0 2px 2px 0;transform:translateY(-3px) rotate(45deg);transition:transform .24s var(--ease),border-color .24s;pointer-events:none}
+.control:has([aria-expanded=true])::after{transform:translateY(3px) rotate(225deg);border-color:var(--accent)}
+.field label{transition:color .2s}
+.field:has([aria-expanded=true]) label{color:var(--accent)}
+/* 清單從欄位的底線往下展開，和欄位同寬。首頁兩個欄位共用同一塊的位置 */
+.field [aria-expanded=true]{outline:0}
+.options{position:absolute;z-index:5;left:0;top:calc(100% - 2px);width:100%;max-height:400px;overflow:auto;overscroll-behavior:contain;scrollbar-width:thin;background:#fff;border:1px solid var(--ink);border-top:2px solid var(--accent);animation:unfold .24s var(--ease)}
+.options.leaving{animation:fold .14s ease-in forwards;pointer-events:none}
+@keyframes unfold{from{clip-path:inset(0 0 100%)}to{clip-path:inset(0)}}
+@keyframes fold{to{clip-path:inset(0 0 100%);opacity:.4}}
+.options li,:is(.found,.sheet-list) button{display:flex;align-items:center;justify-content:space-between;gap:12px;width:100%;min-height:50px;padding:4px 14px;border-bottom:1px solid var(--hair);cursor:pointer;text-align:left;transition:background-color .12s,color .12s}
+.options li:last-child{border-bottom:0}
+.options .on,:is(.found,.sheet-list) button:active{background:var(--track)}
+.options [aria-selected=true],.sheet-list [aria-current]{box-shadow:inset 3px 0 var(--accent)}
+:is(.options [aria-selected=true],.sheet-list [aria-current]) b{color:var(--accent)}
 .options .none{color:var(--muted);cursor:default}
-.options .group{min-height:40px;align-items:flex-end;font-size:14px;color:var(--muted);cursor:default}
-.options .group:hover{background:none}
-select+.options{width:max-content;min-width:100%}
-.options b,.found b{display:block;line-height:1.35}
+.options .group{min-height:38px;align-items:flex-end;font-size:14px;color:var(--muted);cursor:default}
+:is(.options,.found,.sheet-list) b{display:block;line-height:1.35}
 small{display:block;font-size:14px;line-height:1.3;font-weight:400;color:var(--muted)}
 .prefs{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));margin-top:16px;border:1px solid var(--ink)}
 .prefs.when{grid-template-columns:repeat(3,minmax(0,1fr))}
 .when+.prefs{margin-top:10px}
-.prefs button{min-height:46px;font-size:16px;white-space:nowrap}
+.prefs button{min-height:46px;font-size:16px;white-space:nowrap;transition:background-color .16s,color .16s}
+.prefs button:not([aria-pressed=true]):hover,.tabs button:not([aria-pressed=true]):hover{background:var(--track)}
 .prefs button+button{border-left:1px solid var(--ink)}
 .prefs button[aria-pressed=true]{background:var(--ink);color:#fff}
 
@@ -98,7 +111,7 @@ button[aria-pressed=true] .name{text-decoration:underline;text-decoration-thickn
 .side{font-size:15px;font-weight:400;text-align:right;white-space:nowrap}
 
 .tabs{display:flex}
-.tabs button{min-height:57px;padding:0 28px;font-size:19px}
+.tabs button{transition:background-color .16s,color .16s;min-height:57px;padding:0 28px;font-size:19px}
 .tabs button[aria-pressed=true]{background:var(--ink);color:#fff}
 .tabs [data-tab=fit][aria-pressed=true]{background:var(--accent)}
 .top-nav{display:flex;gap:24px;padding:0 28px;font-weight:600}
@@ -147,10 +160,33 @@ footer p:last-child a{display:inline-flex;align-items:center;min-height:44px}
 /* 對話框 */
 dialog{border:0;padding:0;margin:0;width:100vw;max-width:none;height:100dvh;max-height:none;background:#fff;color:var(--ink)}
 .icon{width:48px;height:48px;display:grid;place-items:center}
-.menu{background:var(--ink);color:#fff;padding:14px 10px 0 20px}
-.menu .icon{margin-left:auto}
-.menu a{display:block;padding:12px 0;font-size:34px;line-height:1.4;font-weight:600;color:#fff}
-.menu :focus-visible{outline-color:#fff}
+/* 開關都有過場。關閉時程式先加上 leaving，播完才真的收起來 */
+dialog[open]{animation:rise .34s var(--ease)}
+dialog.leaving{animation:sink .22s ease-in forwards}
+dialog::backdrop{background:rgba(23,40,44,.5);animation:dim .3s ease-out}
+dialog.leaving::backdrop{animation:undim .22s ease-in forwards}
+@keyframes rise{from{transform:translateY(100%)}}
+@keyframes sink{to{transform:translateY(100%)}}
+@keyframes dim{from{opacity:0}}
+@keyframes undim{to{opacity:0}}
+html:has(dialog[open]),html:has(.nav:popover-open){overflow:hidden}
+/* 手機的選單面板 */
+.sheet{background:none;overflow:hidden}
+.sheet[open],.sheet.leaving{animation-name:still}
+@keyframes still{to{opacity:1}}
+.sheet-box{position:absolute;inset:auto 0 var(--keyboard,0px);display:flex;flex-direction:column;max-height:min(80dvh,var(--seen,100dvh) - 12px);background:#fff;transform:translateY(var(--drag,0px));transition:transform .24s var(--ease);animation:rise .34s var(--ease)}
+.sheet.tall .sheet-box{height:min(80dvh,var(--seen,100dvh) - 12px)}
+.sheet.leaving .sheet-box{animation:sink .22s ease-in forwards}
+.sheet-box.held{transition:none}
+.sheet-head{position:relative;flex:none;display:flex;align-items:center;justify-content:space-between;padding:16px 8px 2px 20px;touch-action:none}
+.sheet-head::before{content:"";position:absolute;left:50%;top:8px;width:40px;height:4px;margin-left:-20px;background:var(--hair)}
+.sheet-head h2{font-size:22px;outline:0}
+.sheet .picker-find{flex:none}
+.sheet-list{flex:1;min-height:0;position:relative;overflow:auto;overscroll-behavior:contain;border-top:1px solid var(--ink);padding-bottom:max(12px,env(safe-area-inset-bottom))}
+.sheet-list button{min-height:56px;padding-inline:20px;font-size:18px}
+.sheet-list span{font-weight:400}
+.sheet-list h3{margin:0;padding:18px 20px 6px;font-size:14px;font-weight:600;color:var(--muted)}
+.sheet-list .note{padding:20px}
 .picker[open]{display:flex;flex-direction:column}
 .picker-head{display:flex;align-items:center;justify-content:space-between;padding:14px 8px 0 20px}
 .picker-head h2{font-size:25px}
@@ -185,13 +221,13 @@ dialog{border:0;padding:0;margin:0;width:100vw;max-width:none;height:100dvh;max-
   body{font-size:16px}
   .finder{--hero:clamp(113px,17svh,240px);display:flex;flex-direction:column;height:auto;min-height:0}
   .finder .hero{--image:max(270px,62.5vw);--left:0px;--up:max(6px,min(20.8vw - 97px,7vw));height:var(--hero);padding:24px 20px 0}
-  .hero h1{margin-top:10px;font-size:30px;line-height:1.3}.hero h1 br{display:none}
+  .hero h1{margin-top:10px;font-size:min(30px,8.6vw);line-height:1.3}.hero h1 br{display:none}
   .brand{gap:10px;font-size:14px}.brand b{font-size:20px}
-  .menu-open{display:grid;place-items:center;position:absolute;right:10px;top:12px;width:48px;height:48px}
-  .top-nav,.map-bar,.map-note{display:none}
+  .map-bar,.map-note{display:none}
+  .finder{position:relative}.finder>.nav{position:absolute;z-index:1;right:0;top:0;color:var(--hero-ink)}.top-nav{height:76px;align-items:center;padding:0 20px}.top-nav a{color:inherit}
   .controls{padding:10px 20px 14px}
   .fields{gap:18px;grid-template-columns:minmax(0,1fr) minmax(0,1.35fr)}
-  .field input,.field select{height:44px}.field input{font-size:20px}
+  .field :is(input,.value){height:44px}.field input{font-size:20px}
   .field label{font-size:14px}
   .prefs{margin-top:12px}.prefs button{min-height:44px}
   .map{position:relative;border-left:0;border-bottom:1px solid var(--ink)}
@@ -211,4 +247,46 @@ dialog{border:0;padding:0;margin:0;width:100vw;max-width:none;height:100dvh;max-
   .chain b{font-size:22px}
   footer{padding:20px}
 }
-@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+@media (max-width:374px){.prefs button{font-size:15px}.field input{font-size:17px}.field .value{font-size:15px}.field :is(input,.value){padding-right:20px}.control::after{right:3px}.fields{gap:14px}}
+/* 手機的主選單：按右上角，頁首的白底往下展開，三條線變成叉 */
+@media (max-width:767px){
+  .menu-open{display:grid;place-items:center;width:48px;height:48px;margin-right:-10px}
+  .finder .hero{padding-top:26px}.finder .hero h1{margin-top:8px}
+  .finder>.menu-open{position:absolute;z-index:1;right:20px;top:14px;color:var(--hero-ink)}
+  .lines{position:relative;width:26px;height:18px}
+  .lines i{position:absolute;left:0;width:100%;height:2px;background:currentColor;transition:transform .3s var(--ease),opacity .2s}
+  .lines i:nth-child(1){top:0}.lines i:nth-child(2){top:8px}.lines i:nth-child(3){top:16px}
+  .nav,.finder>.nav{display:none;position:fixed;z-index:9;inset:0;justify-self:stretch;width:auto;height:auto;max-width:none;max-height:none;margin:0;padding:0;border:0;background:none;color:var(--ink);overflow:hidden;transition:display .3s allow-discrete,overlay .3s allow-discrete}
+  .nav:popover-open,.finder>.nav:popover-open{display:flex;flex-direction:column}
+  .nav-box{display:block;position:relative;z-index:1;background:#fff;border-bottom:1px solid var(--ink);clip-path:inset(0 0 100%);transition:clip-path .3s var(--ease)}
+  .nav-head{display:flex;align-items:center;justify-content:space-between;padding:14px 20px 0}
+  .nav-head b{font-size:20px;line-height:1}
+  .nav .nav-box nav{display:block;position:static;justify-self:stretch;height:auto;padding:6px 20px 14px;color:var(--ink)}
+  .nav .nav-box nav a{display:flex;align-items:center;min-height:60px;border-top:1px solid var(--hair);font-size:22px;font-weight:600;color:var(--ink);text-decoration:none;opacity:0;transform:translateY(-10px);transition:opacity .2s,transform .3s var(--ease)}
+  .nav nav a:first-child{border-top:0}
+  .nav nav a[aria-current]{color:var(--accent);text-decoration:none;box-shadow:inset 3px 0 var(--accent);padding-left:14px}
+  .nav .nav-box nav .more{font-size:17px}
+  .shade{display:block;flex:1;background:rgba(23,40,44,.5);opacity:0;transition:opacity .3s;margin-top:-100vh}
+  .nav:popover-open .nav-box{clip-path:inset(0)}
+  .nav:popover-open nav a{opacity:1;transform:none}
+  .nav:popover-open nav a:nth-child(2){transition-delay:.03s}.nav:popover-open nav a:nth-child(3){transition-delay:.06s}.nav:popover-open nav a:nth-child(4){transition-delay:.09s}
+  .nav:popover-open .shade{opacity:1}
+  .nav:popover-open .lines i:nth-child(1){transform:translateY(8px) rotate(45deg)}.nav:popover-open .lines i:nth-child(2){opacity:0}.nav:popover-open .lines i:nth-child(3){transform:translateY(-8px) rotate(-45deg)}
+  @starting-style{
+    .nav:popover-open .nav-box{clip-path:inset(0 0 100%)}
+    .nav:popover-open nav a{opacity:0;transform:translateY(-10px)}
+    .nav:popover-open .shade{opacity:0}
+    .nav:popover-open .lines i:nth-child(n){transform:none;opacity:1}
+  }
+}
+/* 不支援 popover 的舊瀏覽器：直接列出連結 */
+@supports not selector(:popover-open){.menu-open,.nav-head,.shade{display:none}.nav,.finder>.nav{display:block;position:static}.nav-box{clip-path:none;border:0}.nav nav{display:flex;gap:18px;padding:0}.nav nav a{opacity:1;transform:none;border:0;font-size:16px}.nav .more{display:none}}
+/* 展開文字也用同樣的節奏 */
+:root{interpolate-size:allow-keywords}
+details::details-content{height:0;overflow:clip;transition:height .28s var(--ease),content-visibility .28s allow-discrete}
+details[open]::details-content{height:auto}
+details.now::details-content{transition:none}
+::view-transition-group(root){animation-duration:.18s}
+@media (prefers-reduced-motion:reduce){
+  *,*::before,*::after,*::backdrop,::details-content{transition:none!important;animation:none!important}
+}

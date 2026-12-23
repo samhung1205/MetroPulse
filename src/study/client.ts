@@ -1,7 +1,8 @@
 import { TOTAL, odFile, recommendTotal, type OdData, type StationInfo, type TotalData } from '../home/engine';
 import { createMap } from '../home/map';
 import { HOME_DAYS, HOME_PERIODS, SPAN } from '../home/page';
-import { $, all, esc, load, pageLinks, percent, readContext, stationSearch, wireNav, wireSelect, wireStationField } from '../home/shared';
+import { $, all, esc, load, pageLinks, percent, readContext, stationSearch, wireNav } from '../home/shared';
+import { wireSelect, wireStationField } from '../home/menus';
 import { describeFit, fitArrivals, type ArrivalFit } from '../lib/arrivals';
 import { percentTick, rows, scale, ticks, whole } from './charts';
 import { exampleHtml } from './example';
@@ -312,7 +313,7 @@ async function start() {
   let frame = 0;
   addEventListener('resize', () => { cancelAnimationFrame(frame); frame = requestAnimationFrame(() => relabel()); });
   document.fonts.ready.then(() => relabel());
-  if (location.hash === '#example') $<HTMLDetailsElement>('#example').open = true;
+  if (location.hash === '#example') { const box = $<HTMLDetailsElement>('#example'); box.classList.add('now'); box.open = true; }   // 從推薦頁過來時直接展開，才捲得到位置
   $('#example').addEventListener('toggle', () => { if ($('#example-body').childElementCount) save(); else loadExample(); });
   renderPeriod();
   await Promise.all([loadRange(), loadStation(), loadExample()]);
