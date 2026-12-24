@@ -4,12 +4,11 @@
  * 打開和關閉的動畫在 home.css，這裡只等它播完。
  */
 import type { stationSearch } from './shared';
+import { t } from './words';
 
 const phone = matchMedia('(max-width:767px)');
 const esc = (s: string) => s.replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
 const q = <T extends Element = HTMLElement>(root: ParentNode, selector: string) => root.querySelector(selector) as unknown as T;
-
-export const NOT_FOUND = '找不到這一站。可以輸入中文、英文或站碼，例如淡水、Tamsui 或 R28。';
 
 /** 播完關閉的動畫再真的收起來。沒有動畫（減少動態效果）時馬上收。途中又打開就不收。 */
 async function leave(el: HTMLElement, end: () => void) {
@@ -34,8 +33,8 @@ function makeSheet() {
   sheet = document.createElement('dialog');
   sheet.className = 'sheet';
   sheet.setAttribute('aria-labelledby', 'sheet-title');
-  sheet.innerHTML = `<div class="sheet-box"><div class="sheet-head"><h2 id="sheet-title" tabindex="-1" autofocus></h2><button type="button" class="icon" aria-label="關閉"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 20 20"><path d="M2 2 18 18M18 2 2 18" stroke="currentColor" stroke-width="2"/></svg></button></div>
-<div class="picker-find" hidden><input type="search" aria-label="搜尋站名" placeholder="搜尋站名、英文或站碼" autocomplete="off" enterkeyhint="search"><button type="button" class="box by-map" aria-haspopup="dialog" hidden>用路線圖選站</button></div><div class="sheet-list"></div></div>`;
+  sheet.innerHTML = `<div class="sheet-box"><div class="sheet-head"><h2 id="sheet-title" tabindex="-1" autofocus></h2><button type="button" class="icon" aria-label="${t.close}"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 20 20"><path d="M2 2 18 18M18 2 2 18" stroke="currentColor" stroke-width="2"/></svg></button></div>
+<div class="picker-find" hidden><input type="search" aria-label="${t.find}" placeholder="${t.findHint}" autocomplete="off" enterkeyhint="search"><button type="button" class="box by-map" aria-haspopup="dialog" hidden>${t.byMap}</button></div><div class="sheet-list"></div></div>`;
   document.body.append(sheet);
   const me = sheet, box = q(me, '.sheet-box'), head = q(me, '.sheet-head');
   softEscape(me);
@@ -132,11 +131,11 @@ function dropdown(control: HTMLElement, list: HTMLElement, pick: (value: string)
 }
 
 /** #from 和 #from-list：打字搜尋，上下鍵選，Enter 確定，Esc 還原。手機改開面板，不會一點就跳出鍵盤。byMap 在面板裡加上用路線圖選站。 */
-export function wireStationField({ search, option }: ReturnType<typeof stationSearch>, current: () => string, choose: (name: string) => void, byMap?: () => void) {
-  const input = q<HTMLInputElement>(document, '#from'), none = NOT_FOUND;
+export function wireStationField({ search, option, label }: ReturnType<typeof stationSearch>, current: () => string, choose: (name: string) => void, byMap?: () => void) {
+  const input = q<HTMLInputElement>(document, '#from'), none = t.notFound;
   const title = q(document, 'label[for=from]').textContent!;
   const rows = (text: string) => search(text).map(n => ({ value: n, html: option(n) }));
-  const pick = (n: string) => { if (n === current()) input.value = n; else choose(n); };
+  const pick = (n: string) => { if (n === current()) input.value = label(n); else choose(n); };
   const list = dropdown(input, q(document, '#from-list'), pick);
   const open = (text = '') => phone.matches ? openSheet(title, current(), rows, pick, none, byMap) : list.open(rows(text), current(), !!text, none);
   const set = () => { input.readOnly = phone.matches; input.setAttribute('aria-haspopup', phone.matches ? 'dialog' : 'listbox'); list.close(); };
@@ -144,13 +143,13 @@ export function wireStationField({ search, option }: ReturnType<typeof stationSe
   input.addEventListener('focus', () => { if (!phone.matches) input.select(); });
   input.addEventListener('click', () => { if (!list.isOpen()) open(); });
   input.addEventListener('input', () => open(input.value));
-  input.addEventListener('blur', () => { list.close(); input.value = current(); });
+  input.addEventListener('blur', () => { list.close(); input.value = label(current()); });
   input.addEventListener('keydown', e => {
     if (e.isComposing) return;                      // Enter that confirms Chinese input is not a choice
     if (phone.matches) { if (['Enter', ' ', 'ArrowDown'].includes(e.key)) { e.preventDefault(); open(); } return; }
     if (e.key === 'ArrowDown' || e.key === 'ArrowUp') { e.preventDefault(); if (list.isOpen()) list.move(e.key === 'ArrowDown' ? 1 : -1); else open(); }
     else if (e.key === 'Enter') { e.preventDefault(); if (list.isOpen()) list.choose(); }
-    else if (e.key === 'Escape' && list.isOpen()) { list.close(); input.value = current(); input.select(); }
+    else if (e.key === 'Escape' && list.isOpen()) { list.close(); input.value = label(current()); input.select(); }
   });
 }
 

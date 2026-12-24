@@ -3,6 +3,7 @@ import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { CITY, STATION, pageJs } from './build_home_js.mjs'
 import { REPORT, report } from './nearly_same.mjs'
+import { stationInfoEn } from './export_station_info.mjs'
 import { bundle } from './local_app.mjs'
 
 const read = f => readFileSync(f, 'utf8'), json = f => JSON.parse(read(f))
@@ -16,7 +17,7 @@ const PERIODS = HOME_PERIODS.map(p => p[0]), HOURS = HOME_PERIODS.map(hoursLabel
 const NO_ARRIVALS = ['大坪林', '十四張', '秀朗橋', '景平', '中和', '橋和', '中原', '板新', '新埔民生', '幸福', '新北產業園區', '廣慈/奉天宮']
 
 // 1. The bundles are current, read static files only, and carry no place data, fixed ranking or minutes.
-for (const [file, want] of [[CITY, ['/?', '/city', '/data/station-info.json', '/data/total/od/', '/data/total/stations.json', '/station/', '/study']], [STATION, ['/?', '/city', '/data/station-info.json', '/data/total/od/', '/data/total/stations.json', '/station/', '/study']]]) {
+for (const [file, want] of [[CITY, ['/?', '/city', '/data/station-info.json', '/data/total/od/', '/data/total/stations.json', '/en', '/study']], [STATION, ['/?', '/city', '/data/station-info', '/data/total/od/', '/data/total/stations.json', '/en', '/study']]]) {
   const js = await pageJs(file)
   assert.equal(read(file), js.text)
   assert.deepEqual([...new Set(js.text.match(/["'`]\/[a-z?][^"'`\s]*/g).map(u => u.slice(1).replace(/\$\{.*/, '')))].sort(), want)
@@ -36,6 +37,22 @@ for (const [name, s] of Object.entries(info)) for (const code of s.codes) {
   assert.doesNotMatch(html, /分鐘|待補/); assert.match(html, /不是即時人潮/)
 }
 assert.equal(missing, 78)
+// The same 136 pages in English. Every feature has a translation, and what is still Chinese is marked as Chinese.
+const enInfo = json('public/data/station-info-en.json').stations, chinese = /[\u2e80-\u9fff]/
+assert.equal(read('public/data/station-info-en.json'), stationInfoEn())
+assert.equal(renderStation('X99', 'en'), null); assert.deepEqual(Object.keys(enInfo), Object.keys(info))
+for (const [name, s] of Object.entries(info)) {
+  const e = enInfo[name]
+  assert.deepEqual([e.en, e.codes, Object.entries(e.features ?? {}).map(([k, f]) => [k, f[0]])], [s.en, s.codes, Object.entries(s.features ?? {}).map(([k, f]) => [k, f[0]])], name)
+  for (const [, text] of Object.values(e.features ?? {})) assert(text && !chinese.test(text), name)
+  for (const code of s.codes) {
+    const html = renderStation(code, 'en'), shown = [...html.matchAll(/<dd>(.*?)<\/dd>/g)].map(m => m[1])
+    assert.deepEqual([...shown].sort(), Object.values(e.features ?? {}).map(f => escape(f[1])).sort()); assert.equal(html.includes('No notes for this station yet'), !s.features)
+    for (const page of [html, renderStation(code)]) for (const [lang, path] of [['zh-Hant-TW', ''], ['en', '/en']]) assert(page.includes(`<link rel="alternate" hreflang="${lang}" href="https://metro-go.pages.dev${path}/station/${s.codes[0]}">`), code)
+    assert.match(html, /not live crowding/); assert(html.includes(`<link rel="canonical" href="/en/station/${s.codes[0]}">`))
+    assert.doesNotMatch(html.replace(/<(\w+)[^>]*lang="zh-Hant-TW"[^>]*>.*?<\/\1>/gs, '').replace(/data-station="[^"]*"/, ''), chinese, code)
+  }
+}
 
 // 3. The day: the same heat as the recommendation, the total's ranks, and nothing for stations without arrivals or with fewer days.
 let lack
@@ -50,6 +67,9 @@ for (const [kind] of HOME_DAYS) {
     assert.deepEqual(day.rank, PERIODS.map(p => data.rank[p][i])); assert.equal(peakOf(day), hi); assert(middle(day) > X[0] && middle(day) < X[5])
     const say = describeDay(day), peak = describePeak(day, HOURS)
     assert(peak.includes(HOURS[hi]) && peak.includes(HOURS[lo]) && peak.includes(`全路網第 ${day.rank[hi]} 名`) && peak.includes(`平均高 ${Math.round((day.heat[hi] - 1) * 100)}%`))
+    const en = describeDay(day, 'en'); assert(/^it .*\.$/.test(en) && !/undefined|NaN|[\u2e80-\u9fff]/.test(en), en)
+    assert.equal(en.includes('equally popular'), say.startsWith('一整天')); assert.equal(en.includes('more popular as the day goes on'), say.includes('越晚')); assert.equal(en.includes('less so as the day goes on'), say.includes('越早'))
+    if (!en.includes('equally popular')) assert(en.includes(`#${day.rank[hi]} `) && en.includes('#' + day.rank[lo]) || day.rank[hi] === day.rank[lo], en)
     if (say.startsWith('一整天')) assert(Math.max(...day.heat) - Math.min(...day.heat) < .2)
     else assert(say.includes(`第 ${day.rank[hi]} 名`) && say.includes(HOME_PERIODS[hi][1]) && say.includes(HOME_PERIODS[lo][1] + '最冷清'), name + say)
     if (say.includes('越晚')) assert(hi === 5 && lo === 0); if (say.includes('越早')) assert(hi === 0 && lo === 5)
@@ -67,5 +87,6 @@ assert.match(renderStudy(), /名單不同，不代表哪一種比較好/)
 
 // 5. The attribution follows the annex of the licence, on every page with data.
 const { module: { renderHome } } = await bundle('src/home/page.ts')
+for (const html of [renderHome('en'), renderStation('R28', 'en')]) assert(html.replace(/<[^>]+>/g, '').includes(`Taipei Rapid Transit Corporation (臺北大眾捷運股份有限公司), 2025–${HOME_MONTH.slice(0, 4)}, 臺北捷運每日分時各站OD流量統計資料`) && html.includes('The Open Data is made available to the public under the Open Government Data License') && html.includes('https://data.gov.tw/license'))
 for (const html of [renderHome(), renderCity(), renderMethod(), renderStudy(), renderStation('R28')]) assert(html.replace(/<[^>]+>/g, '').includes(`臺北大眾捷運股份有限公司 2025–${HOME_MONTH.slice(0, 4)} 年「臺北捷運每日分時各站OD流量統計資料」。此開放資料依政府資料開放授權條款 (Open Government Data License) 進行公眾釋出，使用者於遵守本條款各項規定之前提下，得利用之。政府資料開放授權條款：https://data.gov.tw/license`))
 console.log('Pages OK: 136 station pages,', missing, 'without features,', lack.length, 'without arrivals:', lack.join(' '))

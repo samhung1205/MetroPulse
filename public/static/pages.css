@@ -7,6 +7,7 @@
 .in{max-width:1240px;margin:0 auto;padding-inline:36px}
 .head{display:flex;align-items:center;justify-content:space-between;padding-top:14px}
 .head .brand{text-decoration:none;min-height:48px;align-items:center}
+.head .brand{margin-right:auto}.head .lang{order:1;min-height:48px;padding-left:26px}.head .menu-open{order:2}
 .head nav{display:flex;gap:26px;font-weight:600}
 .head nav a{display:flex;align-items:center;min-height:48px;text-decoration:none}
 .head [aria-current]{color:var(--accent)}
@@ -45,6 +46,7 @@ details td.none{font:400 15px/1.7 'Noto Serif TC',serif;color:var(--muted)}
   section.in{padding-block:34px}
 }
 @media (max-width:767px){
+  .head .lang{padding:0 10px}
   .station{width:100%}.station .control{flex:1;width:auto;min-width:0}
 }
 
@@ -95,6 +97,15 @@ dt{font-weight:600;color:var(--accent)}dd{margin:0}
 .lack{border:1px dashed var(--muted);padding:20px 22px}
 .lack b{font-size:20px}.lack p{margin-top:6px}
 
+/* 英文站名用 Cormorant，長的站名在空格或斜線換行 */
+[lang=en] .title h1{font-size:min(clamp(56px,7vw,92px),var(--room)/var(--n));line-height:.98;white-space:normal}
+[lang=en] .title .en{font:600 26px/1.4 'Noto Serif TC',serif}
+[lang=en] .columns h2{font-size:29px;line-height:1.2}
+[lang=en] .columns dl>div{grid-template-columns:78px minmax(0,1fr)}
+[lang=en] .actions a{text-align:center;padding-block:8px;line-height:1.3}
+.ranks .slim{display:none}
+[lang=en] #picks li a{font:600 24px/1.15 Cormorant,serif}
+
 /* 城市的一天 */
 .ridges{display:flex}
 .names{flex:none;position:relative;width:max(170px,(100vw - 1240px)/2 + 196px);max-width:34%}
@@ -123,13 +134,19 @@ dt{font-weight:600;color:var(--accent)}dd{margin:0}
   .tops{grid-template-columns:repeat(3,minmax(0,1fr))}
   .city section.in:last-child{padding-block:34px}
 }
+@media (max-width:1019px){
+  [lang=en] .ranks{height:88px}[lang=en] .ranks::before{content:"Rank among all stations, by hour";position:absolute;left:20px;top:5px;font-size:14px;line-height:1.4}
+  [lang=en] .ranks li{top:29px;font-size:14px}[lang=en] .ranks b{font-size:30px}[lang=en] .ranks i,.ranks .wide{display:none}.ranks .slim{display:inline}
+}
 @media (max-width:639px){
   .station-page .sky{min-height:372px;padding:24px 0 170px}
   .station-page .sky.none{min-height:200px;padding-bottom:28px}
   .title h1{font-size:min(64px,var(--room)/var(--n))}
+  [lang=en] .title h1{font-size:min(56px,var(--room)/var(--n))}[lang=en] .title .en{font-size:19px}
+  
   .title .en{font-size:24px}.title .code{font-size:16px}
   /* 每一格放不下「名次」兩個字，改在上面寫一次 */
-  .ranks{height:88px}.ranks::before{content:"全路網名次";position:absolute;left:20px;top:5px;font-size:14px;line-height:1.4}
+  .ranks{height:88px}html:not([lang=en]) .ranks::before{content:"全路網名次";position:absolute;left:20px;top:5px;font-size:14px;line-height:1.4}
   .ranks li{top:29px;font-size:14px}.ranks b{font-size:30px}.ranks i{display:none}
   .say{padding-block:22px 30px}.station-page #say{font-size:20px}.say>div{flex-basis:100%}
   .actions{width:100%}.actions a{flex:1 1 100%;justify-content:center}

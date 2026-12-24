@@ -10,6 +10,7 @@
 | 使用網站、選站與看懂推薦 | [README 使用說明書](../README.md) |
 | 了解定位、架構、現況與未來方向 | [專案概覽](project-overview.md) |
 | 安裝、啟動本地環境、改程式與驗證 | [開發指南](development/README.md) |
+| 改畫面上的字、英文版和還沒確認的英文名 | [英文版說明](development/english.md) |
 | 找到 AI 協作工具與範本 | [開發工具索引](development/agent-tools.md) |
 | 舊版：呼叫後端介面 | [API 參考](reference/api.md) |
 | 了解 PageRank 與推薦計分 | [研究與推薦方法](research/recommendation-method.md) |

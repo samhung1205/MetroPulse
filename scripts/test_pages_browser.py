@@ -1,5 +1,5 @@
 """Station page, 「城市的一天」 and 「推薦方法」 and the links between the pages, against the publication folder.
-Build and serve as in test_home_browser.py, then: python3 scripts/test_pages_browser.py http://127.0.0.1:4191 <screenshot folder> [layout|stations|links|city|method|menus]
+Build and serve as in test_home_browser.py, then: python3 scripts/test_pages_browser.py http://127.0.0.1:4191 <screenshot folder> [layout|stations|links|city|method|menus|english]
 Without the last word every part runs. The parts do not depend on each other, so they can run at the same time.
 """
 import json, os, re, sys
@@ -232,6 +232,63 @@ with sync_playwright() as pw:
                 if c or s or page.evaluate('document.documentElement.scrollWidth') > w: bad[w, open_] = [c, s]
                 page.context.close()
         check('面板在 320 到 390 寬的對比、按鈕大小和寬度', not bad, bad)
+
+    if PART in ('', 'english'):
+        # --- English homepage and station pages. Chinese is only left where it is marked as Chinese.
+        LEFT = """() => { const out = [], walk = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+          while (walk.nextNode()) { const n = walk.currentNode, e = n.parentElement; if (/[\\u2e80-\\u9fff\\uff01-\\uff0a\\uff0c\\uff0e-\\uffef]/.test(n.textContent) && !e.closest('script, [lang^=zh]')) out.push(n.textContent.trim()) }
+          for (const e of document.querySelectorAll('[aria-label],[placeholder],[title],[alt]')) if (!e.closest('[lang^=zh]')) for (const k of ['aria-label', 'placeholder', 'title', 'alt']) if (/[\\u2e80-\\u9fff]/.test(e.getAttribute(k) || '')) out.push(k + '=' + e.getAttribute(k));
+          return out }"""
+        CUT = """w => [...document.querySelectorAll('button, .value, #from, .name, .side, .route b, .ranks li, .title h1, .title p, .columns a, .trip, dt, .head *, .brand, .lang, .hint')].filter(e => e.checkVisibility() && !e.closest('.zones')).filter(e => { const r = e.getBoundingClientRect(); return e.scrollWidth > e.clientWidth + 1 && getComputedStyle(e).display !== 'inline' || r.left < -1 || r.right > w + 1 }).map(e => e.id || e.textContent)"""
+        CROSS = """() => { const box = e => { const r = document.createRange(); r.selectNodeContents(e); return r.getBoundingClientRect() }, at = s => [...document.querySelectorAll(s)].filter(e => e.checkVisibility()).map(e => [e.textContent, box(e)]), all = at('.brand, .lang, .menu-open, .field label, .hint, .top-nav a'), out = [];
+          all.forEach(([p, a], i) => all.slice(i + 1).forEach(([q, b]) => { if (a.left + 1 < b.right && b.left + 1 < a.right && a.top + 1 < b.bottom && b.top + 1 < a.bottom) out.push(p.trim() + ' x ' + q.trim()) }));
+          const li = at('.ranks li'); li.slice(1).forEach(([q, b], i) => { if (b.left < li[i][1].right) out.push(q) }); return out }"""
+        EN_SPAN = ' to '.join(f"{['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'][int(m[4:]) - 1]} {m[:4]}" for m in (TOTAL['months'][0], HOME))
+        for width in WIDTHS:
+            page = page_at(width)
+            for label, path in {'en-home': '/en/?from=R10&preference=food', 'en-home-long': '/en/?from=BL23&days=holiday&time_period=evening_peak&preference=all', 'en-station': '/en/station/BL07?from=R10', 'en-station-long': '/en/station/R03', 'en-station-late': '/en/station/R01', 'en-station-school': '/en/station/BR14', 'en-station-no-data': '/en/station/Y20'}.items():
+                go(page, path); page.wait_for_timeout(200); note = f'{width} {label}'   # the pressed buttons fade in
+                if width >= 390: page.screenshot(path=SHOTS/f'{label}-{width}.png', full_page=True)
+                wide = page.evaluate('document.documentElement.scrollWidth'); small = page.evaluate(SMALL); c = page.evaluate(CONTRAST); body = page.inner_text('body')
+                cut = page.evaluate(CUT, width); cut = [x for x in cut if not (x == 'from' and 'BL23' in path)]   # the longest name of all may end in dots
+                bad = {'橫向捲動': wide > width, '太小': small, '對比': c['bad'], '被切掉': cut, '重疊': page.evaluate(CROSS), '沒翻到': page.evaluate(LEFT), '分鐘': bool(re.search(r'\bminutes?\b|\bmins?\b', body)), '期間': EN_SPAN not in body, '即時': 'not live crowding' not in body, '壞字': bool(re.search('undefined|NaN|null', body))}
+                if 'station/' in path: bad['壓到標題'] = page.evaluate(OVER).replace('none', ''); bad['標題對比'] = page.evaluate(SKY) < 4.5
+                check(note, not any(bad.values()), {k: v for k, v in bad.items() if v} or f"對比最低 {c['lowest']:.2f}")
+            page.context.close()
+        # --- Same answer in both languages, and the switch keeps what you chose
+        page = page_at(1280); names = lambda: page.locator('#results .name').all_inner_texts(); wrong = []
+        for query in ('from=R10&preference=food', 'from=BL11&days=holiday&time_period=night&preference=nightlife', 'from=R01&preference=all', 'from=R28&days=weekend&time_period=morning&preference=family', 'from=O10&preference=shopping'):
+            go(page, '/?' + query); page.click('[data-tab=fit]'); zh = names(); page.click('[data-tab=all]'); zh5 = names(); page.click('[data-tab=fit]')
+            page.click('a.lang'); page.wait_for_url('**/en/**'); ready(page); en = names(); page.click('[data-tab=all]'); en5 = names()
+            if en != [INFO[n]['en'] for n in zh] or en5 != [INFO[n]['en'] for n in zh5]: wrong.append([query, zh, en])
+            asked = dict(x.split('=') for x in query.split('&')); now = q(page.url)
+            if now['from'] not in next(s['codes'] for s in INFO.values() if asked['from'] in s['codes']) or any(now[k] != v for k, v in asked.items() if k != 'from'): wrong.append(page.url)
+            page.click('[data-tab=fit]')
+            page.click('a.lang'); page.wait_for_url(lambda u: '/en/' not in u); ready(page)
+            if names() != zh: wrong.append(['back', query])
+        check('兩種語言推薦相同，切換時條件還在', not wrong, wrong[:3])
+        go(page, '/en/station/R28?from=BL11&preference=food'); picks = page.locator('#picks li a').all_inner_texts(); page.click('a.lang'); page.wait_for_url(lambda u: '/en/' not in u); ready(page)
+        check('站點頁切換：同一站、同樣三站、起站還在', page.inner_text('h1') == '淡水' and [INFO[n]['en'] for n in page.locator('#picks li a').all_inner_texts()] == picks and q(page.url).get('from') == 'BL11', page.url)
+        # --- Going around stays in English; pages that are only in Chinese say so
+        go(page, '/en/?from=R10&preference=food'); links = page.evaluate("[...document.querySelectorAll('a[href]')].filter(a => a.host === location.host && !a.classList.contains('lang') && !a.hash).map(a => [a.pathname, a.hreflang, a.textContent])")
+        check('英文頁的連結：站點頁是英文，其他三頁標明中文', all(u.startswith('/en/') or lang.startswith('zh') or 'in Chinese' in t for u, lang, t in links) and any(u.startswith('/en/station/') for u, *_ in links), links)
+        page.click('.way a[href*="/station/"]'); page.wait_for_url('**/en/station/**'); ready(page); page.click('.actions .go'); page.wait_for_url('**/en/?**'); ready(page); check('推薦頁、站點頁來回都是英文', page.evaluate('document.documentElement.lang') == 'en' and len(names()) == 3, page.url)
+        page.click('#from'); page.keyboard.type('longshan'); found = page.inner_text('#from-list'); page.keyboard.press('Enter'); page.wait_for_function("location.search.includes('from=BL10')"); ready(page)
+        check('英文搜尋站名，欄位顯示英文', 'Longshan Temple' in found and '龍山寺' in found and page.input_value('#from') == 'Longshan Temple')
+        page.click('#from'); page.keyboard.type('zzz'); check('找不到站名：英文提示', 'No such station' in page.inner_text('#from-list')); page.keyboard.press('Escape')
+        for path in ('/en/station/X99', '/en/nope'):
+            page.goto(BASE + path); check(f'找不到頁面：英文 {path}', page.inner_text('h1') == 'Page not found' and page.locator('main a[href="/en/"]').count() == 1)
+        problems[:] = [p for p in problems if not p.startswith('404 ') or not re.search('/en/(station/X99|nope)$', p)]
+        # --- The map to pick from: all 119 names, whichever station is picked, none on another name or dot
+        page = page_at(390); go(page, '/en/?from=R10'); page.evaluate("document.querySelector('#pick-open').click()"); clash = page.evaluate("""names => { const f = document.querySelector('#find'), out = [];
+          const size = e => { const b = e.getBBox(), f = +e.getAttribute('font-size'), h = f * (.95 + ((e.children.length || 1) - 1) * 1.05); return { l: b.x, r: b.x + b.width, t: b.y + (b.height - h) / 2, b: b.y + (b.height + h) / 2 } };
+          const hit = (a, b, m) => a.l + m < b.r && b.l + m < a.r && a.t + m < b.b && b.t + m < a.b;
+          for (const n of names) { f.value = n; f.dispatchEvent(new Event('input')); [...document.querySelectorAll('#found button')].find(b => b.dataset.name === n).click();
+            const t = [...document.querySelectorAll('#big text')].map(e => [e.textContent, size(e)]), c = [...document.querySelectorAll('#big circle')].map(size0 => { const b = size0.getBBox(); return { l: b.x, r: b.x + b.width, t: b.y, b: b.y + b.height } });
+            if (t.length !== names.length) out.push(n + ' ' + t.length);
+            t.forEach(([p, a], i) => { t.slice(i + 1).forEach(([q, b]) => { if (hit(a, b, 3)) out.push(n + ': ' + p + ' x ' + q) }); c.forEach(d => { if (hit(a, d, 3)) out.push(n + ': ' + p + ' on a dot') }) }) }
+          return out }""", TOTAL['stations'])
+        check('英文選站地圖：選任何一站，119 個站名都在而且不重疊', not clash, clash[:12]); page.context.close()
 
     own = sorted({re.sub(r'(/data/\d{6}|/data/total/od|/data/station|/data/ranges|/od|^/station)/.*', r'\1/*', unquote(urlsplit(u).path)) for u in requests if u.startswith(BASE)})
     check('網站自己沒有呼叫 /api', PART in ('', 'method') or not any(p.startswith('/api') for p in own), own)

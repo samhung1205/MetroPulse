@@ -2,41 +2,48 @@
 import data from '../../public/data/station-info.json';
 import type { StationInfo } from '../home/engine';
 import { lineColor } from '../home/map';
-import { DAYS_NOTE, HOME_PREFERENCES, SPAN, escapeHtml as esc, footer, head, header, stationName } from '../home/page';
+import en from '../data/features-en.json';
+import { escapeHtml as esc, footer, head, header } from '../home/page';
+import { words, type Lang } from '../home/words';
+import { about } from './words';
 
 const stations = data.stations as unknown as StationInfo['stations'];
 export const STATION_CODES = Object.values(stations).flatMap(s => s.codes);
 const ORDER = ['attraction', 'food', 'shopping', 'family', 'nightlife'];
 
 /** 沒有這個站碼時回傳 null。 */
-export function renderStation(code: string): string | null {
+export function renderStation(code: string, lang: Lang = 'zh'): string | null {
   const found = Object.entries(stations).find(([, s]) => s.codes.includes(code));
   if (!found) return null;
-  const [name, s] = found, n = esc(name), features = ORDER.filter(k => s.features?.[k]);
-  // 特色是網站原有的文字，原文照放。
+  const [name, s] = found, t = words[lang], x = about[lang], shown = lang === 'en' ? s.en : name, n = esc(shown), features = ORDER.filter(k => s.features?.[k]);
+  // 特色是網站原有的文字，原文照放；英文是逐句翻譯，少一句就停。
+  const said = (text: string) => lang === 'en' ? (en as Record<string, string>)[text] ?? (() => { throw new Error('no English for ' + text); })() : text;
   const todo = features.length
-    ? `<dl>${features.map(k => `<div><dt>${HOME_PREFERENCES.find(p => p[0] === k)![1]}</dt><dd>${esc(s.features![k][1])}</dd></div>`).join('')}</dl><p class="note">由人工整理，還沒逐筆查證。</p>`
-    : '<p class="empty">尚未整理</p>';
-  return `${head(`${esc(stationName(name))}｜順路`, `${esc(stationName(name))}一天的熱門度、站點特色，以及大家從這裡去哪。`, 'station', `/station/${s.codes[0]}`)}
-<body class="page station-page" data-station="${n}">
-${header()}
+    ? `<dl>${features.map(k => `<div><dt>${t.preferences.find(p => p[0] === k)![1]}</dt><dd>${esc(said(s.features![k][1]))}</dd></div>`).join('')}</dl><p class="note">${x.byHand}</p>`
+    : `<p class="empty">${x.empty}</p>`;
+  const title = esc(t.station(shown));
+  // 站名放大到剛好放得下。英文可以在空格換行，所以看最長的字，每個字母大約半個字寬。
+  const size = lang === 'en' ? Math.max(4, Math.max(...shown.split(/[ /]/).map(w => w.length)) * .54).toFixed(2) : [...name].length;
+  return `${head(t.title(title), x.description(title), 'station', `${t.root}/station/${s.codes[0]}`, lang, { zh: `/station/${s.codes[0]}`, en: `/en/station/${s.codes[0]}` })}
+<body class="page station-page" data-station="${esc(name)}">
+${header(undefined, lang, `${lang === 'en' ? '' : '/en'}/station/${code}`)}
 <main id="main">
 <section class="sky" id="sky" aria-busy="true">
-  <svg id="ridge" role="img" aria-label="${n}一天的熱門度山稜圖，名次寫在下方" preserveAspectRatio="none"></svg>
-  <div class="in"><div class="title" id="title" style="--n:${[...name].length}"><h1>${n}</h1><p class="en" lang="en">${esc(s.en)}</p><p class="codes">${s.codes.map(c => `<span class="code" style="background:${lineColor(c)}" data-line="${c.replace(/\d.*/, '')}">${c}</span>`).join('')}</p></div></div>
-  <ol class="ranks" id="ranks" aria-label="六個時段的全路網名次" hidden></ol>
+  <svg id="ridge" role="img" aria-label="${x.ridge(n)}" preserveAspectRatio="none"></svg>
+  <div class="in"><div class="title" id="title" style="--n:${size}"><h1>${n.replaceAll('/', '/<wbr>')}</h1><p class="en" lang="${lang === 'en' ? 'zh-Hant-TW' : 'en'}">${esc(lang === 'en' ? name : s.en)}</p><p class="codes">${s.codes.map(c => `<span class="code" style="background:${lineColor(c)}" data-line="${c.replace(/\d.*/, '')}">${c}</span>`).join('')}</p></div></div>
+  <ol class="ranks" id="ranks" aria-label="${x.ranks}" hidden></ol>
 </section>
-<div class="in fail" id="fail" role="alert" hidden><h2>人流資料沒有載入成功</h2><p class="note">你選的條件都還在。請檢查網路後再試。</p><button type="button" class="box">再試一次</button></div>
+<div class="in fail" id="fail" role="alert" hidden><h2>${x.failed}</h2><p class="note">${x.failedNote}</p><button type="button" class="box">${t.retry}</button></div>
 <div class="in">
-  <div class="say"><div><p id="say" aria-live="polite">讀取旅運資料…</p><p class="note" id="scale"></p></div><p class="actions" id="actions"></p></div>
+  <div class="say"><div><p id="say" aria-live="polite">${x.loading}</p><p class="note" id="scale"></p></div><p class="actions" id="actions"></p></div>
   <div class="columns">
-    <section aria-labelledby="todo"><h2 id="todo">來${n}做什麼</h2>${todo}</section>
-    <section aria-labelledby="next"><h2 id="next">下一站適合你</h2><div id="picks" aria-busy="true"></div></section>
-    <section aria-labelledby="where"><h2 id="where">大家從${n}去哪</h2><div id="popular" aria-busy="true"></div></section>
+    <section aria-labelledby="todo"><h2 id="todo">${x.todo(n)}</h2>${todo}</section>
+    <section aria-labelledby="next"><h2 id="next">${x.next}</h2><div id="picks" aria-busy="true"></div></section>
+    <section aria-labelledby="where"><h2 id="where">${x.where(n)}</h2><div id="popular" aria-busy="true"></div></section>
   </div>
 </div>
 </main>
-${footer(`依 ${SPAN}的歷史旅運紀錄計算，不是即時人潮。${DAYS_NOTE}站數和轉乘依固定路網估算，不含候車和步行。`)}
+${footer(x.foot(t.span, t.daysNote), lang)}
 </body>
 </html>`;
 }

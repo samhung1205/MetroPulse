@@ -148,19 +148,19 @@ python3 scripts/verify_recommend_baseline.py --base-url http://localhost:3000
 node scripts/test_trial.mjs
 node scripts/test_home.mjs       # 首頁計算和階段 2 一致，生成檔是最新的
 node scripts/test_study.mjs      # 研究頁的數字和舊 /analytics API、numpy 結果一致
-node scripts/test_pages.mjs      # 站點頁、城市的一天、推薦方法和頁尾標示
+node scripts/test_pages.mjs      # 站點頁（中英文）、城市的一天、推薦方法和頁尾標示
 ```
 
-首頁程式在 `src/home/`：`page.ts` 是 HTML，`engine.ts` 計算，`map.ts` 畫路線圖，`client.ts` 處理操作，`shared.ts` 是四頁共用的站名搜尋、讀檔和頁間連結（`pageLinks`），`menus.ts` 是四頁共用的車站欄位和下拉選單：768px 以上從欄位展開清單，以下從畫面下方滑上面板。主選單在 `page.ts` 的 `menu()`，用瀏覽器內建的 popover，768px 以下收進右上角。過場動畫都在 `home.css`，使用者設定減少動態效果時會關閉。`page.ts` 也有其他三頁共用的頁首和頁尾，樣式在 `public/static/pages.css`。研究頁在 `src/study/`：`page.ts` 是 HTML，`map.ts` 畫圓，`charts.ts` 算刻度，`example.ts` 列出一次推薦的算式（數字來自首頁的 `engine.ts`），`client.ts` 處理資料和操作。迴歸和比較的句子在 `src/lib/arrivals.ts`。推薦方法在 `src/method/page.ts`，沒有程式。站點頁在 `src/station/`，城市的一天在 `src/city/`，兩頁共用 `src/lib/heat.ts` 計算時段熱度和畫山稜。改完要重新產生 `public/static/` 的 `home.js`、`study.js`、`city.js` 和 `station.js`：
+首頁程式在 `src/home/`：`page.ts` 是 HTML，`engine.ts` 計算，`map.ts` 畫路線圖，`client.ts` 處理操作，`shared.ts` 是四頁共用的站名搜尋、讀檔和頁間連結（`pageLinks`），`menus.ts` 是四頁共用的車站欄位和下拉選單：768px 以上從欄位展開清單，以下從畫面下方滑上面板。主選單在 `page.ts` 的 `menu()`，用瀏覽器內建的 popover，768px 以下收進右上角。過場動畫都在 `home.css`，使用者設定減少動態效果時會關閉。`page.ts` 也有其他三頁共用的頁首和頁尾，樣式在 `public/static/pages.css`。研究頁在 `src/study/`：`page.ts` 是 HTML，`map.ts` 畫圓，`charts.ts` 算刻度，`example.ts` 列出一次推薦的算式（數字來自首頁的 `engine.ts`），`client.ts` 處理資料和操作。迴歸和比較的句子在 `src/lib/arrivals.ts`。推薦方法在 `src/method/page.ts`，沒有程式。站點頁在 `src/station/`，城市的一天在 `src/city/`，兩頁共用 `src/lib/heat.ts` 計算時段熱度和畫山稜。畫面上的字和英文版見[英文版說明](english.md)。改完要重新產生 `public/static/` 的 `home.js`、`study.js`、`city.js` 和 `station.js`：
 
 ```bash
 node scripts/build_home_js.mjs
 npm run build:site               # 發布用的完整網站，輸出到 scripts/output/site.nosync，不碰 dist/，並核對檔案清單
 ```
 
-`scripts/test_home_browser.py`、`test_study_browser.py` 和 `test_pages_browser.py` 在真的瀏覽器裡驗收，用法寫在檔案開頭。三支都直接測發布資料夾，裡面沒有 Functions。不要用 4190 埠，瀏覽器會封鎖。
+`scripts/test_home_browser.py`、`test_study_browser.py` 和 `test_pages_browser.py` 在真的瀏覽器裡驗收，用法寫在檔案開頭。`test_home_browser.py` 最後加 `en`、`test_pages_browser.py` 最後加 `english`，測的是英文版。三支都直接測發布資料夾，裡面沒有 Functions。不要用 4190 埠，瀏覽器會封鎖。
 
-新月份用 `npm run update:month` 加入，從下載到測試都自動完成，見[每月更新](../operations/monthly-update.md)。累積資料的第一個月和最新月份在 `src/data/month.json`，由這個指令更新。累積資料在 `public/data/total/`，由 `scripts/export_total.py` 產生，見[累積資料](../operations/static-data-2026-12-22.md#累積資料)。`python3 scripts/test_update_month.py` 是它的離線測試。`public/data/station-info.json` 和 `src/data/map-layout.json` 由 `scripts/export_station_info.mjs`、`scripts/export_map_layout.mjs` 產生。
+新月份用 `npm run update:month` 加入，從下載到測試都自動完成，見[每月更新](../operations/monthly-update.md)。累積資料的第一個月和最新月份在 `src/data/month.json`，由這個指令更新。累積資料在 `public/data/total/`，由 `scripts/export_total.py` 產生，見[累積資料](../operations/static-data-2026-12-22.md#累積資料)。`python3 scripts/test_update_month.py` 是它的離線測試。`public/data/station-info.json`、`station-info-en.json` 和 `src/data/map-layout.json` 由 `scripts/export_station_info.mjs`、`scripts/export_map_layout.mjs` 產生。
 
 `model=diverse` 和 `places=1` 是舊的實驗，程式碼保留但頁面不使用。它們需要的地點資料沒有公開，repo 裡的 `nearby-v9.json` 和 `preference-snapshot.json` 是空的。
 

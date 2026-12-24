@@ -3,6 +3,7 @@ import type { DayKind, StationInfo } from './engine';
 import type { PreferenceCategory } from '../lib/types';
 import { lineColor } from './map';
 import { HOME_DAYS, HOME_PERIODS, HOME_PREFERENCES, escapeHtml } from './page';
+import { LANG, t } from './words';
 
 export const $ = <T extends Element = HTMLElement>(selector: string) => document.querySelector(selector) as unknown as T;
 export const all = (selector: string) => [...document.querySelectorAll<HTMLElement>(selector)];
@@ -27,13 +28,19 @@ export function readContext(query: URLSearchParams) {
 export function pageLinks(info: StationInfo, c: { station: string; from?: string; days: string; period: string; preference: string }) {
   const code = (name: string) => info.stations[name].codes[0];
   const shared = { days: c.days, time_period: c.period, preference: c.preference, ...(c.from ? { from: code(c.from) } : {}) };
-  const home = (name: string) => '/?' + new URLSearchParams({ from: code(name), days: c.days, time_period: c.period, preference: c.preference });
+  const home = (name: string) => t.root + '/?' + new URLSearchParams({ from: code(name), days: c.days, time_period: c.period, preference: c.preference });
   const about = (path: string) => path + '?' + new URLSearchParams({ station: code(c.station), ...shared });
   return {
     home: home(c.from ?? c.station), start: home(c.station), city: about('/city'), study: about('/study'),
-    station: (name = c.station) => `/station/${code(name)}?${new URLSearchParams(shared)}`,
+    station: (name = c.station) => `${t.root}/station/${code(name)}?${new URLSearchParams(shared)}`,
   };
 }
+/** 站名、英文站名和特色。英文頁讀翻好的那一份，中文站名在每一份都是索引。 */
+export const INFO = `/data/station-info${LANG === 'en' ? '-en' : ''}.json`;
+/** 畫面上寫的站名。 */
+export const labelOf = (info: StationInfo) => (name: string) => LANG === 'en' ? info.stations[name].en : name;
+/** 切換語言時帶著同樣的條件。 */
+export const wireLang = () => all('a.lang').forEach(a => { (a as HTMLAnchorElement).search = location.search; });
 export const wireNav = (links: { home: string; city: string; study: string }) => all('a[data-page]').forEach(a => a.setAttribute('href', links[a.dataset.page as 'home']));
 
 // Each file is fetched once. A failed request is forgotten so 再試一次 really retries.
@@ -63,6 +70,7 @@ export function stationSearch(info: StationInfo) {
     };
     return names.map(n => [n, score(n)] as const).filter(x => x[1] < 9).sort((a, b) => a[1] - b[1]).map(x => x[0]);
   };
-  const option = (n: string) => `<span><b>${esc(n)}</b><small>${esc(info.stations[n].en)}</small></span><span class="codes">${info.stations[n].codes.map(badge).join('')}</span>`;
-  return { search, option };
+  const label = labelOf(info), under = (n: string) => LANG === 'en' ? `<small lang="zh-Hant-TW">${esc(n)}</small>` : `<small>${esc(info.stations[n].en)}</small>`;
+  const option = (n: string) => `<span><b>${esc(label(n))}</b>${under(n)}</span><span class="codes">${info.stations[n].codes.map(badge).join('')}</span>`;
+  return { search, option, label };
 }
