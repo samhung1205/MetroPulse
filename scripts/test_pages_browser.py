@@ -98,6 +98,8 @@ with sync_playwright() as pw:
         page.locator('#results [data-row]').nth(1).click(); page.wait_for_selector('#why a[href^="/station/"]'); chosen = page.locator('#results .name').nth(1).inner_text()
         page.click('#why a[href^="/station/"]'); ready(page); u = q(page.url)
         check('推薦 → 站點頁', page.inner_text('h1') == chosen and u == {'days': 'holiday', 'time_period': 'night', 'preference': 'food', 'from': 'BL11'}, page.url)
+        broken = page.evaluate("[...document.querySelectorAll('#picks li')].filter(li => { const [rank, text, trip] = [...li.children].map(e => e.getBoundingClientRect()); return !(rank.right < text.left && text.right < trip.left && text.width > 100); }).length")
+        check('推薦的三站：名次、站名、走法由左到右排', broken == 0, broken)
         check('站點頁說明條件', '連假晚上，想找美食' in page.inner_text('#picks') and '連假晚上' in page.inner_text('#popular'))
         page.click('.head [data-page=city]'); ready(page); u = q(page.url)
         check('站點頁 → 城市的一天', page.inner_text('#sel') == chosen and (u['from'], u['days'], u['time_period'], u['preference']) == ('BL11', 'holiday', 'night', 'food'), page.url)

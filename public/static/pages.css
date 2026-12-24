@@ -86,7 +86,7 @@ dt{font-weight:600;color:var(--accent)}dd{margin:0}
 #picks li{display:grid;grid-template-columns:34px minmax(0,1fr) auto;align-items:center;gap:14px;padding:6px 0 12px}
 #picks li a{font-size:21px}
 #picks small{display:block;font-size:15px;line-height:1.5}
-#picks .rank{width:34px;height:34px;border-radius:50%;background:var(--accent);color:#fff;display:flex;align-items:center;justify-content:center;font:600 24px/1 Cormorant,serif;font-variant-numeric:lining-nums}
+#picks .rank{grid-area:auto;width:34px;height:34px;border-radius:50%;background:var(--accent);color:#fff;display:flex;align-items:center;justify-content:center;font:600 24px/1 Cormorant,serif;font-variant-numeric:lining-nums}
 .trip{max-width:8.6em;font-size:15px;line-height:1.5;text-align:right;text-wrap:balance}
 #popular li{padding-bottom:11px}
 #popular li>span{display:flex;align-items:center;justify-content:space-between;gap:12px}
