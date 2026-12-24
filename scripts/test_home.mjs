@@ -21,13 +21,14 @@ assert.equal(Object.values(total.days).reduce((a, b) => a + b), months.reduce((n
 assert.equal(read(INFO), stationInfo()); assert.equal(read(LAYOUT), mapLayout())
 // The monthly check reads the month from the live homepage. Use its own pattern on the page built here.
 const marker = read('scripts/check_latest_od_month.py').match(/re\.search\(r'(.+)', page\)/)[1]
+assert.equal(renderHome('en').match(new RegExp(marker))?.slice(1).join(''), HOME_MONTH)
 assert.equal(renderHome().match(new RegExp(marker))?.slice(1).join(''), HOME_MONTH)
 const js = await pageJs(JS)
 assert.equal(read(JS), js.text)
 
 // 2. The browser code can only read static files, and no place data is bundled.
 const urls = [...new Set(js.text.match(/["'`]\/[a-z][^"'`\s]*/g).map(u => u.slice(1).replace(/\$\{.*/, '')))].sort()
-assert.deepEqual(urls, ['/city', '/data/station-info.json', '/data/total/od/', '/data/total/stations.json', '/station/', '/study'])   // all but /data/ are links, not requests
+assert.deepEqual(urls, ['/city', '/data/station-info', '/data/total/od/', '/data/total/stations.json', '/en', '/study'])   // all but /data/ are links, not requests
 assert(js.inputs.every(f => /^src\/(home|lib)\/|^src\/data\/(map-layout|month)\.json$/.test(f)))
 assert(!js.inputs.some(f => /preference-snapshot|nearby|personalization/.test(f)))
 assert.doesNotMatch(js.text + read(INFO) + renderHome(), /openstreetmap|osm|800 公尺/i)
@@ -84,6 +85,10 @@ for (const origin of total.stations) {
         if (text.includes('特別常去')) assert(often.raw >= 1.2)
         if (/直達|站就到/.test(text)) assert.equal(p.trip.transfer_count, 0)
         if (preference !== 'all') assert(said.some(x => x.includes('美食特色')))
+        const inEnglish = { ...asked, origin: info.stations[origin].en, when: 'at night', lang: 'en' }, en = reason(p, inEnglish)
+        assert.equal(reasonParts(p, inEnglish).length, said.length)
+        assert(/^[A-Z].*\.$/.test(en) && !/undefined|null|NaN|[\u2e80-\u9fff]/.test(en), en)
+        assert.equal(en.includes('more popular than usual'), text.includes('比平常熱門')); assert.equal(en.includes('more often than most'), text.includes('特別常去')); assert.equal(en.includes('without changing'), text.includes('直達'))
       }
     }
   }

@@ -33,13 +33,21 @@ export function ridge(heat: number[], y: (v: number) => number, foot: number) {
 
 const ends = ({ heat }: Day) => [heat.indexOf(Math.max(...heat)), heat.indexOf(Math.min(...heat))];
 
-/** 站點頁的一句話。 */
-export function describeDay(day: Day): string {
+const EN = ['in the early morning', 'in the late morning', 'at midday', 'in the afternoon', 'in the early evening', 'at night'];
+/** 站點頁的一句話。英文接在 On weekdays, 後面。 */
+export function describeDay(day: Day, lang: 'zh' | 'en' = 'zh'): string {
   const { heat, rank } = day, [hi, lo] = ends(day);
-  if (heat[hi] - heat[lo] < .2) return `一整天差不多熱門，名次在第 ${Math.min(...rank)} 到第 ${Math.max(...rank)} 名之間。`;
-  if (rank[hi] === rank[lo]) return `${NAMES[hi]}最熱門，${NAMES[lo]}最冷清，但都是全路網第 ${rank[hi]} 名。`;
+  const flat = heat[hi] - heat[lo] < .2, tied = rank[hi] === rank[lo];
   const steady = (sign: number) => heat.every((v, i) => !i || (v - heat[i - 1]) * sign > -.03);
-  const trend = hi === 5 && lo === 0 && steady(1) ? '越晚越熱門，' : hi === 0 && lo === 5 && steady(-1) ? '越早越熱門，' : '';
+  const later = hi === 5 && lo === 0 && steady(1), earlier = hi === 0 && lo === 5 && steady(-1);
+  if (lang === 'en') {
+    if (flat) return `it is about equally popular all day, ranking between #${Math.min(...rank)} and #${Math.max(...rank)} among all stations.`;
+    if (tied) return `it is most popular ${EN[hi]} and least popular ${EN[lo]}, but ranks #${rank[hi]} among all stations both times.`;
+    return `it is ${later ? 'more popular as the day goes on' : earlier ? 'most popular early and less so as the day goes on' : `most popular ${EN[hi]}`}, ranking #${rank[hi]} among all stations${later || earlier ? ` ${EN[hi]}` : ''}. It is least popular ${EN[lo]}, at #${rank[lo]}.`;
+  }
+  if (flat) return `一整天差不多熱門，名次在第 ${Math.min(...rank)} 到第 ${Math.max(...rank)} 名之間。`;
+  if (tied) return `${NAMES[hi]}最熱門，${NAMES[lo]}最冷清，但都是全路網第 ${rank[hi]} 名。`;
+  const trend = later ? '越晚越熱門，' : earlier ? '越早越熱門，' : '';
   return `${trend ? `${trend}${NAMES[hi]}排到全路網第 ${rank[hi]} 名` : `${NAMES[hi]}最熱門，全路網第 ${rank[hi]} 名`}。${NAMES[lo]}最冷清，第 ${rank[lo]} 名。`;
 }
 

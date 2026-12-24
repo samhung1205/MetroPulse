@@ -147,7 +147,8 @@
 
 - 站點頁每個站碼一個 HTML，共 136 個，由 `scripts/build_site.mjs` 產生。`/station/BL12` 和 `/station/R10` 內容相同。站名和特色寫在 HTML 裡，人流另外讀 `/data/station-info.json`、`/data/total/stations.json` 和這一站的 `/data/total/od/<站名>.json`。
 - `/city` 讀 `/data/station-info.json`、`/data/total/stations.json` 和出發站的 `/data/total/od/<站名>.json`，用同一個公式算出三站。加一站來比不再下載。
-- 沒有新增資料檔。時段熱度由 `src/lib/heat.ts` 在瀏覽器計算，和推薦公式用同一個定義。
+- 英文版（2026-12-24 加入）另有 136 個站點頁、`/en/` 和 `/en/404.html`。站名和特色改讀 `/data/station-info-en.json`，其他資料檔和中文版相同。
+- 沒有新增人流資料檔。時段熱度由 `src/lib/heat.ts` 在瀏覽器計算，和推薦公式用同一個定義。
 - 發布的網站完全不讀 D1。
 
 ## 累積資料

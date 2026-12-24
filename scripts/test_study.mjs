@@ -18,7 +18,7 @@ const { module: { HOME_DAYS, HOME_MONTH, HOME_PERIODS, HOME_PREFERENCES, SPAN } 
 const js = await pageJs(STUDY), html = renderStudy()
 assert.equal(read(STUDY), js.text)
 const urls = [...new Set(js.text.match(/["'`]\/[a-z][^"'`\s]*/g).map(u => u.slice(1).replace(/\$\{.*/, '')))].sort()
-assert.deepEqual(urls, ['/city', '/data/', '/data/ranges/', '/data/station-info.json', '/data/station/', '/data/total/od/', '/data/total/stations.json', '/station/', '/study'])   // all but /data/ are links, not requests
+assert.deepEqual(urls, ['/city', '/data/', '/data/ranges/', '/data/station-info.json', '/data/station/', '/data/total/od/', '/data/total/stations.json', '/en', '/study'])   // all but /data/ are links, not requests
 assert(!js.text.includes('南港軟體園區'), 'the fixed table of /method must not be bundled')
 assert.doesNotMatch(js.text + html, /分鐘|待補/)
 assert(js.inputs.every(f => /^src\/(home|lib|study)\/|^src\/data\/(map-layout|month|study-index|pagerank-arrivals)\.json$/.test(f)), String(js.inputs))

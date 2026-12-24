@@ -1,13 +1,15 @@
 import type { PreferenceCategory } from '../lib/types';
 import { MIN_PREFERENCE } from '../lib/trial';
-import { TOTAL, chain, legsOf, odFile, openedOf, recommendTotal, routeBetween, tripLabel, tripsFrom, type DayKind, type HomeResult, type OdData, type Pick, type RouteLeg, type StationInfo, type TotalData } from './engine';
+import { TOTAL, chain, legsOf, odFile, openedOf, recommendTotal, routeBetween, tripsFrom, type DayKind, type HomeResult, type OdData, type Pick, type RouteLeg, type StationInfo, type TotalData } from './engine';
 import { VIEW, createMap, lineColor, type MapState } from './map';
-import { HOME_DAYS, HOME_PERIODS, HOME_PREFERENCES, SPAN, TONES, stationName } from './page';
+import { TONES } from './page';
 import { reason } from './reason';
-import { $, all, esc, load, pageLinks, readContext, stationSearch, wireNav } from './shared';
-import { NOT_FOUND, closeDialog, softEscape, wireSelect, wireStationField } from './menus';
+import { $, INFO, all, esc, labelOf, load, pageLinks, readContext, stationSearch, wireLang, wireNav } from './shared';
+import { LANG, t } from './words';
+import { home } from './words-home';
+import { closeDialog, softEscape, wireSelect, wireStationField } from './menus';
 
-const NUMBERS = '零一兩三四五';
+const x = home[LANG];
 const compact = matchMedia('(max-width: 1019px)');
 
 const query = new URLSearchParams(location.search);
@@ -23,7 +25,9 @@ let back = query.get('to')?.toUpperCase() ?? '', wrong = '';
 let info: StationInfo, total: TotalData, map: ReturnType<typeof createMap>, result: HomeResult | null = null, asked = 0;
 const names = () => Object.keys(info.stations);
 const codeOf = (name: string) => info.stations[name].codes[0];
-const periodName = () => HOME_PERIODS.find(p => p[0] === state.period)![1], dayName = () => HOME_DAYS.find(d => d[0] === state.days)![1];
+/** 畫面上寫的站名。state、網址和資料都用中文站名。 */
+const label = (name: string) => labelOf(info)(name), shownName = (name: string) => esc(label(name));
+const dayName = () => t.dayName(state.days), whenName = () => t.when(state.days, state.period);
 
 /** 其他頁打開時帶著這次推薦的起站、時段和偏好。 */
 const links = (station: string) => pageLinks(info, { station, from: state.origin, days: state.days, period: state.period, preference: state.preference });
@@ -32,6 +36,7 @@ const links = (station: string) => pageLinks(info, { station, from: state.origin
 function save(name = state.selected ? shown()[state.selected] : '') {
   const { origin, days, period, preference, tab } = state;
   history.replaceState(null, '', '?' + new URLSearchParams({ from: codeOf(origin), days, time_period: period, preference, ...(tab === 'all' ? { list: 'all' } : {}), ...(back ? { to: back } : name ? { to: codeOf(name) } : {}) }));
+  wireLang();
 }
 
 // ---------- One query
@@ -61,7 +66,7 @@ function fail(retry: () => void) {
   if (map) drawMap();
   $('#more').hidden = true;
   $('#results').setAttribute('aria-busy', 'false');
-  $('#results').innerHTML = '<h2>推薦沒有載入成功</h2><p class="note">你選的條件都還在。請檢查網路後再試。</p><button type="button" class="box" id="retry">再試一次</button>';
+  $('#results').innerHTML = `<h2>${x.failed}</h2><p class="note">${x.failedNote}</p><button type="button" class="box" id="retry">${t.retry}</button>`;
   $('#retry').onclick = () => { $('#results').setAttribute('aria-busy', 'true'); retry(); };
 }
 
@@ -71,7 +76,7 @@ let showPeriod = () => {};
 function fill() {
   all('[data-days]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.days === state.days)));
   all('[data-pref]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.pref === state.preference)));
-  $<HTMLInputElement>('#from').value = state.origin;
+  $<HTMLInputElement>('#from').value = label(state.origin);
   $<HTMLSelectElement>('#period').value = state.period; showPeriod();
 }
 
@@ -88,22 +93,22 @@ function render() {
 function renderList() {
   const box = $('#results'), fit = state.tab === 'fit';
   if (!result!.available) {
-    box.innerHTML = `<h2>資料不足</h2><p class="note">${dayName()}${periodName()}沒有從${esc(state.origin)}出發的紀錄，所以不推薦，也不用其他數字代替。請先改選別的出發站。</p>`;
+    box.innerHTML = `<h2>${x.lack}</h2><p class="note">${x.lackNote(whenName(), shownName(state.origin))}</p>`;
     return;
   }
   const opened = openedOf(total, state.origin);
   const count = result!.eligible, few = fit && count < 3;
   const rows = fit
-    ? result!.picks.map(p => ({ name: p.name, sub: p.why || '這一站的特色還沒有整理', side: tripLabel(p.trip!).replace(/ (\d+) /g, '\u00a0$1\u00a0') }))
-    : result!.popular.map(p => ({ name: p.name, sub: result!.picks.some(x => x.name === p.name) ? '也適合你' : '', side: Math.round(p.perDay).toLocaleString('en-US') + ' 人次' }));
+    ? result!.picks.map(p => ({ name: p.name, sub: p.why || x.noWhy, side: t.trip(p.trip!).replace(/ (\d+) /g, '\u00a0$1\u00a0').replace(/^(\d+) /, '$1\u00a0') }))
+    : result!.popular.map(p => ({ name: p.name, sub: result!.picks.some(x => x.name === p.name) ? x.alsoFit : '', side: x.trips(p.perDay) }));
   box.dataset.tab = state.tab;
   // 上面的「適合你／大家都去」就是清單的標題，只有不足三站時才把標題寫出來。
-  box.innerHTML = `<h2${few ? '' : ' class="sr"'}>${fit ? (rows.length ? `推薦你去這${NUMBERS[rows.length]}站` : '沒有符合的站') : `從${esc(state.origin)}出發，最多人去`}</h2>`
-    + (wrong ? `<p class="note" id="wrong">網址裡的站碼「${esc(wrong)}」不存在，改用${esc(state.origin)}。</p>` : '')
-    + (fit ? '' : `<p class="note">${dayName()}${periodName()}平均每天的人次，不分想做什麼。</p>`)
-    + (opened ? `<p class="note" id="opened">${esc(state.origin)}在 ${opened.date.replace(/(\d+)-0?(\d+)-0?(\d+)/, '$1 年 $2 月 $3 日')}通車，只用通車後的 ${opened.days[state.days]} 天${dayName()}計算。</p>` : '')
-    + (few ? `<p class="note" id="few">從這裡出發，符合的站只有 ${count} 個。只列特色分數達 ${MIN_PREFERENCE} 的站，不拿其他站湊數。</p><button type="button" class="box" id="widen">改看「不限」</button>` : '')
-    + '<ol>' + rows.map((r, i) => `<li><button type="button" data-row="${i}" aria-pressed="${i === state.selected}"><span class="rank">${i + 1}</span><span class="name">${esc(r.name)}</span><span class="side">${esc(r.side)}</span><span class="sub">${esc(r.sub)}</span></button></li>`).join('') + '</ol>';
+  box.innerHTML = `<h2${few ? '' : ' class="sr"'}>${fit ? x.listTitle(rows.length) : x.allTitle(shownName(state.origin))}</h2>`
+    + (wrong ? `<p class="note" id="wrong">${x.wrong(esc(wrong), shownName(state.origin))}</p>` : '')
+    + (fit ? '' : `<p class="note">${x.allNote(whenName())}</p>`)
+    + (opened ? `<p class="note" id="opened">${x.opened(shownName(state.origin), t.date(opened.date), opened.days[state.days], dayName())}</p>` : '')
+    + (few ? `<p class="note" id="few">${x.few(count, MIN_PREFERENCE)}</p><button type="button" class="box" id="widen">${x.widen}</button>` : '')
+    + '<ol>' + rows.map((r, i) => `<li><button type="button" data-row="${i}" aria-pressed="${i === state.selected}"><span class="rank">${i + 1}</span><span class="name${label(r.name).length > 24 ? ' long' : ''}">${shownName(r.name)}</span><span class="side">${esc(r.side)}</span><span class="sub">${esc(r.sub)}</span></button></li>`).join('') + '</ol>';
   const buttons = [...box.querySelectorAll<HTMLElement>('[data-row]')];
   buttons.forEach(b => b.onclick = () => {
     state.selected = Number(b.dataset.row);
@@ -122,50 +127,42 @@ function renderWay() {
   const legs = legsOf(routeBetween(codeOf(state.origin), codeOf(name)));
   // 色線從路段接到站的圓點。站外步行畫虛線，旁邊的站在那一側不接色線。
   const side = (leg: RouteLeg | undefined, way: string) => leg && !leg.walk ? { style: `--${way}:${lineColor(leg.from)};`, off: '' } : { style: '', off: ' no-' + way };
-  const stop = (n: string, kind: string, i: number, note = '') => { const a = side(legs[i - 1], 'in'), b = side(legs[i], 'out'); return `<li class="stop ${kind}${a.off}${b.off}" style="${a.style}${b.style}"><b>${esc(n)}</b>${note && `<span>${note}</span>`}</li>`; };
-  const steps = legs.map((leg, i) => (i ? stop(map.nameOf(leg.from), 'change', i, leg.walk || legs[i - 1].walk ? '' : leg.outside ? '出站轉乘' : '轉乘') : '')
-    + `<li class="leg${leg.walk ? ' walk' : ''}" style="--line:${lineColor(leg.from)}"><span>${leg.name}</span>${leg.walk ? '' : `<span>${leg.stations} 站</span>`}</li>`).join('');
-  row.insertAdjacentHTML('afterend', `<div class="way"><ol class="route${legs.length > 2 ? ' long' : ''}" aria-label="從${esc(state.origin)}到${esc(name)}的走法">${stop(state.origin, 'from', 0)}${steps}${stop(name, 'to', legs.length)}</ol>
-    <p class="links"><a href="${esc(links(name).station())}">車站介紹<span class="sr">：${esc(name)}</span></a>${state.tab === 'fit' ? '<a href="#why-title">為什麼推薦</a>' : ''}<button type="button" class="see-map" aria-haspopup="dialog">看路線圖</button></p></div>`);
+  const stop = (n: string, kind: string, i: number, note = '') => { const a = side(legs[i - 1], 'in'), b = side(legs[i], 'out'); return `<li class="stop ${kind}${a.off}${b.off}" style="${a.style}${b.style}"><b>${shownName(n)}</b>${note && `<span>${note}</span>`}</li>`; };
+  const steps = legs.map((leg, i) => (i ? stop(map.nameOf(leg.from), 'change', i, leg.walk || legs[i - 1].walk ? '' : leg.outside ? x.walkOut : x.change) : '')
+    + `<li class="leg${leg.walk ? ' walk' : ''}" style="--line:${lineColor(leg.from)}"><span>${t.line(leg.name)}</span>${leg.walk ? '' : `<span>${x.stops(leg.stations)}</span>`}</li>`).join('');
+  row.insertAdjacentHTML('afterend', `<div class="way"><ol class="route${legs.length > 2 ? ' long' : ''}" aria-label="${x.way(shownName(state.origin), shownName(name))}">${stop(state.origin, 'from', 0)}${steps}${stop(name, 'to', legs.length)}</ol>
+    <p class="links"><a href="${esc(links(name).station())}">${x.about}<span class="sr">${x.aboutOf(shownName(name))}</span></a>${state.tab === 'fit' ? `<a href="#why-title">${x.whyLink}</a>` : ''}<button type="button" class="see-map" aria-haspopup="dialog">${x.seeMap}</button></p></div>`);
   $('.see-map').onclick = () => openMap(true);
 }
 
 // ---------- Why: one sentence, then the facts behind it. The calculation itself is on the research page.
-const heatText = (p: Pick) => {
-  const raw = p.score_breakdown.popularity.raw;
-  const when = dayName() + periodName();
-  if (raw === null) return `${when}的熱度資料不足`;
-  const d = Math.round((raw - 1) * 100);
-  return d >= 5 ? `${when}的熱度比這站六個時段的平均高 ${d}%` : d <= -5 ? `${when}比這站六個時段的平均清靜 ${-d}%` : `${when}的熱度和這站六個時段的平均差不多`;
-};
-
 function renderDetails() {
   const picks = result?.available ? result.picks : [], fit = state.tab === 'fit', name = shown()[state.selected];
   $('#more').hidden = !name;
   $('#chain-part').hidden = !fit;
   if (!name) return;
-  const from = esc(state.origin), when = dayName() + periodName(), at = links(name);
+  const from = shownName(state.origin), when = whenName(), at = links(name), basis = x.basis(t.span, total.days[state.days], dayName()), about = x.intro(esc(t.station(label(name))));
   if (!fit) {
-    const x = result!.popular[state.selected], also = picks.some(p => p.name === name);
-    $('#why-title').innerHTML = `大家從${from}去<em>${esc(name)}</em>`;
-    $('#why').innerHTML = `<p class="lead">${when}平均每天 ${Math.round(x.perDay).toLocaleString('en-US')} 人次。</p>
-      <p>這是實際搭乘的人次，不看你想做什麼，也不影響推薦。${also ? '這一站也在「適合你」的名單裡。' : ''}</p>
-      <p class="note">用 ${SPAN}、共 ${total.days[state.days]} 天${dayName()}的紀錄計算。</p>
-      <p class="links"><a href="${esc(at.station())}">${esc(stationName(name))}的介紹</a></p>`;
+    const row = result!.popular[state.selected], also = picks.some(p => p.name === name);
+    $('#why-title').innerHTML = x.allWhy(from, shownName(name));
+    $('#why').innerHTML = `<p class="lead">${x.allLead(when, row.perDay)}</p>
+      <p>${x.allText}${also ? x.allAlso : ''}</p>
+      <p class="note">${basis}</p>
+      <p class="links"><a href="${esc(at.station())}">${about}</a></p>`;
     return;
   }
-  const p = picks[state.selected], wish = HOME_PREFERENCES.find(x => x[0] === state.preference)![1];
-  $('#why-title').innerHTML = `為什麼推薦<em>${esc(name)}</em>`;
-  $('#why').innerHTML = `<p class="lead">${esc(reason(p, { origin: state.origin, when, preference: state.preference, wish }))}</p>
-    <p>${p.why ? esc(p.why) + '。' : ''}${heatText(p)}。</p>
-    <p class="note">用 ${SPAN}、共 ${total.days[state.days]} 天${dayName()}的紀錄計算。推薦用到 PageRank（從人流算出每一站有多重要），搭得越遠分數越低。</p>
-    <p class="links"><a href="${esc(at.study)}#example">看這些數字怎麼來</a><a href="${esc(at.station())}">${esc(stationName(name))}的介紹</a></p>`;
+  const p = picks[state.selected], wish = t.preferences.find(w => w[0] === state.preference)![1];
+  $('#why-title').innerHTML = x.whyTitle(shownName(name));
+  $('#why').innerHTML = `<p class="lead">${esc(reason(p, { origin: label(state.origin), when, preference: state.preference, wish, lang: LANG }))}</p>
+    <p>${p.why ? x.sentence(esc(p.why)) : ''}${x.heat(when, p.score_breakdown.popularity.raw)}</p>
+    <p class="note">${basis}${x.pagerank}</p>
+    <p class="links"><a href="${esc(at.study)}#example">${x.numbers}</a><a href="${esc(at.station())}">${about}</a></p>`;
 
   const trip = chain(state.origin, picks.map(x => x.name), codeOf);
   $('#chain-note').hidden = trip.legs.every((l, i) => l.to === picks[i].name);
-  $('#chain-total').textContent = `共搭 ${trip.stations} 站 · 轉乘 ${trip.transfers} 次`;
+  $('#chain-total').textContent = x.chainTotal(trip.stations, trip.transfers);
   $('#chain').innerHTML = [state.origin, ...trip.legs.map(l => l.to)].map((n, i) =>
-    `<li><b>${esc(n)}</b>${trip.legs[i] ? `<span>${trip.legs[i].label}</span>` : ''}</li>`).join('');
+    `<li><b>${shownName(n)}</b>${trip.legs[i] ? `<span>${t.trip(trip.legs[i].trip)}</span>` : ''}</li>`).join('');
 }
 
 // ---------- Main map
@@ -173,7 +170,7 @@ function mapState(): MapState {
   const list = shown(), selected = list[state.selected] ?? null;
   return { origin: state.origin, hot: list, selected, color: state.tab === 'fit' ? '#8a4350' : '#17282c', route: selected ? routeBetween(codeOf(state.origin), codeOf(selected)) : [] };
 }
-const mapLabel = () => `捷運路線圖，從${state.origin}出發${shown().length ? '，' + shown().map((n, i) => `${i + 1} ${n}`).join('，') : ''}`;
+const mapLabel = () => x.mapLabel(label(state.origin), shown().map(label));
 function drawMap() {
   const svg = $<SVGSVGElement>('#map'), view = $('#map-view');
   if (!view.clientWidth) return;                  // phones have no map on the page, only the full-screen one
@@ -182,7 +179,7 @@ function drawMap() {
   svg.setAttribute('aria-label', mapLabel());
   svg.classList.toggle('zoomed', !crop && state.zoomed);
 }
-function setOrigin(name: string) { wrong = ''; state.origin = name; $<HTMLInputElement>('#from').value = name; run(); }
+function setOrigin(name: string) { wrong = ''; state.origin = name; $<HTMLInputElement>('#from').value = label(name); run(); }
 function stationAt(event: MouseEvent, svg: SVGSVGElement, reach: number) {
   const p = new DOMPoint(event.clientX, event.clientY).matrixTransform(svg.getScreenCTM()!.inverse());
   return map.nearest(p.x, p.y, reach);
@@ -195,13 +192,13 @@ function wireMap() {
     const s = stationAt(e, svg, 20), hover = svg.querySelector('.hover')!;
     svg.style.cursor = s ? 'pointer' : '';
     hover.innerHTML = s ? `<circle cx="${s.x}" cy="${s.y}" r="14" fill="none" stroke="#8a4350" stroke-width="3"/>` : '';
-    $('#map-hint').textContent = s && s.name !== state.origin ? `從${s.name}出發` : '在路線圖上點一站，就從那裡出發';
+    $('#map-hint').textContent = s && s.name !== state.origin ? x.startFrom(label(s.name)) : x.mapHint;
   });
-  svg.addEventListener('pointerleave', () => { svg.querySelector('.hover')!.innerHTML = ''; $('#map-hint').textContent = '在路線圖上點一站，就從那裡出發'; });
+  svg.addEventListener('pointerleave', () => { svg.querySelector('.hover')!.innerHTML = ''; $('#map-hint').textContent = x.mapHint; });
   $('#zoom').onclick = () => {
     state.zoomed = !state.zoomed;
     $('#zoom').setAttribute('aria-pressed', String(state.zoomed));
-    $('#zoom').textContent = state.zoomed ? '看全圖' : '放大，顯示所有站名';
+    $('#zoom').textContent = state.zoomed ? x.zoomOut : x.zoomIn;
     drawMap();
     const view = $('#map-view'), s = map.at.get(state.origin)!, k = svg.clientWidth / VIEW.w;
     if (state.zoomed) view.scrollTo((s.x - VIEW.x) * k - view.clientWidth / 2, (s.y - VIEW.y) * k - view.clientHeight / 2);
@@ -212,7 +209,8 @@ function wireMap() {
 
 // ---------- Full-screen map for phones: see the way, or drag, pinch, jump or search, then confirm a new origin
 let openMap = (_look: boolean) => {};
-const ZONES: [string, number, number][] = [['市中心', 610, 430], ['北投淡水', 390, 90], ['內湖南港', 960, 330], ['板橋土城', 250, 430], ['新店中和', 590, 650], ['三重新莊', 260, 300]];
+/** 每一區的中心，順序和 t.home.zoneNames 一樣。 */
+const ZONES: [number, number][] = [[610, 430], [390, 90], [960, 330], [250, 430], [590, 650], [260, 300]];
 function wirePicker({ search, option }: ReturnType<typeof stationSearch>) {
   const dialog = $<HTMLDialogElement>('#picker'), view = $('#picker-map'), svg = $<SVGSVGElement>('#big'), find = $<HTMLInputElement>('#find');
   let draft = state.origin, scale = 1.36;
@@ -226,32 +224,32 @@ function wirePicker({ search, option }: ReturnType<typeof stationSearch>) {
     behavior: smooth && !matchMedia('(prefers-reduced-motion: reduce)').matches ? 'smooth' : 'auto' });
   const show = (n: string) => {
     draft = n; map.drawPicker(svg, n);
-    svg.setAttribute('aria-label', '捷運路線圖，點一站選為出發站');
-    $('#picker-title').textContent = '從哪一站出發？';
-    $('#picker-foot').innerHTML = `<div>${option(n)}</div><button type="button" class="go" id="use">從${esc(n)}出發</button>`;
+    svg.setAttribute('aria-label', x.pickMap);
+    $('#picker-title').textContent = x.pickTitle;
+    $('#picker-foot').innerHTML = `<div>${option(n)}</div><button type="button" class="go" id="use">${x.startFrom(shownName(n))}</button>`;
     $('#use').onclick = () => { closeDialog(dialog); if (n !== state.origin) setOrigin(n); };
   };
   const results = () => {
     const key = find.value.trim(), found = key ? search(key) : [];
     $('#found').hidden = !key;
-    $('#found').innerHTML = found.map(n => `<button type="button" data-name="${esc(n)}">${option(n)}</button>`).join('') || `<p class="note" role="status">${NOT_FOUND}</p>`;
+    $('#found').innerHTML = found.map(n => `<button type="button" data-name="${esc(n)}">${option(n)}</button>`).join('') || `<p class="note" role="status">${t.notFound}</p>`;
   };
   svg.setAttribute('viewBox', [VIEW.x, VIEW.y, VIEW.w, VIEW.h].join(' '));
-  $('#zones').innerHTML = ZONES.map(([n], i) => `<button type="button" data-zone="${i}">${n}</button>`).join('');
-  $('#zones').onclick = e => { const b = (e.target as HTMLElement).closest<HTMLElement>('[data-zone]'); if (b) { find.value = ''; results(); const [, x, y] = ZONES[Number(b.dataset.zone)]; aim(x, y, true); } };
+  $('#zones').innerHTML = x.zoneNames.map((n, i) => `<button type="button" data-zone="${i}">${n}</button>`).join('');
+  $('#zones').onclick = e => { const b = (e.target as HTMLElement).closest<HTMLElement>('[data-zone]'); if (b) { find.value = ''; results(); aim(...ZONES[Number(b.dataset.zone)], true); } };
   /** 看這次的走法：起站、推薦的站和加粗的路線。點任何一站就回到選站。 */
   const look = (to: string) => {
     map.draw(svg, mapState(), null, true);
     svg.setAttribute('aria-label', mapLabel());
-    $('#picker-title').textContent = `${state.origin}到${to}`;
-    $('#picker-foot').innerHTML = `<p>${esc(tripLabel(tripsFrom(codeOf(state.origin)).get(codeOf(to))!))}</p><p class="note">點一站，就改從那裡出發。</p>`;
+    $('#picker-title').textContent = x.fromTo(label(state.origin), label(to));
+    $('#picker-foot').innerHTML = `<p>${esc(t.trip(tripsFrom(codeOf(state.origin)).get(codeOf(to))!))}</p><p class="note">${x.tapStation}</p>`;
     // 起站和目的站的圓點和站名都要在畫面裡，也不能被右下角的縮放鈕蓋住。
-    const boxes = [...svg.querySelectorAll<SVGTextElement>('text.hot')].filter(t => [state.origin, to].includes(t.textContent!)).map(t => t.getBBox())
+    const boxes = [...svg.querySelectorAll<SVGTextElement>('text.hot')].filter(t => [state.origin, to].includes(t.dataset.name!)).map(t => t.getBBox())
       .concat([state.origin, to].map(n => map.at.get(n)!).map(s => new DOMRect(s.x - 20, s.y - 20, 40, 40)));
-    const x = Math.min(...boxes.map(b => b.x)), y = Math.min(...boxes.map(b => b.y)), w = Math.max(...boxes.map(b => b.x + b.width)) - x, h = Math.max(...boxes.map(b => b.y + b.height)) - y;
+    const left = Math.min(...boxes.map(b => b.x)), top = Math.min(...boxes.map(b => b.y)), w = Math.max(...boxes.map(b => b.x + b.width)) - left, h = Math.max(...boxes.map(b => b.y + b.height)) - top;
     const zoomers = 110;
     scale = Math.min(1.1, Math.max(.6, Math.min(view.clientWidth / (w + 30), (view.clientHeight - zoomers) / (h + 30))));
-    fit(); aim(x + w / 2, y + h / 2 + zoomers / 2 / scale, false);
+    fit(); aim(left + w / 2, top + h / 2 + zoomers / 2 / scale, false);
   };
   openMap = way => {
     find.value = ''; results(); dialog.classList.remove('leaving');
@@ -284,11 +282,11 @@ function wirePicker({ search, option }: ReturnType<typeof stationSearch>) {
 // ---------- Start
 async function start() {
   setTone();
-  try { info = await load<StationInfo>('/data/station-info.json'); } catch (error) { console.error(error); return fail(start); }
+  try { info = await load<StationInfo>(INFO); } catch (error) { console.error(error); return fail(start); }
   const wanted = query.get('from')?.toUpperCase();
   const found = names().find(n => info.stations[n].codes.includes(wanted ?? ''));
   if (found) state.origin = found; else if (wanted) wrong = wanted.slice(0, 8);
-  map = createMap(info.stations);
+  map = createMap(info.stations, label, LANG === 'en');
   $('#controls').addEventListener('submit', e => e.preventDefault());
   const period = $<HTMLSelectElement>('#period');
   period.onchange = () => { state.period = period.value; run(); };

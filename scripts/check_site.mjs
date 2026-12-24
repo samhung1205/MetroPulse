@@ -37,9 +37,11 @@ const rows = files.map(f => {
   return `${f},${body.length},${createHash('sha256').update(body).digest('hex')}`
 })
 assert(files.length <= 20000)
-for (const f of files.filter(f => f.endsWith('.html') && f !== '404.html')) {
+for (const f of files.filter(f => f.endsWith('.html') && !f.endsWith('404.html'))) {
   const html = readFileSync(`${OUT}/${f}`, 'utf8')
-  assert(html.includes('臺北大眾捷運股份有限公司 2025') && html.includes('此開放資料依政府資料開放授權條款 (Open Government Data License) 進行公眾釋出') && html.includes('https://data.gov.tw/license') && html.includes('不是即時人潮'), f)
+  if (f.startsWith('en/')) {
+    assert(html.includes('<html lang="en">') && html.includes('臺北大眾捷運股份有限公司</span>), 2025') && html.includes('The Open Data is made available to the public under the Open Government Data License') && html.includes('https://data.gov.tw/license') && html.includes('not live crowding'), f)
+  } else assert(html.includes('臺北大眾捷運股份有限公司 2025') && html.includes('此開放資料依政府資料開放授權條款 (Open Government Data License) 進行公眾釋出') && html.includes('https://data.gov.tw/license') && html.includes('不是即時人潮'), f)
 }
 const list = 'file,bytes,sha256\n' + rows.join('\n') + '\n'
 if (process.argv.includes('--check')) assert.equal(readFileSync(LIST, 'utf8'), list, 'The folder is not the reviewed one')

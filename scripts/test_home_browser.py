@@ -3,6 +3,7 @@
 1. node scripts/build_home_js.mjs && node scripts/build_site.mjs
 2. from an empty folder: wrangler pages dev <repo>/scripts/output/site.nosync --port 4191
 3. python3 scripts/test_home_browser.py http://127.0.0.1:4191 <screenshot folder>
+   Add the word en to run the first-screen and title checks on the English homepage instead; the rest of the English checks are in test_pages_browser.py.
    (set CHROME=<path> to use a browser that is already installed; do not use port 4190, browsers block it)
 """
 import io, json, os, re, sys
@@ -15,6 +16,7 @@ from page_checks import CONTRAST, SMALL
 
 BASE, SHOTS = sys.argv[1].rstrip('/'), Path(sys.argv[2])
 SHOTS.mkdir(parents=True, exist_ok=True)
+EN = len(sys.argv) > 3 and sys.argv[3] == 'en'
 ROOT = Path(__file__).resolve().parent.parent
 TOTAL = json.loads((ROOT/'public/data/total/stations.json').read_text())
 SPAN = '到 '.join(f"{m[:4]} 年 {int(m[4:])} 月" for m in (TOTAL['months'][0], TOTAL['months'][-1]))
@@ -39,11 +41,11 @@ with sync_playwright() as pw:
     def go(page, query=''):
         for key, value in (('days', 'weekday'), ('time_period', 'afternoon')):   # without them the page follows the clock
             if key + '=' not in query: query += ('&' if query else '?') + f'{key}={value}'
-        page.goto(BASE + '/' + query); page.wait_for_function(READY); page.evaluate('document.fonts.ready')
+        page.goto(BASE + ('/en/' if EN else '/') + query); page.wait_for_function(READY); page.evaluate('document.fonts.ready')
     names = lambda page: page.locator('#results .name').all_inner_texts()
 
     # --- Layout at three widths
-    for width in SIZES:
+    for width in () if EN else SIZES:
         page = page_at(width); go(page, '?from=BL12&time_period=afternoon&preference=attraction')
         check(f'{width}: 沒有橫向捲動', page.evaluate('document.documentElement.scrollWidth') <= width, page.evaluate('document.documentElement.scrollWidth'))
         check(f'{width}: 按鈕和欄位至少 44px', not page.evaluate(SMALL), page.evaluate(SMALL))
@@ -99,6 +101,9 @@ with sync_playwright() as pw:
                     if r < low: low, where = r, (w, h, tone, c)
     check('主圖上的標題對比至少 4.5', low >= 4.5, f'最低 {low:.2f} {where} {sorted(weak)}')
     page.context.close()
+
+    if EN:
+        check('英文首頁沒有程式錯誤', not problems, problems[:5]); browser.close(); print(sum(results), '/', len(results)); sys.exit(not all(results))
 
     # --- Keyboard only
     page = page_at(1280); go(page)

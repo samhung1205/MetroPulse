@@ -38,8 +38,8 @@ npm run build:site
 
 預覽網址和正式網址各做一次。
 
-- 三支瀏覽器測試都要全過：`test_home_browser.py`、`test_study_browser.py`、`test_pages_browser.py`，用法是 `python3 scripts/<檔名> <網址> <截圖資料夾>`。
-- `/`、`/city`、`/study`、`/method`、`/station/R28`、`/station/BL12` 回 200。`/analytics` 轉到 `/study`。`/api` 和不存在的網址回 404。
+- 三支瀏覽器測試都要全過：`test_home_browser.py`、`test_study_browser.py`、`test_pages_browser.py`，用法是 `python3 scripts/<檔名> <網址> <截圖資料夾>`。`test_home_browser.py` 另外加 `en` 再跑一次，檢查英文首頁。
+- `/`、`/city`、`/study`、`/method`、`/station/R28`、`/station/BL12`、`/en/`、`/en/station/R28` 回 200。`/analytics` 轉到 `/study`。`/api` 和不存在的網址回 404。
 - 用真的手機選站、換時段、開路線圖。
 - Cloudflare 後台顯示新部署沒有 Functions。
 
