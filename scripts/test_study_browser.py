@@ -54,6 +54,7 @@ with sync_playwright() as pw:
         c = page.evaluate(CONTRAST); check(f'{width}: 文字對比至少 4.5', not c['bad'], f"最低 {c['lowest']:.2f} {c['bad']}")
         cut = page.evaluate("""() => { const names = [...document.querySelectorAll('.plot span, .plot .names span')].filter(e => e.checkVisibility() && e.textContent), w = document.documentElement.clientWidth;
           return names.map(e => [e.textContent, e.getBoundingClientRect()]).filter(([, r]) => r.left < 0 || r.right > w).map(x => x[0]) }"""); check(f'{width}: 圖上的字沒有超出畫面', not cut, cut)
+        plain = page.evaluate("[...document.querySelectorAll('.weights i, .legend span')].filter(e => { const s = e.matches('i') ? getComputedStyle(e) : getComputedStyle(e, '::before'); return s.backgroundColor === 'rgba(0, 0, 0, 0)' && s.borderTopWidth === '0px' || !(parseFloat(s.width) > 5) }).map(e => e.className)"); check(f'{width}: 權重長條和年份圖例都有顏色', not plain and page.locator('.legend span').count() == 2, plain)
         body = page.inner_text('body'); check(f'{width}: 沒有分鐘數', not re.search(r'分鐘|\d+ ?分(?!數)', body))
         check(f'{width}: 標示月份和不是即時人潮', LABEL in body and '不是即時人潮' in body)
         page.evaluate("document.querySelector('#compare').scrollIntoView()"); page.wait_for_timeout(80)
