@@ -15,12 +15,13 @@ const { module: { odFile, recommendTotal } } = await bundle('src/home/engine.ts'
 const { module: { HOME_DAYS, HOME_MONTH, HOME_PERIODS, HOME_PREFERENCES, SPAN } } = await bundle('src/home/page.ts')
 
 // 1. The bundle is current, reads static files only, and every month, year and holiday can be chosen.
-const js = await pageJs(STUDY), html = renderStudy()
+const { module: { study: say } } = await bundle('src/study/words.ts'), { module: { words } } = await bundle('src/home/words.ts')
+const js = await pageJs(STUDY), html = renderStudy(), en = renderStudy('en'), chinese = /[\u2e80-\u9fff]/
 assert.equal(read(STUDY), js.text)
 const urls = [...new Set(js.text.match(/["'`]\/[a-z][^"'`\s]*/g).map(u => u.slice(1).replace(/\$\{.*/, '')))].sort()
-assert.deepEqual(urls, ['/city', '/data/', '/data/ranges/', '/data/station-info.json', '/data/station/', '/data/total/od/', '/data/total/stations.json', '/en', '/study'])   // all but /data/ are links, not requests
-assert(!js.text.includes('南港軟體園區'), 'the fixed table of /method must not be bundled')
-assert.doesNotMatch(js.text + html, /分鐘|待補/)
+assert.deepEqual(urls, ['/city', '/data/', '/data/ranges/', '/data/station-info', '/data/station/', '/data/total/od/', '/data/total/stations.json', '/en', '/study'])   // all but /data/ are links, not requests
+assert(!js.text.includes('南港軟體園區') && !js.text.includes('Nangang Software Park'), 'the fixed table of /method must not be bundled')
+assert.doesNotMatch(js.text + html, /分鐘|待補/); assert.doesNotMatch(en, /\bminutes?\b|undefined/)
 assert(js.inputs.every(f => /^src\/(home|lib|study)\/|^src\/data\/(map-layout|month|study-index|pagerank-arrivals)\.json$/.test(f)), String(js.inputs))
 assert.deepEqual(MONTHS, readdirSync('public/data').filter(d => /^\d{6}$/.test(d)).sort())
 assert.deepEqual(RANGES.map(r => r.id).sort(), readdirSync('public/data/ranges').map(f => f.slice(0, -5)).sort())
@@ -29,6 +30,14 @@ assert.match(html, />45<[\s\S]*>20<[\s\S]*>15<[\s\S]*>−20</)
 
 // 2. One file per station, the same numbers as the month and range files, never 0 or a rank where data is missing.
 const month = Object.fromEntries(MONTHS.map(m => [m, json(`public/data/${m}/stations.json`)])), range = Object.fromEntries(RANGES.map(r => [r.id, json(`public/data/ranges/${r.id}.json`)]))
+// The English page has the same parts in the same order, every month, year and holiday, and no Chinese that is not marked as Chinese.
+const skeleton = h => h.slice(h.indexOf('<main')).split('<footer')[0].replace(/ (aria-label|placeholder|label|class="sr")(="[^"]*")?/g, '').match(/<[^>]+>/g).filter(t => !/^<\/?(i|sub|br)\b/.test(t))
+assert.deepEqual(skeleton(en), skeleton(html))
+assert.doesNotMatch(en.replace(/<(\w+)[^>]*lang="zh-Hant-TW"[^>]*>.*?<\/\1>/gs, ''), chinese)
+for (const page of [html, en]) for (const [lang, path] of [['zh-Hant-TW', '/study'], ['en', '/en/study']]) assert(page.includes(`<link rel="alternate" hreflang="${lang}" href="https://metro-go.pages.dev${path}">`))
+const labels = [...MONTHS, ...RANGES.map(x => x.id)].map(id => rangeLabel(id, 'en'))
+assert.equal(new Set(labels).size, labels.length); labels.forEach(l => { assert.match(l, /20\d\d/); assert.doesNotMatch(l, chinese); assert(en.includes(`>${l}</option>`), l) })
+assert.throws(() => rangeLabel('new-holiday-2027', 'en'))   // a new holiday needs an English name first
 const { stations, ids } = month[MONTHS[0]], history = stations.map(n => json(DIR + n.replaceAll('/', '_') + '.json'))
 assert.equal(readdirSync(DIR).filter(f => f.endsWith('.json')).length, 119)
 history.forEach((h, i) => {
@@ -78,10 +87,12 @@ for (const row of fixed.rows) {
   assert.deepEqual([points[0].name, Number(points[0].gap.toFixed(1)), points.at(-1).name, Number(points.at(-1).gap.toFixed(1))], [...row.high, ...row.low])
 }
 let described = 0
+const info = json('public/data/station-info.json')
 const judge = (names, pr, came) => {
   const fit = fitArrivals(names, pr, came), text = describeFit('X', fit), far = [...fit.points].sort((a, b) => Math.abs(b.gap) - Math.abs(a.gap))[0]
   assert(text.includes(fit.pearson.toFixed(4)) && text.includes(`差距最大的是${far.name}，PageRank 比人次推算的${far.gap < 0 ? '低' : '高'} ${Math.abs(far.gap).toFixed(1)}%`), text); assert.doesNotMatch(text, /準|幾乎一樣/)
   assert.equal(fit.points.length, pr.filter(v => v !== null).length)
+  const e = describeFit('in the afternoon', fit, 'en', n => info.stations[n].en); assert(e.includes(fit.pearson.toFixed(4)) && e.includes(info.stations[far.name].en) && e.includes(`${Math.abs(far.gap).toFixed(1)}% ${far.gap < 0 ? 'lower' : 'higher'}`), e); assert.doesNotMatch(e, /[\u2e80-\u9fff]|undefined|accurate|almost the same/)
   described++
 }
 for (const m of MONTHS) for (const kind of ['weekday', 'weekend']) for (const p of PERIODS) judge(stations, month[m].pagerank[kind][p], month[m].arrivals[kind][p])
@@ -94,13 +105,15 @@ if (said) {
   assert(PERIODS.every(p => place(said[0], p) === 1))
   assert.deepEqual([place(said[1], 'morning_peak'), place(said[2], 'morning_peak'), place(said[3], 'night'), place(said[4], 'night')], [2, 3, 2, 3])
 } else assert(html.includes('<p>按一下時段，看哪些站變大，哪些站縮小。</p>'))
+const saidEn = en.match(/<p>(.+?) always comes first\. In the early morning (.+?) and (.+?) follow\. At night it is (.+?) and (.+?)\.<\/p>/)?.slice(1)
+if (said) assert.deepEqual(saidEn, said.map(n => info.stations[n].en)); else assert(en.includes(say.en.openingPlain))
 const three = (early, late) => Object.fromEntries(PERIODS.map(p => [p, p === 'night' ? late : early]))
 assert.match(opening(three(['a', 'b', 'c'], ['a', 'd', 'e'])), /^a一直是第一/)
 for (const late of [['b', 'a', 'd'], ['a', 'c', 'd']]) assert.match(opening(three(['a', 'b', 'c'], late)), /^按一下時段/)
 
 // 6. The worked example shows the homepage's own answer, and its rows add up to the score that ranks it.
 assert.equal(HOME_MONTH, MONTHS.at(-1))
-const total = json('public/data/total/stations.json'), info = json('public/data/station-info.json'), plain = s => s.replace(/<[^>]+>/g, '|').split('|').filter(Boolean), num = s => s === '—' ? 0 : Number(s.replace('−', '-'))
+const total = json('public/data/total/stations.json'), nameIn = n => info.stations[n].en, plain = s => s.replace(/<[^>]+>/g, '|').split('|').filter(Boolean), num = s => s === '—' ? 0 : Number(s.replace('−', '-'))
 let examples = 0
 for (const origin of stations) {
   const od = json('public' + decodeURIComponent(odFile(origin)))
@@ -116,12 +129,16 @@ for (const origin of stations) {
       assert(Math.abs(rows.slice(0, 4).reduce((s, r) => s + num(r.at(-1)), 0) - total) < .0026, `${origin} ${p.name}`)
       for (const r of rows.slice(0, 4)) assert(Math.abs(num(r[3]) * num(r[4]) - Math.abs(num(r[5]))) < .003, r.join(' '))
       for (const r of rows.slice(1, 3)) assert.equal(r[1] === '資料不足', r[5] === '—')
+      const e = exampleHtml(result, { ...asked, when: words.en.when(kind, period), span: words.en.span, lang: 'en', label: nameIn }, p.name, '/'), digits = s => [...s.matchAll(/<td[^>]*>(.*?)<\/td>/g)].map(x => (x[1].match(/[−+]?\d+(\.\d+)?/g) ?? []).join())
+      assert.deepEqual(digits(e), digits(t)); assert(e.includes(`>${nameIn(p.name).replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`)}<`), p.name)
+      assert.doesNotMatch(e.replace(/data-pick="[^"]*"/g, ''), /[\u2e80-\u9fff]|undefined/)
       examples++
     }
   }
 }
 assert.equal(examples, 119 * 3 * 6 * 6 * 3)
 const nothing = exampleHtml({ available: false, eligible: 0, picks: [], popular: [] }, { origin: '淡水', preference: 'all', when: '平日下午', span: SPAN }, '', '/')
+assert.match(exampleHtml({ available: false, eligible: 0, picks: [], popular: [] }, { origin: '淡水', preference: 'all', when: 'in the afternoon', span: 'x', lang: 'en', label: nameIn }, '', '/'), /not enough ridership data/)
 assert.match(nothing, /資料不足/); assert.doesNotMatch(nothing, /<table/)
 
 // 7. Axis ticks cover the data and are distinguishable.

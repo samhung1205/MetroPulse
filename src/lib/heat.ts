@@ -52,7 +52,11 @@ export function describeDay(day: Day, lang: 'zh' | 'en' = 'zh'): string {
 }
 
 /** 「城市的一天」選站後的說明。hours 例如「晚上 19 到 23 點」。 */
-export function describePeak(day: Day, hours: string[]): string {
-  const [hi, lo] = ends(day);
-  return `最熱的是${hours[hi]}，比自己六個時段的平均高 ${Math.round((day.heat[hi] - 1) * 100)}%，全路網第 ${day.rank[hi]} 名。最冷清的是${hours[lo]}，第 ${day.rank[lo]} 名。`;
+export function describePeak(day: Day, hours: string[], lang: 'zh' | 'en' = 'zh'): string {
+  const [hi, lo] = ends(day), above = Math.round((day.heat[hi] - 1) * 100);
+  if (lang === 'en') {
+    const at = (i: number) => `${EN[i]} (${hours[i].match(/\d.*/)})`;
+    return `it is most popular ${at(hi)}, ${above}% above its own average over six time slots, ranking #${day.rank[hi]} among all stations. It is least popular ${at(lo)}, ${day.rank[hi] === day.rank[lo] ? 'still ' : ''}at #${day.rank[lo]}.`;
+  }
+  return `最熱的是${hours[hi]}，比自己六個時段的平均高 ${above}%，全路網第 ${day.rank[hi]} 名。最冷清的是${hours[lo]}，第 ${day.rank[lo]} 名。`;
 }

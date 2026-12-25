@@ -20,7 +20,7 @@ type Names = [string, string][];
 
 const zh = {
   html: 'zh-Hant-TW',
-  /** 推薦頁和站點頁的網址開頭。 */
+  /** 英文頁的網址開頭。 */
   root: '',
   /** 切換到另一種語言的連結。 */
   other: { text: 'EN', label: 'Read this page in English', html: 'en' },
@@ -48,14 +48,15 @@ const zh = {
   },
   line: (name: string) => name,
   // ---------- 每一頁都有的
-  menu: '選單', closeMenu: '關閉選單', mainMenu: '主選單', skip: '跳到內容', close: '關閉',
+  method: '推薦方法', menu: '選單', closeMenu: '關閉選單', mainMenu: '主選單', skip: '跳到內容', close: '關閉',
   notFound: '找不到這一站。可以輸入中文、英文或站碼，例如淡水、Tamsui 或 R28。',
   find: '搜尋站名', findHint: '搜尋站名、英文或站碼', byMap: '用路線圖選站', retry: '再試一次',
   needScript: '這個頁面需要 JavaScript 才能讀取旅運資料。',
 };
 zh.span = `${zh.month(FIRST_MONTH)}到 ${zh.month(HOME_MONTH)}`;
 
-const IN: Record<string, string> = { morning_peak: 'in the early morning', morning: 'in the late morning', noon: 'at midday', afternoon: 'in the afternoon', evening_peak: 'in the early evening', night: 'at night' };
+/** 句子中間的時段。 */
+export const IN: Record<string, string> = { morning_peak: 'in the early morning', morning: 'in the late morning', noon: 'at midday', afternoon: 'in the afternoon', evening_peak: 'in the early evening', night: 'at night' };
 export const ON: Record<string, string> = { weekday: 'on weekdays', weekend: 'on weekends', holiday: 'on long holidays' };
 /** 車廂廣播和站內指標的英文都用顏色稱呼路線。 */
 const LINES: Record<string, string> = { 板南線: 'Blue Line', 文湖線: 'Brown Line', 環狀線: 'Yellow Line', 淡水信義線: 'Red Line', 新北投支線: 'Xinbeitou Branch', 松山新店線: 'Green Line', 小碧潭支線: 'Xiaobitan Branch', 中和新蘆線: 'Orange Line', 站外步行: 'Walk outside' };
@@ -83,7 +84,7 @@ const en: typeof zh = {
     return `${counted(t.station_count, 'stop')} · ${t.transfer_count ? counted(t.transfer_count, 'change') : 'direct'}${t.outside_transfer ? ' (with a walk outside)' : ''}`;
   },
   line: name => LINES[name] ?? name,
-  menu: 'Menu', closeMenu: 'Close menu', mainMenu: 'Main menu', skip: 'Skip to content', close: 'Close',
+  method: 'How it works', menu: 'Menu', closeMenu: 'Close menu', mainMenu: 'Main menu', skip: 'Skip to content', close: 'Close',
   notFound: 'No such station. Try an English or Chinese name or a station code, such as Tamsui, 淡水 or R28.',
   find: 'Search stations', findHint: 'Search by name or code', byMap: 'Choose on the map', retry: 'Try again',
   needScript: 'This page needs JavaScript to read the ridership data.',

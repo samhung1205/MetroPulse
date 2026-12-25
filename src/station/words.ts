@@ -32,7 +32,7 @@ const en: typeof zh = {
   scale: 'Popularity is compared with this station\'s own average. The rank is among all stations.',
   opened: date => `This station opened on ${date}. It has fewer days of data than the others, so it is not ranked with them.`,
   noArrivals: 'The source file has no arrivals for this station, so no popularity or rank is shown. It does not mean nobody uses it.',
-  go: name => `Find a stop from ${name}`, data: name => `Data for ${name} (in Chinese)`, back: from => `Back to suggestions from ${from}`,
+  go: name => `Find a stop from ${name}`, data: name => `Data for ${name}`, back: from => `Back to suggestions from ${from}`,
   anything: 'open to anything', wish: name => `looking for ${name === 'Shops' ? 'shopping' : name === 'Family' ? 'family outings' : name.toLowerCase()}`,
   noTrips: (when, name) => `There are not enough records ${when} to tell where people go from ${name}. It does not mean nobody travels.`,
   noPicks: 'With no recorded departures, nothing is suggested or filled in.', noWhy: 'No notes yet',
