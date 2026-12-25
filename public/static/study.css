@@ -73,6 +73,9 @@ section>.split{margin-bottom:26px}
 .cols>div{flex:1;min-width:0;position:relative;display:flex;align-items:flex-end;justify-content:center;gap:2px}
 .cols .on{background:rgba(23,40,44,.07)}
 .cols i{width:24px;max-width:38%}
+/* 圖例和權重長條的顏色 */
+.weights .c0{background:var(--accent)}.weights .c1{background:var(--heat)}.weights .c2{background:var(--link)}
+.legend{display:flex;flex-wrap:wrap;gap:6px 22px;font-size:15px}.legend span{display:inline-flex;align-items:center;gap:8px}.legend span::before{content:"";width:14px;height:14px}
 .cols i.old,.legend .old::before{background:var(--old)}.cols i.new,.legend .new::before{background:var(--ink)}
 .cols span{position:absolute;top:calc(100% + 8px);font-size:15px;line-height:1.4;color:var(--muted)}
 .split.keys{margin:0;color:var(--ink)}.keys .legend{margin:0}
