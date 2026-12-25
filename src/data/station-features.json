@@ -1,0 +1,2363 @@
+{
+ "about": "78 站的特色，由網路資料整理，分數是本站的判斷。標準見 docs/research/station-features.md。opened 是打開來源原頁、確認有提到地點的頁數，其他來源只看過搜尋摘要。沒有列出的項目是沒有查到，匯出時給 0.2 分。",
+ "checked": "2026-12-25",
+ "stations": {
+  "新北投": {
+   "attraction": {
+    "score": 0.9,
+    "text": "地熱谷、北投公園、新北投車站",
+    "sure": "高",
+    "sources": [
+     "https://supertaste.tvbs.com.tw/esg/340593",
+     "https://blog.udn.com/gloomybear/110322761"
+    ],
+    "opened": 2
+   },
+   "family": {
+    "score": 0.7,
+    "text": "北投圖書館、北投公園、地熱谷步道",
+    "sure": "中",
+    "sources": [
+     "https://gofunit.com/%E5%8C%97%E6%8A%95%E6%99%AF%E9%BB%9E-%EF%BD%9C10%E5%A4%A7%E7%B2%BE%E9%81%B8%E5%8C%97%E6%8A%95%E5%BF%85%E9%81%8A%E6%89%93%E5%8D%A1%E6%99%AF%E9%BB%9E%EF%BC%8C%E4%BD%A0%E5%8E%BB%E9%81%8E%E5%93%AA/",
+     "https://supertaste.tvbs.com.tw/esg/340593"
+    ],
+    "opened": 2
+   },
+   "food": {
+    "score": 0.6,
+    "text": "中山路溫泉拉麵、溫泉飯店餐廳",
+    "sure": "中",
+    "sources": [
+     "https://www.beauty321.com/post/57173"
+    ],
+    "opened": 1
+   },
+   "nightlife": {
+    "score": 0.4,
+    "text": "部分湯屋夜間營業",
+    "sure": "中",
+    "sources": [
+     "https://supertaste.tvbs.com.tw/travel/345805"
+    ],
+    "opened": 1
+   }
+  },
+  "新店": {
+   "attraction": {
+    "score": 0.8,
+    "text": "碧潭吊橋、碧潭風景區",
+    "sure": "高",
+    "sources": [
+     "https://newtaipei.travel/zh-tw/attractions/detail/110096",
+     "https://tour.ntpc.gov.tw/zh-tw/Attraction/Detail?id=109613&wnd_id=60"
+    ],
+    "opened": 2
+   },
+   "family": {
+    "score": 0.7,
+    "text": "碧潭天鵝船、河岸自行車道",
+    "sure": "高",
+    "sources": [
+     "https://travel.yam.com/article/113007",
+     "https://newtaipei.travel/zh-tw/tour/50"
+    ],
+    "opened": 2
+   },
+   "food": {
+    "score": 0.7,
+    "text": "光明街商圈、碧潭橋頭鵝肉、北鴨鴨肉羹",
+    "sure": "高",
+    "sources": [
+     "https://newtaipei.travel/zh-tw/attractions/detail/402558",
+     "https://margaret.tw/michelin-2021/"
+    ],
+    "opened": 2
+   },
+   "nightlife": {
+    "score": 0.5,
+    "text": "碧潭吊橋夜景、水岸餐廳",
+    "sure": "高",
+    "sources": [
+     "https://newtaipei.travel/zh-tw/attractions/detail/110096",
+     "https://supertaste.tvbs.com.tw/food/358115"
+    ],
+    "opened": 2
+   },
+   "shopping": {
+    "score": 0.4,
+    "text": "光明街商圈、碧潭週日市集、碧潭公有零售市場",
+    "sure": "中",
+    "sources": [
+     "https://newtaipei.travel/zh-tw/attractions/detail/402558",
+     "https://supertaste.tvbs.com.tw/travel/354478",
+     "https://www.newtaipeimarket.ntpc.gov.tw/upload/13/2022030113551594074.pdf"
+    ],
+    "opened": 3
+   }
+  },
+  "大湖公園": {
+   "attraction": {
+    "score": 0.7,
+    "text": "大湖公園錦帶橋、白鷺鷥山步道",
+    "sure": "中",
+    "sources": [
+     "https://www.travel.taipei/en/attraction/details/529",
+     "https://smiletaiwan.cw.com.tw/article/1050"
+    ],
+    "opened": 0
+   },
+   "family": {
+    "score": 0.8,
+    "text": "湖山六號公園消防車遊戲場、大湖公園草坪",
+    "sure": "高",
+    "sources": [
+     "https://play4u.gov.taipei/News_Content.aspx?n=4773608F226124D4&sms=7B56BA5392EB632C&s=7A9A669D0EF1585D",
+     "https://travel.yam.com/article/123302"
+    ],
+    "opened": 2
+   }
+  },
+  "關渡": {
+   "attraction": {
+    "score": 0.8,
+    "text": "關渡宮、關渡自然公園",
+    "sure": "高",
+    "sources": [
+     "https://www.taiwan.net.tw/m1.aspx?sNo=0001090&id=237",
+     "https://www.kuantu.org.tw/GDT_C_07.html"
+    ],
+    "opened": 2
+   },
+   "family": {
+    "score": 0.7,
+    "text": "關渡自然公園賞鳥、河濱自行車道",
+    "sure": "中",
+    "sources": [
+     "https://smiletaiwan.cw.com.tw/article/7488",
+     "https://gd-park.org.tw/sites/gd-park.org.tw/files/att/關渡自然公園到園交通指引-201203修.pdf"
+    ],
+    "opened": 0
+   }
+  },
+  "南港展覽館": {
+   "attraction": {
+    "score": 0.6,
+    "text": "南港展覽館展覽和演唱會",
+    "sure": "高",
+    "sources": [
+     "https://news.tvbs.com.tw/life/4003174",
+     "https://supertaste.tvbs.com.tw/food/346977"
+    ],
+    "opened": 2
+   },
+   "family": {
+    "score": 0.8,
+    "text": "KidZania 兒童職業體驗、LaLaport 南港",
+    "sure": "中",
+    "sources": [
+     "https://www.mirrormedia.mg/external/mirrordaily_99936",
+     "https://www.nownews.com/news/6891355"
+    ],
+    "opened": 2
+   },
+   "food": {
+    "score": 0.7,
+    "text": "LaLaport 南港美食街和主題餐廳",
+    "sure": "高",
+    "sources": [
+     "https://city.gvm.com.tw/article/118950",
+     "https://supertaste.tvbs.com.tw/food/346977"
+    ],
+    "opened": 2
+   },
+   "nightlife": {
+    "score": 0.5,
+    "text": "LaLaport 威秀影城、展覽館演唱會",
+    "sure": "中",
+    "sources": [
+     "https://www.nownews.com/news/6660162",
+     "https://supertaste.tvbs.com.tw/food/346977"
+    ],
+    "opened": 2
+   },
+   "shopping": {
+    "score": 0.8,
+    "text": "LaLaport 南港，約 300 家店",
+    "sure": "高",
+    "sources": [
+     "https://city.gvm.com.tw/article/118950",
+     "https://www.nownews.com/news/6661171"
+    ],
+    "opened": 2
+   }
+  },
+  "頂溪": {
+   "attraction": {
+    "score": 0.5,
+    "text": "韓國街（中興街）、樂華夜市",
+    "sure": "高",
+    "sources": [
+     "https://tour.ntpc.gov.tw/zh-tw/attraction/Detail?wnd_id=60&id=110194"
+    ],
+    "opened": 1
+   },
+   "food": {
+    "score": 0.8,
+    "text": "樂華夜市、阿爸の芋圓、宋朝",
+    "sure": "高",
+    "sources": [
+     "https://newtaipei.travel/zh-tw/tour/1018",
+     "https://margaret.tw/michelin-2021/",
+     "https://supertaste.tvbs.com.tw/travel/358024"
+    ],
+    "opened": 3
+   },
+   "nightlife": {
+    "score": 0.6,
+    "text": "樂華夜市",
+    "sure": "高",
+    "sources": [
+     "https://supertaste.tvbs.com.tw/travel/358024",
+     "https://www.hk01.com/旅遊/60401136/台北周邊-新北樂華夜市10大美食-手工現做蝦仁羹-老字號雪花冰"
+    ],
+    "opened": 2
+   },
+   "shopping": {
+    "score": 0.6,
+    "text": "韓國街韓貨服飾、樂華夜市",
+    "sure": "高",
+    "sources": [
+     "https://tour.ntpc.gov.tw/zh-tw/attraction/Detail?wnd_id=60&id=110194",
+     "https://smiletaiwan.cw.com.tw/article/1615"
+    ],
+    "opened": 1
+   }
+  },
+  "景美": {
+   "attraction": {
+    "score": 0.5,
+    "text": "仙跡岩步道、景美集應廟",
+    "sure": "中",
+    "sources": [
+     "https://smiletaiwan.cw.com.tw/article/6735",
+     "https://smiletaiwan.cw.com.tw/article/3258"
+    ],
+    "opened": 0
+   },
+   "family": {
+    "score": 0.4,
+    "text": "仙跡岩步道，海拔約 144 公尺",
+    "sure": "中",
+    "sources": [
+     "https://smiletaiwan.cw.com.tw/article/3258"
+    ],
+    "opened": 0
+   },
+   "food": {
+    "score": 0.7,
+    "text": "景美夜市：雙管四神湯、米粉湯",
+    "sure": "高",
+    "sources": [
+     "https://supertaste.tvbs.com.tw/food/347636",
+     "https://bunnyann.tw/lala07/"
+    ],
+    "opened": 2
+   },
+   "nightlife": {
+    "score": 0.5,
+    "text": "景美夜市",
+    "sure": "高",
+    "sources": [
+     "https://supertaste.tvbs.com.tw/food/347636",
+     "https://bunnyann.tw/lala07/"
+    ],
+    "opened": 2
+   },
+   "shopping": {
+    "score": 0.5,
+    "text": "景美市場、景美夜市服飾攤",
+    "sure": "中",
+    "sources": [
+     "https://www-ws.gov.taipei/001/Upload/409/relfile/18308/114786/286327d2-1792-4d2a-8e18-cf48aa7813b3.pdf",
+     "https://smiletaiwan.cw.com.tw/article/6735"
+    ],
+    "opened": 1
+   }
+  },
+  "南勢角": {
+   "attraction": {
+    "score": 0.5,
+    "text": "華新街緬甸街、興南夜市",
+    "sure": "高",
+    "sources": [
+     "https://smiletaiwan.cw.com.tw/article/1615",
+     "https://newtaipei.travel/zh-tw/tour/107"
+    ],
+    "opened": 1
+   },
+   "food": {
+    "score": 0.8,
+    "text": "華新街緬甸小吃、興南夜市",
+    "sure": "高",
+    "sources": [
+     "https://newtaipei.travel/zh-tw/diary/detail/2841",
+     "https://supertaste.tvbs.com.tw/food/347133",
+     "https://media.taiwan.net.tw/zh-tw/portal/poi/details/c1_382000000a_402920"
+    ],
+    "opened": 2
+   },
+   "nightlife": {
+    "score": 0.5,
+    "text": "興南夜市",
+    "sure": "中",
+    "sources": [
+     "https://media.taiwan.net.tw/zh-tw/portal/poi/details/c1_382000000a_402920"
+    ],
+    "opened": 0
+   }
+  },
+  "江子翠": {
+   "attraction": {
+    "score": 0.4,
+    "text": "板橋蝴蝶公園花海（季節性）",
+    "sure": "中",
+    "sources": [
+     "https://www.storm.mg/article/276005",
+     "https://supertaste.tvbs.com.tw/travel/354532"
+    ],
+    "opened": 2
+   },
+   "food": {
+    "score": 0.6,
+    "text": "筒仔米糕、早午餐、平價小吃",
+    "sure": "高",
+    "sources": [
+     "https://supertaste.tvbs.com.tw/food/341035",
+     "https://gofunit.com/江子翠美食/"
+    ],
+    "opened": 2
+   },
+   "nightlife": {
+    "score": 0.6,
+    "text": "老串角居酒屋、大村武串燒居酒屋、老八風居酒屋",
+    "sure": "高",
+    "sources": [
+     "https://travel.yam.com/article/123764",
+     "https://travel.yam.com/article/131228",
+     "https://vocus.cc/article/68783e6efd897800017a68f9"
+    ],
+    "opened": 3
+   }
+  },
+  "幸福": {
+   "attraction": {
+    "score": 0.4,
+    "text": "中港大排河廊、仁愛里彩繪巷",
+    "sure": "中",
+    "sources": [
+     "https://supertaste.tvbs.com.tw/hot/321465",
+     "https://supertaste.tvbs.com.tw/travel/346924"
+    ],
+    "opened": 2
+   }
+  },
+  "南港": {
+   "attraction": {
+    "score": 0.7,
+    "text": "臺北流行音樂中心、瓶蓋工廠",
+    "sure": "高",
+    "sources": [
+     "https://city.gvm.com.tw/article/73228",
+     "https://www.thenewslens.com/article/119990"
+    ],
+    "opened": 2
+   },
+   "family": {
+    "score": 0.5,
+    "text": "CITYLINK 南港店",
+    "sure": "中",
+    "sources": [
+     "https://travel.taipei/en/attraction/details/3697"
+    ],
+    "opened": 0
+   },
+   "food": {
+    "score": 0.7,
+    "text": "CITYLINK 南港店餐廳、站前小吃",
+    "sure": "高",
+    "sources": [
+     "https://supertaste.tvbs.com.tw/food/347590",
+     "https://travel.taipei/en/attraction/details/3697"
+    ],
+    "opened": 1
+   },
+   "nightlife": {
+    "score": 0.6,
+    "text": "臺北流行音樂中心演出、喜樂時代影城",
+    "sure": "中",
+    "sources": [
+     "https://city.gvm.com.tw/article/73228"
+    ],
+    "opened": 1
+   },
+   "shopping": {
+    "score": 0.7,
+    "text": "CITYLINK 南港店、蔦屋書店",
+    "sure": "高",
+    "sources": [
+     "https://travel.taipei/en/attraction/details/3697",
+     "https://supertaste.tvbs.com.tw/food/347590"
+    ],
+    "opened": 1
+   }
+  },
+  "石牌": {
+   "attraction": {
+    "score": 0.6,
+    "text": "軍艦岩步道、櫻花崗公園",
+    "sure": "中",
+    "sources": [
+     "https://smiletaiwan.cw.com.tw/article/5786",
+     "https://uptogo.com.tw/旅遊/石牌一日遊/"
+    ],
+    "opened": 0
+   },
+   "family": {
+    "score": 0.5,
+    "text": "共融遊戲場、軍艦岩步道",
+    "sure": "中",
+    "sources": [
+     "https://uptogo.com.tw/旅遊/石牌有什麼好玩？/"
+    ],
+    "opened": 0
+   },
+   "food": {
+    "score": 0.7,
+    "text": "石牌夜市、彈芽麵",
+    "sure": "高",
+    "sources": [
+     "https://supertaste.tvbs.com.tw/food/338981",
+     "https://news.tvbs.com.tw/travel/2455083"
+    ],
+    "opened": 2
+   },
+   "nightlife": {
+    "score": 0.5,
+    "text": "石牌夜市、蔦燒日式居酒屋",
+    "sure": "中",
+    "sources": [
+     "https://news.tvbs.com.tw/travel/1919815",
+     "https://supertaste.tvbs.com.tw/food/338981",
+     "https://www.dcard.tw/f/food/p/261585399"
+    ],
+    "opened": 2
+   },
+   "shopping": {
+    "score": 0.5,
+    "text": "石牌自強市場",
+    "sure": "中",
+    "sources": [
+     "https://supertaste.tvbs.com.tw/food/325161"
+    ],
+    "opened": 1
+   }
+  },
+  "永安市場": {
+   "attraction": {
+    "score": 0.5,
+    "text": "四號公園",
+    "sure": "中",
+    "sources": [
+     "https://uptogo.com.tw/美食/四號公園美食/"
+    ],
+    "opened": 0
+   },
+   "family": {
+    "score": 0.7,
+    "text": "四號公園、國立臺灣圖書館",
+    "sure": "高",
+    "sources": [
+     "https://uptogo.com.tw/美食/四號公園美食/",
+     "https://www.bella.tw/articles/travel&foodies/25417"
+    ],
+    "opened": 1
+   },
+   "food": {
+    "score": 0.6,
+    "text": "永安市場蔥油餅、早午餐店",
+    "sure": "高",
+    "sources": [
+     "https://travel.yam.com/Article.aspx?sn=112397",
+     "https://www.bella.tw/articles/travel&foodies/25417"
+    ],
+    "opened": 1
+   },
+   "shopping": {
+    "score": 0.5,
+    "text": "比漾廣場、永安公有零售市場",
+    "sure": "中",
+    "sources": [
+     "https://uptogo.com.tw/?p=1758643",
+     "https://www.sinyi.com.tw/buy/house/5490UL"
+    ],
+    "opened": 1
+   },
+   "nightlife": {
+    "score": 0.6,
+    "text": "海神弄局餐酒 Bar、老串角居酒屋永和店",
+    "sure": "高",
+    "sources": [
+     "https://travel.yam.com/article/134549",
+     "https://travel.yam.com/article/126329"
+    ],
+    "opened": 2
+   }
+  },
+  "海山": {
+   "food": {
+    "score": 0.6,
+    "text": "正宗岡山羊肉、員山排骨",
+    "sure": "高",
+    "sources": [
+     "https://supertaste.tvbs.com.tw/hot/341924",
+     "https://uptogo.com.tw/美食/土城吃什麼？/"
+    ],
+    "opened": 1
+   }
+  },
+  "芝山": {
+   "attraction": {
+    "score": 0.7,
+    "text": "芝山岩、惠濟宮",
+    "sure": "高",
+    "sources": [
+     "https://supertaste.tvbs.com.tw/travel/316256",
+     "https://smiletaiwan.cw.com.tw/article/5691"
+    ],
+    "opened": 1
+   },
+   "family": {
+    "score": 0.5,
+    "text": "芝山岩步道、外雙溪河濱公園",
+    "sure": "中",
+    "sources": [
+     "https://supertaste.tvbs.com.tw/travel/316256"
+    ],
+    "opened": 1
+   },
+   "food": {
+    "score": 0.7,
+    "text": "芝山站異國料理、日式串燒",
+    "sure": "高",
+    "sources": [
+     "https://supertaste.tvbs.com.tw/hot/335577",
+     "https://smiletaiwan.cw.com.tw/article/5691"
+    ],
+    "opened": 1
+   },
+   "shopping": {
+    "score": 0.7,
+    "text": "SOGO 天母店",
+    "sure": "高",
+    "sources": [
+     "https://city.gvm.com.tw/article/110739",
+     "https://udn.com/news/story/7270/9575434"
+    ],
+    "opened": 2
+   },
+   "nightlife": {
+    "score": 0.5,
+    "text": "鳥哲日式燒物、溫德德國啤酒",
+    "sure": "中",
+    "sources": [
+     "https://supertaste.tvbs.com.tw/hot/335577"
+    ],
+    "opened": 1
+   }
+  },
+  "亞東醫院": {
+   "food": {
+    "score": 0.4,
+    "text": "早午餐店",
+    "sure": "中",
+    "sources": [
+     "https://gofunit.com/%E6%9D%BF%E6%A9%8B%E6%97%A9%E5%8D%88%E9%A4%90/"
+    ],
+    "opened": 1
+   }
+  },
+  "南京三民": {
+   "attraction": {
+    "score": 0.5,
+    "text": "民生社區、富錦街",
+    "sure": "中",
+    "sources": [
+     "https://money.udn.com/money/story/123060/9494839"
+    ],
+    "opened": 1
+   },
+   "food": {
+    "score": 0.7,
+    "text": "民生社區小吃、南京三民站宵夜",
+    "sure": "高",
+    "sources": [
+     "https://www.bella.tw/articles/travel&foodies/25695",
+     "https://money.udn.com/money/story/123060/9494839"
+    ],
+    "opened": 2
+   },
+   "shopping": {
+    "score": 0.5,
+    "text": "富錦街選物店",
+    "sure": "中",
+    "sources": [
+     "https://money.udn.com/money/story/123060/9494839"
+    ],
+    "opened": 1
+   },
+   "nightlife": {
+    "score": 0.5,
+    "text": "閑閑餐酒館、灶咖 Bar & Bistro",
+    "sure": "高",
+    "sources": [
+     "https://travel.yam.com/article/136368",
+     "https://en.footinder.app/places/64596b12897f57a35dc00390"
+    ],
+    "opened": 2
+   }
+  },
+  "景安": {
+   "food": {
+    "score": 0.6,
+    "text": "臭豆腐、泰式料理、芋頭米粉湯",
+    "sure": "高",
+    "sources": [
+     "https://supertaste.tvbs.com.tw/food/347469",
+     "https://today.line.me/tw/v2/article/pJJeel"
+    ],
+    "opened": 2
+   }
+  },
+  "永春": {
+   "food": {
+    "score": 0.7,
+    "text": "永春市場、虎林街小吃",
+    "sure": "高",
+    "sources": [
+     "https://smiletaiwan.cw.com.tw/article/6902",
+     "https://supertaste.tvbs.com.tw/pack/342831"
+    ],
+    "opened": 1
+   },
+   "shopping": {
+    "score": 0.5,
+    "text": "永春市場二樓週末二手市集",
+    "sure": "中",
+    "sources": [
+     "https://smiletaiwan.cw.com.tw/article/6902"
+    ],
+    "opened": 0
+   },
+   "nightlife": {
+    "score": 0.5,
+    "text": "夜問永春串燒居酒屋、梨谷韓式烤肉和燒酒",
+    "sure": "中",
+    "sources": [
+     "https://uptogo.com.tw/美食/永春站餐廳/",
+     "https://travel.yam.com/article/129431"
+    ],
+    "opened": 1
+   }
+  },
+  "大坪林": {
+   "family": {
+    "score": 0.6,
+    "text": "裕隆城木育森林",
+    "sure": "高",
+    "sources": [
+     "https://blog.104.com.tw/xindian-yuloncity-new-open/",
+     "https://today.line.me/tw/v2/article/l2z59XW"
+    ],
+    "opened": 2
+   },
+   "food": {
+    "score": 0.7,
+    "text": "小同安麵食館、大坪林餐廳",
+    "sure": "高",
+    "sources": [
+     "https://supertaste.tvbs.com.tw/pack/347087",
+     "https://today.line.me/tw/v2/article/KPvXl0"
+    ],
+    "opened": 2
+   },
+   "nightlife": {
+    "score": 0.5,
+    "text": "肉道場、H&W 餐酒館",
+    "sure": "中",
+    "sources": [
+     "https://today.line.me/tw/v2/article/KPvXl0",
+     "https://today.line.me/tw/v2/article/9XVO3V",
+     "https://today.line.me/tw/v2/article/zGpYzj"
+    ],
+    "opened": 2
+   },
+   "shopping": {
+    "score": 0.7,
+    "text": "裕隆城、誠品生活新店",
+    "sure": "高",
+    "sources": [
+     "https://www.beauty321.com/post/57645",
+     "https://news.tvbs.com.tw/travel/2240183"
+    ],
+    "opened": 2
+   }
+  },
+  "中山國小": {
+   "food": {
+    "score": 0.8,
+    "text": "晴光市場、雙城街夜市、黃記魯肉飯",
+    "sure": "高",
+    "sources": [
+     "https://supertaste.tvbs.com.tw/food/343029",
+     "https://supertaste.tvbs.com.tw/food/343273",
+     "https://dinelog.com.tw/guides/bib-gourmand-taiwan-2026"
+    ],
+    "opened": 3
+   },
+   "nightlife": {
+    "score": 0.7,
+    "text": "雙城街夜市、Sappho Live 爵士酒吧",
+    "sure": "高",
+    "sources": [
+     "https://supertaste.tvbs.com.tw/food/343029",
+     "https://supertaste.tvbs.com.tw/food/343273",
+     "https://www.setn.com/news/413695",
+     "https://www.nownews.com/news/6869560"
+    ],
+    "opened": 4
+   },
+   "shopping": {
+    "score": 0.4,
+    "text": "晴光市場",
+    "sure": "中",
+    "sources": [
+     "https://supertaste.tvbs.com.tw/food/343029"
+    ],
+    "opened": 1
+   }
+  },
+  "港墘": {
+   "family": {
+    "score": 0.7,
+    "text": "大港墘公園共融遊戲場",
+    "sure": "高",
+    "sources": [
+     "https://travel.yam.com/article/133488",
+     "https://uptogo.com.tw/戶外活動/大港墘公園/"
+    ],
+    "opened": 1
+   },
+   "food": {
+    "score": 0.7,
+    "text": "737巷小吃",
+    "sure": "高",
+    "sources": [
+     "https://smiletaiwan.cw.com.tw/article/2719",
+     "https://supertaste.tvbs.com.tw/food/342945"
+    ],
+    "opened": 1
+   },
+   "nightlife": {
+    "score": 0.5,
+    "text": "Lazy Point 餐酒館",
+    "sure": "中",
+    "sources": [
+     "https://today.line.me/tw/v2/article/vze0wl",
+     "https://www.dcard.tw/@tourruby0530/post/259276372"
+    ],
+    "opened": 1
+   }
+  },
+  "台電大樓": {
+   "attraction": {
+    "score": 0.5,
+    "text": "師大夜市",
+    "sure": "高",
+    "sources": [
+     "https://travel.yam.com/article/129885",
+     "https://bunnyann.tw/?p=139114"
+    ],
+    "opened": 2
+   },
+   "food": {
+    "score": 0.8,
+    "text": "師大夜市、龍泉街小吃",
+    "sure": "高",
+    "sources": [
+     "https://travel.yam.com/article/129885",
+     "https://bunnyann.tw/?p=139114"
+    ],
+    "opened": 2
+   },
+   "nightlife": {
+    "score": 0.7,
+    "text": "師大夜市、女巫店、23 Public 精釀啤酒",
+    "sure": "中",
+    "sources": [
+     "https://travel.yam.com/article/129885",
+     "https://bunnyann.tw/?p=139114",
+     "https://wanderlog.com/place/details/1479500/23-public--craft-beer-精醸吧",
+     "https://city.gvm.com.tw/article/101016"
+    ],
+    "opened": 4
+   },
+   "shopping": {
+    "score": 0.6,
+    "text": "師大夜市服飾店",
+    "sure": "高",
+    "sources": [
+     "https://www.marieclaire.com.tw/fashion/feature/47555",
+     "https://travel.yam.com/article/129885"
+    ],
+    "opened": 2
+   }
+  },
+  "後山埤": {
+   "food": {
+    "score": 0.6,
+    "text": "永吉涼麵、珍好鍋貼、玉成街小吃",
+    "sure": "高",
+    "sources": [
+     "https://n.yam.com/Article/20241014216263",
+     "https://uptogo.com.tw/美食/玉成街美食/"
+    ],
+    "opened": 1
+   },
+   "shopping": {
+    "score": 0.8,
+    "text": "五分埔成衣商圈、CITYLINK 松山店",
+    "sure": "高",
+    "sources": [
+     "https://udn.com/news/story/120910/6802437",
+     "https://uptogo.com.tw/?p=1727812",
+     "https://en.wikipedia.org/wiki/Citylink_(Taiwanese_shopping_malls)"
+    ],
+    "opened": 2
+   },
+   "nightlife": {
+    "score": 0.4,
+    "text": "梨谷韓式烤肉和燒酒",
+    "sure": "中",
+    "sources": [
+     "https://travel.yam.com/article/129431"
+    ],
+    "opened": 1
+   }
+  },
+  "昆陽": {
+   "attraction": {
+    "score": 0.7,
+    "text": "臺北流行音樂中心、瓶蓋工廠",
+    "sure": "高",
+    "sources": [
+     "https://www.thenewslens.com/article/119990",
+     "https://smiletaiwan.cw.com.tw/article/6537"
+    ],
+    "opened": 1
+   },
+   "food": {
+    "score": 0.4,
+    "text": "昆陽站周邊小吃",
+    "sure": "中",
+    "sources": [
+     "https://uptogo.com.tw/美食/昆陽站美食/"
+    ],
+    "opened": 0
+   },
+   "nightlife": {
+    "score": 0.6,
+    "text": "臺北流行音樂中心演出",
+    "sure": "中",
+    "sources": [
+     "https://www.thenewslens.com/article/119990"
+    ],
+    "opened": 1
+   }
+  },
+  "七張": {
+   "family": {
+    "score": 0.6,
+    "text": "裕隆城木育森林",
+    "sure": "高",
+    "sources": [
+     "https://blog.104.com.tw/xindian-yuloncity-new-open/",
+     "https://today.line.me/tw/v2/article/l2z59XW"
+    ],
+    "opened": 2
+   },
+   "food": {
+    "score": 0.6,
+    "text": "小樂天餃子館、裕隆城餐廳",
+    "sure": "高",
+    "sources": [
+     "https://supertaste.tvbs.com.tw/pack/347087",
+     "https://www.beauty321.com/post/57645"
+    ],
+    "opened": 2
+   },
+   "nightlife": {
+    "score": 0.4,
+    "text": "裕隆城威秀影城",
+    "sure": "中",
+    "sources": [
+     "https://www.beauty321.com/post/57645"
+    ],
+    "opened": 1
+   },
+   "shopping": {
+    "score": 0.7,
+    "text": "裕隆城、誠品生活新店",
+    "sure": "高",
+    "sources": [
+     "https://www.beauty321.com/post/57645",
+     "https://news.tvbs.com.tw/travel/2240183"
+    ],
+    "opened": 2
+   }
+  },
+  "紅樹林": {
+   "attraction": {
+    "score": 0.7,
+    "text": "紅樹林生態步道、淡水河岸",
+    "sure": "高",
+    "sources": [
+     "https://www.taiwan.net.tw/m1.aspx?id=10597&sNo=0001091",
+     "https://supertaste.tvbs.com.tw/amp/pack/343900"
+    ],
+    "opened": 2
+   },
+   "family": {
+    "score": 0.7,
+    "text": "紅樹林生態步道、河濱自行車道",
+    "sure": "高",
+    "sources": [
+     "https://www.taiwan.net.tw/m1.aspx?id=10597&sNo=0001091",
+     "https://supertaste.tvbs.com.tw/amp/pack/343900"
+    ],
+    "opened": 2
+   }
+  },
+  "科技大樓": {
+   "food": {
+    "score": 0.6,
+    "text": "安東市場海鮮麵、復興南路清粥小菜、甜點店",
+    "sure": "高",
+    "sources": [
+     "https://travel.yam.com/article/110823",
+     "https://www.dcard.tw/f/food/p/257973919",
+     "https://supertaste.tvbs.com.tw/food/326755",
+     "https://travel.yam.com/article/123734"
+    ],
+    "opened": 3
+   },
+   "nightlife": {
+    "score": 0.5,
+    "text": "復興南路清粥小菜宵夜",
+    "sure": "中",
+    "sources": [
+     "https://travel.yam.com/article/110823"
+    ],
+    "opened": 1
+   },
+   "shopping": {
+    "score": 0.6,
+    "text": "遠企購物中心、安東市場",
+    "sure": "高",
+    "sources": [
+     "https://page.line.me/the_mall",
+     "https://www.dcard.tw/@handwrite520/post/260783018",
+     "https://supertaste.tvbs.com.tw/food/326755",
+     "https://travel.yam.com/article/123734"
+    ],
+    "opened": 3
+   }
+  },
+  "頂埔": {
+   "family": {
+    "score": 0.6,
+    "text": "聖瑪莉丹麥麵包莊園觀光工廠",
+    "sure": "中",
+    "sources": [
+     "https://supertaste.tvbs.com.tw/kids/360236"
+    ],
+    "opened": 1
+   },
+   "food": {
+    "score": 0.5,
+    "text": "越南河粉、工業區烏醋麵",
+    "sure": "中",
+    "sources": [
+     "https://supertaste.tvbs.com.tw/food/360236"
+    ],
+    "opened": 1
+   }
+  },
+  "蘆洲": {
+   "attraction": {
+    "score": 0.6,
+    "text": "蘆洲李宅、湧蓮寺",
+    "sure": "高",
+    "sources": [
+     "https://supertaste.tvbs.com.tw/travel/308962",
+     "https://www.cw.com.tw/article/5128045"
+    ],
+    "opened": 1
+   },
+   "food": {
+    "score": 0.7,
+    "text": "蘆洲切仔麵、廟口夜市",
+    "sure": "高",
+    "sources": [
+     "https://bunnyann.tw/?p=132255",
+     "https://supertaste.tvbs.com.tw/travel/308962"
+    ],
+    "opened": 2
+   },
+   "nightlife": {
+    "score": 0.5,
+    "text": "蘆洲廟口夜市、MK 燒烤居酒屋",
+    "sure": "中",
+    "sources": [
+     "https://bunnyann.tw/?p=132255",
+     "https://vocus.cc/article/656d3da3fd897800019ef656"
+    ],
+    "opened": 2
+   },
+   "shopping": {
+    "score": 0.3,
+    "text": "永平公有零售市場",
+    "sure": "中",
+    "sources": [
+     "https://www.newtaipeimarket.ntpc.gov.tw/upload/13/2022030113551594074.pdf"
+    ],
+    "opened": 1
+   }
+  },
+  "中山國中": {
+   "family": {
+    "score": 0.6,
+    "text": "榮星花園公園",
+    "sure": "高",
+    "sources": [
+     "https://uptogo.com.tw/美食/榮星花園美食/",
+     "https://vocus.cc/article/5ecf233bfd89780001f26716"
+    ],
+    "opened": 1
+   },
+   "attraction": {
+    "score": 0.4,
+    "text": "榮星花園公園",
+    "sure": "中",
+    "sources": [
+     "https://vocus.cc/article/5ecf233bfd89780001f26716"
+    ],
+    "opened": 1
+   },
+   "food": {
+    "score": 0.5,
+    "text": "榮星花園周邊餐廳",
+    "sure": "中",
+    "sources": [
+     "https://uptogo.com.tw/美食/榮星花園美食/"
+    ],
+    "opened": 0
+   }
+  },
+  "三和國中": {
+   "food": {
+    "score": 0.5,
+    "text": "三和路小吃",
+    "sure": "中",
+    "sources": [
+     "https://uptogo.com.tw/美食/三和路美食/"
+    ],
+    "opened": 0
+   }
+  },
+  "西湖": {
+   "food": {
+    "score": 0.5,
+    "text": "西湖商圈連鎖餐廳、手搖飲",
+    "sure": "中",
+    "sources": [
+     "https://newtalk.tw/news/view/2023-09-22/889527",
+     "https://www.nownews.com/news/5650599"
+    ],
+    "opened": 2
+   },
+   "nightlife": {
+    "score": 0.5,
+    "text": "幸和殿居酒屋、沿岸一氣串燒",
+    "sure": "中",
+    "sources": [
+     "https://supertaste.tvbs.com.tw/food/338190",
+     "https://www.foodnext.net/life/recipes/dinner/paper/5852823248"
+    ],
+    "opened": 2
+   }
+  },
+  "明德": {
+   "family": {
+    "score": 0.6,
+    "text": "悠遊磺溪遊戲場",
+    "sure": "中",
+    "sources": [
+     "https://supertaste.tvbs.com.tw/hot/335686"
+    ],
+    "opened": 1
+   },
+   "food": {
+    "score": 0.4,
+    "text": "明德站周邊餐廳",
+    "sure": "中",
+    "sources": [
+     "https://gofunit.com/北投美食-｜北投吃什麼北投必吃美食點點名！/"
+    ],
+    "opened": 1
+   },
+   "shopping": {
+    "score": 0.5,
+    "text": "SOGO 天母店",
+    "sure": "中",
+    "sources": [
+     "https://city.gvm.com.tw/article/110739",
+     "https://udn.com/news/story/7270/9575434"
+    ],
+    "opened": 2
+   }
+  },
+  "輔大": {
+   "food": {
+    "score": 0.6,
+    "text": "514巷小吃、羊肉飯",
+    "sure": "高",
+    "sources": [
+     "https://www.bella.tw/articles/travel&foodies/26529",
+     "https://supertaste.tvbs.com.tw/hot/333638"
+    ],
+    "opened": 2
+   }
+  },
+  "徐匯中學": {
+   "food": {
+    "score": 0.5,
+    "text": "蘆洲廟口夜市",
+    "sure": "中",
+    "sources": [
+     "https://bunnyann.tw/?p=132255"
+    ],
+    "opened": 1
+   },
+   "nightlife": {
+    "score": 0.4,
+    "text": "蘆洲廟口夜市",
+    "sure": "中",
+    "sources": [
+     "https://bunnyann.tw/?p=132255"
+    ],
+    "opened": 1
+   },
+   "shopping": {
+    "score": 0.6,
+    "text": "徐匯廣場",
+    "sure": "中",
+    "sources": [
+     "https://en.wikipedia.org/wiki/St._Ignatius_Plaza"
+    ],
+    "opened": 1
+   }
+  },
+  "新店區公所": {
+   "family": {
+    "score": 0.6,
+    "text": "瑠公公園共融遊戲場",
+    "sure": "中",
+    "sources": [
+     "https://supertaste.tvbs.com.tw/asia/321771"
+    ],
+    "opened": 1
+   },
+   "food": {
+    "score": 0.7,
+    "text": "超人鱸魚",
+    "sure": "高",
+    "sources": [
+     "https://newtaipei.travel/zh-tw/tour/1018",
+     "https://margaret.tw/michelin-2021/"
+    ],
+    "opened": 2
+   }
+  },
+  "三重國小": {
+   "food": {
+    "score": 0.7,
+    "text": "三和夜市、龍門胡椒餅",
+    "sure": "高",
+    "sources": [
+     "https://supertaste.tvbs.com.tw/amp/food/319308",
+     "https://travel.yam.com/article/139351"
+    ],
+    "opened": 1
+   },
+   "nightlife": {
+    "score": 0.6,
+    "text": "三和夜市",
+    "sure": "高",
+    "sources": [
+     "https://travel.yam.com/article/139351",
+     "https://www.hk01.com/旅遊/60324804/新北美食-三重三和夜市500台幣實測7家店-蚵仔煎-滷蛋白-泡泡冰"
+    ],
+    "opened": 1
+   }
+  },
+  "萬芳醫院": {
+   "attraction": {
+    "score": 0.4,
+    "text": "仙跡岩步道",
+    "sure": "中",
+    "sources": [
+     "https://smiletaiwan.cw.com.tw/article/6735"
+    ],
+    "opened": 0
+   },
+   "food": {
+    "score": 0.6,
+    "text": "福鼎湯包店、萬芳商圈小吃",
+    "sure": "高",
+    "sources": [
+     "https://supertaste.tvbs.com.tw/pack/347192",
+     "https://bunnyann.tw/mucha/"
+    ],
+    "opened": 2
+   }
+  },
+  "三民高中": {
+   "attraction": {
+    "score": 0.5,
+    "text": "湧蓮寺、蘆洲廟口商圈",
+    "sure": "中",
+    "sources": [
+     "https://bunnyann.tw/?p=132255"
+    ],
+    "opened": 1
+   },
+   "food": {
+    "score": 0.7,
+    "text": "蘆洲切仔麵、廟口夜市",
+    "sure": "高",
+    "sources": [
+     "https://supertaste.tvbs.com.tw/food/309937",
+     "https://bunnyann.tw/?p=132255"
+    ],
+    "opened": 2
+   },
+   "nightlife": {
+    "score": 0.5,
+    "text": "蘆洲廟口夜市",
+    "sure": "中",
+    "sources": [
+     "https://bunnyann.tw/?p=132255"
+    ],
+    "opened": 1
+   }
+  },
+  "新莊": {
+   "attraction": {
+    "score": 0.7,
+    "text": "新莊廟街、慈祐宮",
+    "sure": "高",
+    "sources": [
+     "https://travel.yam.com/article/122489",
+     "https://www.cw.com.tw/article/5130280"
+    ],
+    "opened": 1
+   },
+   "food": {
+    "score": 0.7,
+    "text": "新莊廟街小吃、老字號糕餅店",
+    "sure": "高",
+    "sources": [
+     "https://supertaste.tvbs.com.tw/food/358026",
+     "https://travel.yam.com/article/122489"
+    ],
+    "opened": 2
+   },
+   "nightlife": {
+    "score": 0.6,
+    "text": "新莊廟街夜市、摩多居酒屋",
+    "sure": "中",
+    "sources": [
+     "https://supertaste.tvbs.com.tw/food/358026",
+     "https://travel.yam.com/article/115923"
+    ],
+    "opened": 2
+   },
+   "shopping": {
+    "score": 0.5,
+    "text": "新莊第一市場",
+    "sure": "中",
+    "sources": [
+     "https://news.ltn.com.tw/news/life/paper/1776658",
+     "https://news.ltn.com.tw/news/life/breakingnews/5623715"
+    ],
+    "opened": 2
+   }
+  },
+  "迴龍": {
+   "attraction": {
+    "score": 0.5,
+    "text": "樂生療養院舊院區",
+    "sure": "高",
+    "sources": [
+     "https://news.ltn.com.tw/news/society/paper/1368840",
+     "https://www.gvm.com.tw/article/17947"
+    ],
+    "opened": 2
+   },
+   "food": {
+    "score": 0.4,
+    "text": "迴龍站周邊小吃",
+    "sure": "中",
+    "sources": [
+     "https://today.line.me/tw/v2/article/6v5o0w"
+    ],
+    "opened": 1
+   },
+   "nightlife": {
+    "score": 0.4,
+    "text": "柒息地串燒居酒屋",
+    "sure": "中",
+    "sources": [
+     "https://uptogo.com.tw/美食/新莊串燒/"
+    ],
+    "opened": 0
+   }
+  },
+  "台北橋": {
+   "attraction": {
+    "score": 0.6,
+    "text": "空軍三重一村",
+    "sure": "高",
+    "sources": [
+     "https://supertaste.tvbs.com.tw/hot/354730",
+     "https://travel.yam.com/article/139236"
+    ],
+    "opened": 1
+   },
+   "family": {
+    "score": 0.6,
+    "text": "空軍三重一村",
+    "sure": "高",
+    "sources": [
+     "https://supertaste.tvbs.com.tw/hot/354730",
+     "https://travel.yam.com/article/139236"
+    ],
+    "opened": 1
+   },
+   "food": {
+    "score": 0.7,
+    "text": "三和夜市、三重小吃",
+    "sure": "高",
+    "sources": [
+     "https://bunnyann.tw/triple-eating-guide/",
+     "https://supertaste.tvbs.com.tw/amp/food/319308"
+    ],
+    "opened": 2
+   },
+   "nightlife": {
+    "score": 0.6,
+    "text": "三和夜市",
+    "sure": "中",
+    "sources": [
+     "https://travel.yam.com/article/139351",
+     "https://uptogo.com.tw/旅遊/台北橋站景點？/"
+    ],
+    "opened": 0
+   },
+   "shopping": {
+    "score": 0.3,
+    "text": "重新公有零售市場、中央公有零售市場",
+    "sure": "中",
+    "sources": [
+     "https://www.newtaipeimarket.ntpc.gov.tw/upload/13/2022030113551594074.pdf"
+    ],
+    "opened": 1
+   }
+  },
+  "小南門": {
+   "attraction": {
+    "score": 0.8,
+    "text": "臺北植物園、國立歷史博物館",
+    "sure": "高",
+    "sources": [
+     "https://supertaste.tvbs.com.tw/food/359119",
+     "https://smiletaiwan.cw.com.tw/article/6596"
+    ],
+    "opened": 1
+   },
+   "family": {
+    "score": 0.7,
+    "text": "臺北植物園",
+    "sure": "高",
+    "sources": [
+     "https://supertaste.tvbs.com.tw/food/359119",
+     "https://blog.udn.com/jkt19813/178082221"
+    ],
+    "opened": 2
+   },
+   "food": {
+    "score": 0.5,
+    "text": "南機場夜市",
+    "sure": "中",
+    "sources": [
+     "https://supertaste.tvbs.com.tw/food/359119"
+    ],
+    "opened": 1
+   },
+   "nightlife": {
+    "score": 0.4,
+    "text": "南機場夜市",
+    "sure": "中",
+    "sources": [
+     "https://supertaste.tvbs.com.tw/food/359119"
+    ],
+    "opened": 1
+   }
+  },
+  "菜寮": {
+   "food": {
+    "score": 0.7,
+    "text": "光興腿庫、店小二",
+    "sure": "高",
+    "sources": [
+     "https://margaret.tw/michelin-2021/",
+     "https://travel.yam.com/article/139236"
+    ],
+    "opened": 1
+   },
+   "shopping": {
+    "score": 0.3,
+    "text": "光明公有零售市場",
+    "sure": "中",
+    "sources": [
+     "https://www.newtaipeimarket.ntpc.gov.tw/upload/13/2022030113551594074.pdf"
+    ],
+    "opened": 1
+   }
+  },
+  "三重": {
+   "attraction": {
+    "score": 0.6,
+    "text": "新北大都會公園、辰光橋",
+    "sure": "高",
+    "sources": [
+     "https://travel.yam.com/place/11342",
+     "https://travel.yam.com/article/112555"
+    ],
+    "opened": 2
+   },
+   "family": {
+    "score": 0.7,
+    "text": "幸福水漾公園共融遊戲場",
+    "sure": "高",
+    "sources": [
+     "https://blog.udn.com/hw1123/16945747",
+     "https://uptogo.com.tw/旅遊/台灣旅遊/三重水漾公園/"
+    ],
+    "opened": 1
+   },
+   "food": {
+    "score": 0.5,
+    "text": "CITYLINK 三重店餐廳",
+    "sure": "高",
+    "sources": [
+     "https://supertaste.tvbs.com.tw/food/357768",
+     "https://city.gvm.com.tw/article/126598"
+    ],
+    "opened": 2
+   },
+   "shopping": {
+    "score": 0.6,
+    "text": "重新橋觀光市集、CITYLINK 三重店",
+    "sure": "高",
+    "sources": [
+     "https://supertaste.tvbs.com.tw/food/357768",
+     "https://city.gvm.com.tw/article/126598",
+     "https://supertaste.tvbs.com.tw/food/348349",
+     "https://news.ltn.com.tw/news/life/breakingnews/5594808"
+    ],
+    "opened": 4
+   }
+  },
+  "六張犁": {
+   "attraction": {
+    "score": 0.5,
+    "text": "富陽自然生態公園",
+    "sure": "中",
+    "sources": [
+     "https://ctee.com.tw/house/highlights/508423.html"
+    ],
+    "opened": 0
+   },
+   "food": {
+    "score": 0.7,
+    "text": "臨江街夜市",
+    "sure": "高",
+    "sources": [
+     "https://www.funtime.com.tw/blog/funtime/tonghua-night-market",
+     "https://supertaste.tvbs.com.tw/food/347874"
+    ],
+    "opened": 2
+   },
+   "nightlife": {
+    "score": 0.6,
+    "text": "臨江街夜市",
+    "sure": "高",
+    "sources": [
+     "https://www.funtime.com.tw/blog/funtime/tonghua-night-market",
+     "https://supertaste.tvbs.com.tw/food/347874"
+    ],
+    "opened": 2
+   },
+   "shopping": {
+    "score": 0.6,
+    "text": "遠企購物中心",
+    "sure": "中",
+    "sources": [
+     "https://page.line.me/the_mall",
+     "https://www.dcard.tw/@handwrite520/post/260783018"
+    ],
+    "opened": 1
+   }
+  },
+  "內湖": {
+   "attraction": {
+    "score": 0.5,
+    "text": "內湖公民會館、梘頭福德祠、碧湖公園（較遠）",
+    "sure": "中",
+    "sources": [
+     "https://www.cna.com.tw/news/aloc/201803010185.aspx",
+     "https://smiletaiwan.cw.com.tw/article/6556",
+     "https://uptogo.com.tw/汽機車/內湖公民會館交通？/"
+    ],
+    "opened": 1
+   },
+   "food": {
+    "score": 0.6,
+    "text": "湖光市場小吃、大佳牛雜湯、CITYLINK 內湖店餐廳",
+    "sure": "中",
+    "sources": [
+     "https://smiletaiwan.cw.com.tw/article/6729",
+     "https://uptogo.com.tw/美食/大佳牛雜湯/",
+     "https://www.mirrormedia.mg/story/20180329bus001",
+     "https://www.dcard.tw/f/food/p/260637113"
+    ],
+    "opened": 1
+   },
+   "family": {
+    "score": 0.6,
+    "text": "成功公園綠地高塔溜滑梯",
+    "sure": "中",
+    "sources": [
+     "https://travel.yam.com/article/125509"
+    ],
+    "opened": 1
+   },
+   "shopping": {
+    "score": 0.6,
+    "text": "CITYLINK 內湖店、湖光市場",
+    "sure": "高",
+    "sources": [
+     "https://en.wikipedia.org/wiki/Citylink_(Taiwanese_shopping_malls)",
+     "https://www.mirrormedia.mg/story/20180329bus001",
+     "https://smiletaiwan.cw.com.tw/article/6729"
+    ],
+    "opened": 2
+   },
+   "nightlife": {
+    "score": 0.4,
+    "text": "串居留居酒屋",
+    "sure": "中",
+    "sources": [
+     "https://opentable.co.uk/restaurant/profile/187166"
+    ],
+    "opened": 0
+   }
+  },
+  "萬隆": {
+   "food": {
+    "score": 0.5,
+    "text": "萬隆街小吃、早午餐店",
+    "sure": "中",
+    "sources": [
+     "https://uptogo.com.tw/美食/萬隆美食/"
+    ],
+    "opened": 0
+   },
+   "attraction": {
+    "score": 0.6,
+    "text": "文山森林公園",
+    "sure": "高",
+    "sources": [
+     "https://www.cool3c.com/article/175817",
+     "https://supertaste.tvbs.com.tw/travel/335934"
+    ],
+    "opened": 1
+   },
+   "family": {
+    "score": 0.7,
+    "text": "文山森林公園趣探險之丘溜滑梯",
+    "sure": "高",
+    "sources": [
+     "https://www.cool3c.com/article/175817",
+     "https://supertaste.tvbs.com.tw/travel/335934"
+    ],
+    "opened": 1
+   }
+  },
+  "大直": {
+   "food": {
+    "score": 0.5,
+    "text": "大直餐廳、豆花店",
+    "sure": "中",
+    "sources": [
+     "https://supertaste.tvbs.com.tw/food/346730"
+    ],
+    "opened": 1
+   }
+  },
+  "竹圍": {
+   "attraction": {
+    "score": 0.5,
+    "text": "金色水岸自行車道",
+    "sure": "中",
+    "sources": [
+     "https://news.tvbs.com.tw/ttalk/1757619",
+     "https://n.yam.com/Article/20260516574230"
+    ],
+    "opened": 2
+   },
+   "family": {
+    "score": 0.5,
+    "text": "河濱自行車道",
+    "sure": "中",
+    "sources": [
+     "https://news.tvbs.com.tw/ttalk/1757619",
+     "https://n.yam.com/Article/20260516574230"
+    ],
+    "opened": 2
+   },
+   "shopping": {
+    "score": 0.4,
+    "text": "竹圍市場",
+    "sure": "中",
+    "sources": [
+     "https://smiletaiwan.cw.com.tw/article/4004"
+    ],
+    "opened": 0
+   },
+   "nightlife": {
+    "score": 0.4,
+    "text": "蔦燒日式居酒屋",
+    "sure": "中",
+    "sources": [
+     "https://www.dcard.tw/f/food/p/261585399"
+    ],
+    "opened": 0
+   }
+  },
+  "東湖": {
+   "attraction": {
+    "score": 0.5,
+    "text": "樂活公園夜櫻（春季）",
+    "sure": "中",
+    "sources": [
+     "https://travel.yam.com/article/133791"
+    ],
+    "opened": 0
+   },
+   "family": {
+    "score": 0.6,
+    "text": "樂活公園、內溝溪步道",
+    "sure": "高",
+    "sources": [
+     "https://travel.yam.com/article/133791",
+     "https://www.funliday.com/clairetravel/journals/44931"
+    ],
+    "opened": 1
+   },
+   "food": {
+    "score": 0.5,
+    "text": "東湖小吃、拉麵店",
+    "sure": "中",
+    "sources": [
+     "https://travel.yam.com/article/129927"
+    ],
+    "opened": 1
+   },
+   "shopping": {
+    "score": 0.5,
+    "text": "東湖市場、東湖路商店",
+    "sure": "中",
+    "sources": [
+     "https://www-ws.gov.taipei/001/Upload/409/relfile/18308/114786/45d964db-b960-429d-8a8b-de3fdb654481.pdf",
+     "https://ctee.com.tw/house/highlights/250320.html"
+    ],
+    "opened": 1
+   },
+   "nightlife": {
+    "score": 0.4,
+    "text": "哈拉影城",
+    "sure": "中",
+    "sources": [
+     "https://travel.taipei/en/attraction/details/3698"
+    ],
+    "opened": 0
+   }
+  },
+  "丹鳳": {
+   "food": {
+    "score": 0.4,
+    "text": "丹鳳站周邊小吃",
+    "sure": "中",
+    "sources": [
+     "https://today.line.me/tw/v2/article/6v5o0w"
+    ],
+    "opened": 1
+   }
+  },
+  "葫洲": {
+   "food": {
+    "score": 0.4,
+    "text": "麵匡匡拉麵食堂",
+    "sure": "中",
+    "sources": [
+     "https://today.line.me/tw/v3/article/60r3v1X"
+    ],
+    "opened": 1
+   }
+  },
+  "土城": {
+   "attraction": {
+    "score": 0.6,
+    "text": "斬龍山遺址文化公園、土城藝文館",
+    "sure": "高",
+    "sources": [
+     "https://bunnyann.tw/bunnyann277/",
+     "https://newtaipei.travel/en/attractions/detail/403530",
+     "https://www.cw.com.tw/article/5127302"
+    ],
+    "opened": 2
+   },
+   "family": {
+    "score": 0.7,
+    "text": "斬龍山遺址文化公園沙坑和戲水區、土城國民運動中心",
+    "sure": "高",
+    "sources": [
+     "https://bunnyann.tw/bunnyann277/",
+     "https://supertaste.tvbs.com.tw/travel/305465"
+    ],
+    "opened": 2
+   },
+   "food": {
+    "score": 0.6,
+    "text": "央二巷滷肉飯",
+    "sure": "中",
+    "sources": [
+     "https://supertaste.tvbs.com.tw/food/325186"
+    ],
+    "opened": 1
+   },
+   "shopping": {
+    "score": 0.6,
+    "text": "土城日月光廣場、土城公有零售市場",
+    "sure": "高",
+    "sources": [
+     "https://ec.ltn.com.tw/article/breakingnews/2499985",
+     "https://www.leju.com.tw/page_blog/view/249",
+     "https://www.newtaipeimarket.ntpc.gov.tw/upload/13/2022030113551594074.pdf"
+    ],
+    "opened": 2
+   },
+   "nightlife": {
+    "score": 0.5,
+    "text": "土城秀泰影城",
+    "sure": "高",
+    "sources": [
+     "https://news.tvbs.com.tw/life/962161",
+     "https://bella.tw/articles/movies&culture/16588"
+    ],
+    "opened": 2
+   }
+  },
+  "永寧": {
+   "attraction": {
+    "score": 0.2,
+    "text": "承天禪寺（較遠）、桐花公園（較遠）",
+    "sure": "高",
+    "sources": [
+     "https://www.nownews.com/news/3366174",
+     "https://kikinote.net/59247",
+     "https://www.taiwannews.com.tw/zh/news/5685750"
+    ],
+    "opened": 2
+   },
+   "family": {
+    "score": 0.6,
+    "text": "永寧廣場親子跑酷遊戲場",
+    "sure": "中",
+    "sources": [
+     "https://udn.com/news/story/7323/9340352"
+    ],
+    "opened": 1
+   },
+   "food": {
+    "score": 0.5,
+    "text": "青青餐廳、五八壽司、韋美咖啡",
+    "sure": "中",
+    "sources": [
+     "https://uptogo.com.tw/美食/永寧站附近美食/"
+    ],
+    "opened": 0
+   },
+   "shopping": {
+    "score": 0.4,
+    "text": "大全聯土城店",
+    "sure": "中",
+    "sources": [
+     "https://www.cna.com.tw/news/afe/202507170076.aspx"
+    ],
+    "opened": 1
+   }
+  },
+  "奇岩": {
+   "attraction": {
+    "score": 0.7,
+    "text": "農禪寺水月道場",
+    "sure": "高",
+    "sources": [
+     "https://travel.yam.com/article/111943",
+     "https://today.line.me/tw/v2/article/k7vl1Z"
+    ],
+    "opened": 2
+   },
+   "food": {
+    "score": 0.5,
+    "text": "張吳記什錦麵",
+    "sure": "中",
+    "sources": [
+     "https://supertaste.tvbs.com.tw/food/338167"
+    ],
+    "opened": 1
+   }
+  },
+  "南港軟體園區": {
+   "family": {
+    "score": 0.8,
+    "text": "KidZania 兒童職業體驗、LaLaport 南港",
+    "sure": "中",
+    "sources": [
+     "https://city.gvm.com.tw/article/134473",
+     "https://www.mirrormedia.mg/external/mirrordaily_99936"
+    ],
+    "opened": 2
+   },
+   "food": {
+    "score": 0.7,
+    "text": "LaLaport 南港餐廳、南軟園區餐廳",
+    "sure": "高",
+    "sources": [
+     "https://supertaste.tvbs.com.tw/hot/321739",
+     "https://uptogo.com.tw/?p=797089"
+    ],
+    "opened": 1
+   },
+   "nightlife": {
+    "score": 0.5,
+    "text": "LaLaport 威秀影城",
+    "sure": "中",
+    "sources": [
+     "https://www.nownews.com/news/6660162"
+    ],
+    "opened": 1
+   },
+   "shopping": {
+    "score": 0.8,
+    "text": "LaLaport 南港，約 300 家店",
+    "sure": "高",
+    "sources": [
+     "https://city.gvm.com.tw/article/118950",
+     "https://uptogo.com.tw/?p=797089"
+    ],
+    "opened": 1
+   }
+  },
+  "唭哩岸": {
+   "attraction": {
+    "score": 0.6,
+    "text": "軍艦岩步道",
+    "sure": "高",
+    "sources": [
+     "https://smiletaiwan.cw.com.tw/article/8216",
+     "https://supertaste.tvbs.com.tw/travel/337148"
+    ],
+    "opened": 1
+   }
+  },
+  "文德": {
+   "attraction": {
+    "score": 0.7,
+    "text": "碧湖公園、郭子儀紀念堂",
+    "sure": "高",
+    "sources": [
+     "https://smiletaiwan.cw.com.tw/article/6556",
+     "https://n.yam.com/Article/20210322804400"
+    ],
+    "opened": 1
+   },
+   "family": {
+    "score": 0.6,
+    "text": "碧湖公園兒童遊樂場",
+    "sure": "高",
+    "sources": [
+     "https://blog.udn.com/hw1123/6430159",
+     "https://smiletaiwan.cw.com.tw/article/6556"
+    ],
+    "opened": 1
+   },
+   "food": {
+    "score": 0.6,
+    "text": "737巷小吃、文德黃昏市場",
+    "sure": "高",
+    "sources": [
+     "https://supertaste.tvbs.com.tw/food/342945",
+     "https://smiletaiwan.cw.com.tw/article/2719"
+    ],
+    "opened": 1
+   }
+  },
+  "先嗇宮": {
+   "attraction": {
+    "score": 0.6,
+    "text": "先嗇宮",
+    "sure": "高",
+    "sources": [
+     "https://www.nownews.com/news/3252050",
+     "https://udn.com/news/story/7323/9559983"
+    ],
+    "opened": 2
+   }
+  },
+  "木柵": {
+   "family": {
+    "score": 0.5,
+    "text": "木柵公園",
+    "sure": "中",
+    "sources": [
+     "https://bunnyann.tw/mucha/"
+    ],
+    "opened": 1
+   },
+   "food": {
+    "score": 0.6,
+    "text": "木柵市場水煎包、手切滷肉飯",
+    "sure": "中",
+    "sources": [
+     "https://supertaste.tvbs.com.tw/pack/347192"
+    ],
+    "opened": 1
+   }
+  },
+  "頭前庄": {
+   "attraction": {
+    "score": 0.6,
+    "text": "新莊廟街、新月橋",
+    "sure": "高",
+    "sources": [
+     "https://www.cw.com.tw/article/5130280",
+     "https://today.line.me/tw/v3/article/gzREn98"
+    ],
+    "opened": 1
+   },
+   "food": {
+    "score": 0.7,
+    "text": "新莊廟街小吃",
+    "sure": "高",
+    "sources": [
+     "https://supertaste.tvbs.com.tw/food/358026",
+     "https://www.cw.com.tw/article/5130280"
+    ],
+    "opened": 1
+   },
+   "nightlife": {
+    "score": 0.5,
+    "text": "新莊廟街夜市",
+    "sure": "中",
+    "sources": [
+     "https://supertaste.tvbs.com.tw/food/358026"
+    ],
+    "opened": 1
+   }
+  },
+  "麟光": {
+   "attraction": {
+    "score": 0.6,
+    "text": "富陽自然生態公園",
+    "sure": "中",
+    "sources": [
+     "https://smiletaiwan.cw.com.tw/article/9715",
+     "https://smiletaiwan.cw.com.tw/article/2826"
+    ],
+    "opened": 0
+   },
+   "family": {
+    "score": 0.6,
+    "text": "富陽自然生態公園",
+    "sure": "中",
+    "sources": [
+     "https://smiletaiwan.cw.com.tw/article/9715",
+     "https://smiletaiwan.cw.com.tw/article/2826"
+    ],
+    "opened": 0
+   }
+  },
+  "復興崗": {
+   "attraction": {
+    "score": 0.6,
+    "text": "北投社三層崎公園",
+    "sure": "高",
+    "sources": [
+     "https://travel.yam.com/article/122362",
+     "https://travel.yam.com/article/118041"
+    ],
+    "opened": 2
+   },
+   "family": {
+    "score": 0.7,
+    "text": "台北捷運北投會館體驗營",
+    "sure": "高",
+    "sources": [
+     "https://supertaste.tvbs.com.tw/kids/341766",
+     "https://supertaste.tvbs.com.tw/pack/341778"
+    ],
+    "opened": 2
+   },
+   "food": {
+    "score": 0.5,
+    "text": "粟家牛肉麵稻香店、邱記台越美食",
+    "sure": "中",
+    "sources": [
+     "https://uptogo.com.tw/美食/粟家牛肉麵/",
+     "https://n.yam.com/Article/20260318878339"
+    ],
+    "opened": 1
+   }
+  },
+  "小碧潭": {
+   "family": {
+    "score": 0.5,
+    "text": "陽光運動園區",
+    "sure": "中",
+    "sources": [
+     "https://supertaste.tvbs.com.tw/hot/321154"
+    ],
+    "opened": 1
+   },
+   "food": {
+    "score": 0.5,
+    "text": "京站小碧潭店美食街",
+    "sure": "高",
+    "sources": [
+     "https://supertaste.tvbs.com.tw/travel/319998",
+     "https://n.yam.com/Article/20200304559474"
+    ],
+    "opened": 2
+   },
+   "shopping": {
+    "score": 0.6,
+    "text": "京站小碧潭店",
+    "sure": "高",
+    "sources": [
+     "https://supertaste.tvbs.com.tw/travel/319998",
+     "https://n.yam.com/Article/20200304559474"
+    ],
+    "opened": 2
+   }
+  },
+  "辛亥": {
+   "attraction": {
+    "score": 0.6,
+    "text": "文山森林公園",
+    "sure": "高",
+    "sources": [
+     "https://supertaste.tvbs.com.tw/travel/335934",
+     "https://www.cool3c.com/article/175817"
+    ],
+    "opened": 1
+   },
+   "family": {
+    "score": 0.7,
+    "text": "文山森林公園趣探險之丘溜滑梯",
+    "sure": "高",
+    "sources": [
+     "https://supertaste.tvbs.com.tw/travel/335934",
+     "https://www.cool3c.com/article/175817",
+     "https://www.chinatimes.com/realtimenews/20230710000004-260421"
+    ],
+    "opened": 2
+   },
+   "food": {
+    "score": 0.4,
+    "text": "長生塩人拉麵",
+    "sure": "中",
+    "sources": [
+     "https://fooday.app/en/spots/faNVeH4PYWC3nThHycdue4"
+    ],
+    "opened": 0
+   }
+  },
+  "忠義": {
+   "attraction": {
+    "score": 0.6,
+    "text": "行天宮北投分宮、忠義山步道",
+    "sure": "高",
+    "sources": [
+     "https://smiletaiwan.cw.com.tw/article/5981",
+     "https://gofunit.com/%e5%8c%97%e6%8a%95%e4%b8%80%e6%97%a5%e9%81%8a/"
+    ],
+    "opened": 1
+   }
+  },
+  "萬芳社區": {
+   "food": {
+    "score": 0.4,
+    "text": "台式居酒屋",
+    "sure": "中",
+    "sources": [
+     "https://supertaste.tvbs.com.tw/pack/347192"
+    ],
+    "opened": 1
+   },
+   "nightlife": {
+    "score": 0.4,
+    "text": "台式居酒屋",
+    "sure": "中",
+    "sources": [
+     "https://supertaste.tvbs.com.tw/pack/347192"
+    ],
+    "opened": 1
+   }
+  },
+  "十四張": {
+   "attraction": {
+    "score": 0.6,
+    "text": "白色恐怖景美紀念園區",
+    "sure": "中",
+    "sources": [
+     "https://n.yam.com/Article/20200805847824",
+     "https://udn.com/news/story/6845/9767329"
+    ],
+    "opened": 2
+   },
+   "family": {
+    "score": 0.6,
+    "text": "陽光運動園區",
+    "sure": "中",
+    "sources": [
+     "https://bonjourvivi.com/%E6%8D%B7%E9%81%8B%E7%92%B0%E7%8B%80%E7%B7%9A%E7%BE%8E%E9%A3%9F%E6%99%AF%E9%BB%9E/"
+    ],
+    "opened": 1
+   },
+   "food": {
+    "score": 0.4,
+    "text": "旭達豆漿店",
+    "sure": "中",
+    "sources": [
+     "https://metrobites.app/%E7%92%B0%E7%8B%80%E7%B7%9A/%E6%8D%B7%E9%81%8B%E7%92%B0%E7%8B%80%E7%B7%9A%E5%B0%8F%E5%90%83"
+    ],
+    "opened": 1
+   }
+  },
+  "秀朗橋": {
+   "food": {
+    "score": 0.6,
+    "text": "蔡家牛肉麵",
+    "sure": "高",
+    "sources": [
+     "https://margaret.tw/michelin-2021/",
+     "https://www.ctwant.com/article/33907/"
+    ],
+    "opened": 2
+   }
+  },
+  "景平": {
+   "food": {
+    "score": 0.5,
+    "text": "智光黃昏市場小吃",
+    "sure": "高",
+    "sources": [
+     "https://pekoblog.tw/post-47209145/",
+     "https://www.ctwant.com/article/33907/"
+    ],
+    "opened": 2
+   }
+  },
+  "中和": {
+   "attraction": {
+    "score": 0.4,
+    "text": "枋寮老街",
+    "sure": "中",
+    "sources": [
+     "https://today.line.me/tw/v2/article/YNm8VN"
+    ],
+    "opened": 1
+   },
+   "shopping": {
+    "score": 0.5,
+    "text": "好市多、迪卡儂、萬家福中和店",
+    "sure": "中",
+    "sources": [
+     "https://today.line.me/tw/v2/article/pJJeel",
+     "https://www.ctwant.com/article/33907/",
+     "https://wantrich.chinatimes.com/news/20260625900370-420501",
+     "https://www.businessweekly.com.tw/business/blog/3021831"
+    ],
+    "opened": 3
+   }
+  },
+  "橋和": {
+   "family": {
+    "score": 0.5,
+    "text": "員山公園",
+    "sure": "中",
+    "sources": [
+     "https://newtaipei.travel/file/1847"
+    ],
+    "opened": 0
+   }
+  },
+  "中原": {
+   "family": {
+    "score": 0.7,
+    "text": "員山公園彩色溜滑梯",
+    "sure": "高",
+    "sources": [
+     "https://n.yam.com/Article/20200228912717",
+     "https://supertaste.tvbs.com.tw/hot/321154"
+    ],
+    "opened": 2
+   }
+  },
+  "板新": {
+   "family": {
+    "score": 0.4,
+    "text": "板橋第一運動場",
+    "sure": "中",
+    "sources": [
+     "https://www.chinatimes.com/fashion/20180820001632-263904"
+    ],
+    "opened": 0
+   },
+   "food": {
+    "score": 0.5,
+    "text": "炭吉郎居酒屋、黑咖哩專賣店",
+    "sure": "中",
+    "sources": [
+     "https://supertaste.tvbs.com.tw/food/337334",
+     "https://uptogo.com.tw/美食/板橋板新路美食/"
+    ],
+    "opened": 1
+   },
+   "shopping": {
+    "score": 0.7,
+    "text": "板橋大遠百",
+    "sure": "高",
+    "sources": [
+     "https://supertaste.tvbs.com.tw/food/346697"
+    ],
+    "opened": 1
+   },
+   "nightlife": {
+    "score": 0.6,
+    "text": "炭吉郎居酒屋",
+    "sure": "中",
+    "sources": [
+     "https://supertaste.tvbs.com.tw/food/337334",
+     "https://uptogo.com.tw/美食/日式料理/新埔居酒屋/"
+    ],
+    "opened": 1
+   }
+  },
+  "新埔民生": {
+   "food": {
+    "score": 0.7,
+    "text": "大碗公當歸羊肉、新埔站小吃",
+    "sure": "高",
+    "sources": [
+     "https://newtaipei.travel/zh-tw/tour/1018",
+     "https://margaret.tw/michelin-2021/"
+    ],
+    "opened": 2
+   },
+   "nightlife": {
+    "score": 0.5,
+    "text": "老串角居酒屋、大村武串燒居酒屋",
+    "sure": "中",
+    "sources": [
+     "https://travel.yam.com/article/123764",
+     "https://travel.yam.com/article/131228"
+    ],
+    "opened": 2
+   }
+  },
+  "新北產業園區": {
+   "family": {
+    "score": 0.6,
+    "text": "宏匯廣場享樂園",
+    "sure": "中",
+    "sources": [
+     "https://udn.com/news/story/7270/9529166"
+    ],
+    "opened": 1
+   },
+   "food": {
+    "score": 0.6,
+    "text": "宏匯廣場餐廳",
+    "sure": "中",
+    "sources": [
+     "https://supertaste.tvbs.com.tw/hot/325736"
+    ],
+    "opened": 1
+   },
+   "nightlife": {
+    "score": 0.5,
+    "text": "新莊思源夜市、宏匯廣場 Zepp 演出",
+    "sure": "中",
+    "sources": [
+     "https://supertaste.tvbs.com.tw/hot/325736",
+     "https://news.tvbs.com.tw/travel/2541377"
+    ],
+    "opened": 2
+   },
+   "shopping": {
+    "score": 0.6,
+    "text": "宏匯廣場",
+    "sure": "中",
+    "sources": [
+     "https://supertaste.tvbs.com.tw/hot/325736"
+    ],
+    "opened": 1
+   }
+  }
+ }
+}

@@ -23,7 +23,7 @@
 | PageRank 和到站人次的比較 | `src/lib/arrivals.ts` |
 | 推薦理由 | `src/home/reason.ts` |
 | 一天的熱門度句子 | `src/lib/heat.ts` |
-| 41 站特色 | `src/data/features-en.json`，中文原文對英文 |
+| 車站特色 | `src/data/features-en.json`，中文原文對英文 |
 
 前五個檔的英文和中文用同一個型別，少翻一句，型別檢查會報錯。推薦方法整頁是文章，改中文時英文要一起改：`test_pages.mjs` 會比對兩份的段落、表格和數字。出現新的連假種類時，先在 `ranges.ts` 補英文名，沒補會停止建置。改了某一站的中文特色，要同時改 `features-en.json`，再執行：
 
@@ -73,5 +73,7 @@ node scripts/export_station_info.mjs
 | 成都楊桃冰 | Chengdu Road star fruit ice |
 | 赤峰街、條通 | Chifeng Street、Tiaotong |
 | 北門（承恩門）、台北郵局、大稻埕碼頭 | North Gate (Cheng'en Gate)、Taipei Post Office、Dadaocheng Wharf |
+
+2026-12-25 補上的 78 站特色，英文由中文逐句翻譯，店家和地點的英文名還沒有逐一對過官方名稱，也還沒給專案作者看。
 
 網站的英文名 Shunlu 是「順路」的拼音，還沒查商標。

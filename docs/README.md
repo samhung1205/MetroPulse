@@ -15,6 +15,7 @@
 | 舊版：呼叫後端介面 | [API 參考](reference/api.md) |
 | 了解 PageRank 與推薦計分 | [研究與推薦方法](research/recommendation-method.md) |
 | 比較 Personalized PageRank 和其他「特別常去」算法 | [離線比較](research/personalized-pagerank-2026-12-23.md) |
+| 查車站特色的評分標準和來源 | [車站特色](research/station-features.md) |
 | 比較三套推薦公式、PageRank 和到站人次 | [公式比較](research/formula-comparison-2026-12-22.md) |
 | 舊版 D1：額度檢查和匯入停止條件 | [D1 額度檢查](operations/d1-budget.md) |
 | 更新新版網站的月份資料 | [每月更新](operations/monthly-update.md) |

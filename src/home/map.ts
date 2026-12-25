@@ -42,7 +42,7 @@ const wide = (c: string) => /[ijlI.,/' -]/.test(c) ? .32 : /[ftr]/.test(c) ? .4 
 /** 圖上的字。兩行的站名以 y 為中心上下排開。 */
 export const written = (text: string, x: number) => { const rows = text.split('\n'); return rows.length < 2 ? esc(text) : rows.map((t, i) => `<tspan x="${x.toFixed(1)}" dy="${i ? 1.05 : -.52}em">${esc(t)}</tspan>`).join(''); };
 
-export function createMap(names: Record<string, { codes: string[]; features?: unknown }>, label: (name: string) => string = n => n, long = false) {
+export function createMap(names: Record<string, { codes: string[]; checked?: string }>, label: (name: string) => string = n => n, long = false) {
   const stations: MapStation[] = Object.entries(names).map(([name, s]) => {
     const [x, y] = coords[s.codes.find(c => coords[c])!];
     const [dx, dy, anchor] = offsets[s.codes.find(c => offsets[c])!];
@@ -52,7 +52,8 @@ export function createMap(names: Record<string, { codes: string[]; features?: un
   const nameOf = new Map(Object.entries(names).flatMap(([name, s]) => s.codes.map(c => [c, name] as const)));
   const change = (name: string) => new Set(names[name].codes.map(c => c.replace(/\d.*/, ''))).size > 1;
   const weight = (name: string) => ENDS.has(name) ? 2 : change(name) ? 1 : 0;
-  const major = new Set(stations.filter(s => weight(s.name) || names[s.name].features).map(s => s.name));
+  // 先寫轉乘站、端點和原本就有特色的 41 站。後來依網路資料補的 78 站有 checked，全部先寫會太擠。
+  const major = new Set(stations.filter(s => weight(s.name) || !names[s.name].checked).map(s => s.name));
   const point = (code: string) => { const s = at.get(nameOf.get(code)!)!; return s.x + ',' + s.y; };
 
   // --- Labels: numbered stations first, each at its first free side. Ordinary names only where they fit.

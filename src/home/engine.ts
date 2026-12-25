@@ -35,7 +35,7 @@ export interface TotalData {
 export type OdData = Record<DayKind, ByPeriod<number[]>>;
 /** /data/station-info.json */
 export interface StationInfo {
-  stations: Record<string, { en: string; also?: string; codes: string[]; features?: Record<string, [number, string]> }>;
+  stations: Record<string, { en: string; also?: string; codes: string[]; checked?: string; features?: Record<string, [number, string]> }>;
 }
 
 export interface Pick extends RecommendationResult {
