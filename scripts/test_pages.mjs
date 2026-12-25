@@ -37,7 +37,7 @@ for (const [name, s] of Object.entries(info)) for (const code of s.codes) {
   assert(html.includes(`data-station="${escape(name)}"`) && s.codes.every(c => html.includes('>' + c + '</span>')))
   assert.deepEqual([...shown].sort(), noted(s).map(escape).sort())
   const none = Object.entries(s.features).filter(([, f]) => !f[1]).map(([k]) => KIND[k])
-  assert(Object.values(s.features).every(f => f[1] ? f[0] > (s.checked ? .2 : 0) : f[0] === .2)); assert(s.checked || !none.length, name)
+  assert(Object.values(s.features).every(f => f[1] ? f[0] > (s.checked && !f[1].includes("（較遠）") ? .2 : 0) : f[0] === .2)); assert(s.checked || !none.length, name)
   const line = html.match(/沒有查到代表性的地點：([^<]*)</)?.[1].split('、') ?? (html.includes('五種特色都沒有查到') ? Object.values(KIND).filter(k => none.includes(k)) : [])
   assert.deepEqual(line.sort(), none.sort(), name); assert.equal(html.includes('依 2026 年 12 月查到的網路資料整理'), !!s.checked)
   if (s.checked && code === s.codes[0]) checked++

@@ -28,7 +28,7 @@ export function stationInfo() {
   const web = JSON.parse(readFileSync('src/data/station-features.json', 'utf8'))
   for (const [name, found] of Object.entries(web.stations)) {
     assert(stations[name] && !stations[name].features, name); assert(Object.keys(found).every(k => KINDS.includes(k)), name)
-    for (const f of Object.values(found)) assert(f.score > NOT_FOUND && f.score <= 1 && f.text && f.sources.length && f.sources.every(u => u.startsWith('https://')), name + ' ' + f.text)
+    for (const f of Object.values(found)) assert((f.score > NOT_FOUND || f.score === NOT_FOUND && f.text.split("、").every(t => t.includes("（較遠）"))) && f.score <= 1 && f.text && f.sources.length && f.sources.every(u => u.startsWith('https://')), name + ' ' + f.text)
     stations[name].checked = web.checked
     stations[name].features = Object.fromEntries(KINDS.map(k => [k, found[k] ? [found[k].score, found[k].text] : [NOT_FOUND, '']]))
   }
