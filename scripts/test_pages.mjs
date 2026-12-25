@@ -9,15 +9,17 @@ import { bundle } from './local_app.mjs'
 const read = f => readFileSync(f, 'utf8'), json = f => JSON.parse(read(f))
 const { module: { X, dayOf, describeDay, describePeak, middle, peakOf, ridge } } = await bundle('src/lib/heat.ts')
 const { module: { renderCity } } = await bundle('src/city/page.ts')
+const { module: { city: cityWords } } = await bundle('src/city/words.ts'), { module: { words } } = await bundle('src/home/words.ts')
 const { module: { STATION_CODES, renderStation } } = await bundle('src/station/page.ts')
 const { module: { ranksOf } } = await bundle('src/home/engine.ts')
 const { module: { HOME_DAYS, HOME_MONTH, HOME_PERIODS, hoursLabel } } = await bundle('src/home/page.ts')
 const total = json('public/data/total/stations.json'), info = json('public/data/station-info.json').stations
-const PERIODS = HOME_PERIODS.map(p => p[0]), HOURS = HOME_PERIODS.map(hoursLabel)
+const PERIODS = HOME_PERIODS.map(p => p[0]), HOURS = HOME_PERIODS.map(hoursLabel), HOURS_EN = words.en.periods.map(cityWords.en.hours)
+assert.deepEqual(words.zh.periods.map(cityWords.zh.hours), HOURS); assert.deepEqual([HOURS_EN[0], HOURS_EN[1], HOURS_EN[5]], ['Early morning 7:00–9:00', 'Late morning 9:00–12:00', 'Night 19:00–23:00'])
 const NO_ARRIVALS = ['大坪林', '十四張', '秀朗橋', '景平', '中和', '橋和', '中原', '板新', '新埔民生', '幸福', '新北產業園區', '廣慈/奉天宮']
 
 // 1. The bundles are current, read static files only, and carry no place data, fixed ranking or minutes.
-for (const [file, want] of [[CITY, ['/?', '/city', '/data/station-info.json', '/data/total/od/', '/data/total/stations.json', '/en', '/study']], [STATION, ['/?', '/city', '/data/station-info', '/data/total/od/', '/data/total/stations.json', '/en', '/study']]]) {
+for (const [file, want] of [[CITY, ['/?', '/city', '/data/station-info', '/data/total/od/', '/data/total/stations.json', '/en', '/study']], [STATION, ['/?', '/city', '/data/station-info', '/data/total/od/', '/data/total/stations.json', '/en', '/study']]]) {
   const js = await pageJs(file)
   assert.equal(read(file), js.text)
   assert.deepEqual([...new Set(js.text.match(/["'`]\/[a-z?][^"'`\s]*/g).map(u => u.slice(1).replace(/\$\{.*/, '')))].sort(), want)
@@ -54,6 +56,13 @@ for (const [name, s] of Object.entries(info)) {
   }
 }
 
+// The city page in both languages
+for (const [html, code] of [[renderCity(), 'zh'], [renderCity('en'), 'en']]) {
+  for (const [lang, path] of [['zh-Hant-TW', '/city'], ['en', '/en/city']]) assert(html.includes(`<link rel="alternate" hreflang="${lang}" href="https://metro-go.pages.dev${path}">`), code)
+  assert.match(html, code === 'en' ? /not live crowding/ : /不是即時人潮/)
+}
+assert.doesNotMatch(renderCity('en').replace(/<(\w+)[^>]*lang="zh-Hant-TW"[^>]*>.*?<\/\1>/gs, ''), chinese)
+
 // 3. The day: the same heat as the recommendation, the total's ranks, and nothing for stations without arrivals or with fewer days.
 let lack
 for (const [kind] of HOME_DAYS) {
@@ -67,6 +76,8 @@ for (const [kind] of HOME_DAYS) {
     assert.deepEqual(day.rank, PERIODS.map(p => data.rank[p][i])); assert.equal(peakOf(day), hi); assert(middle(day) > X[0] && middle(day) < X[5])
     const say = describeDay(day), peak = describePeak(day, HOURS)
     assert(peak.includes(HOURS[hi]) && peak.includes(HOURS[lo]) && peak.includes(`全路網第 ${day.rank[hi]} 名`) && peak.includes(`平均高 ${Math.round((day.heat[hi] - 1) * 100)}%`))
+    const peakEn = describePeak(day, HOURS_EN, 'en'); assert(/^it is most popular .*\.$/.test(peakEn) && !/undefined|NaN|null|[\u2e80-\u9fff]/.test(peakEn), peakEn)
+    assert(peakEn.includes(`(${HOURS_EN[hi].match(/\d.*/)}), ${Math.round((day.heat[hi] - 1) * 100)}% above`) && peakEn.includes(`#${day.rank[hi]} among`) && peakEn.includes(`(${HOURS_EN[lo].match(/\d.*/)})`) && peakEn.endsWith(`at #${day.rank[lo]}.`), peakEn)
     const en = describeDay(day, 'en'); assert(/^it .*\.$/.test(en) && !/undefined|NaN|[\u2e80-\u9fff]/.test(en), en)
     assert.equal(en.includes('equally popular'), say.startsWith('一整天')); assert.equal(en.includes('more popular as the day goes on'), say.includes('越晚')); assert.equal(en.includes('less so as the day goes on'), say.includes('越早'))
     if (!en.includes('equally popular')) assert(en.includes(`#${day.rank[hi]} `) && en.includes('#' + day.rank[lo]) || day.rank[hi] === day.rank[lo], en)

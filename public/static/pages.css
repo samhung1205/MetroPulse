@@ -186,3 +186,15 @@ dt{font-weight:600;color:var(--accent)}dd{margin:0}
 .lost main{max-width:1240px;margin:0 auto;padding:12vh 36px 96px}
 @media (max-width:1019px){.lost main{padding-inline:20px}}
 .lost .lead{margin:14px 0 28px}
+/* 「城市的一天」英文版：站名換行，山頂的字比較長，欄位的標題自己一行 */
+[lang=en] .names button{white-space:normal;text-align:right;line-height:1.05}
+[lang=en] .names span{font:600 25px/1 Cormorant,serif}
+[lang=en] .tops h3{margin-bottom:6px}
+[lang=en] .tops a{font:600 21px/1.1 Cormorant,serif}
+[lang=en] .tops li:first-child a{font-size:28px;line-height:1.05}
+[lang=en] #tags span{left:clamp(88px,var(--x),100% - 88px)}
+[lang=en] .city .chosen .field{flex-wrap:wrap}[lang=en] .city .chosen .field label{flex:0 0 100%}
+@media (max-width:640px){
+  [lang=en] .names span{font-size:20px}
+  [lang=en] #tags span{left:clamp(74px,var(--x),100% - 74px)}
+}

@@ -1,6 +1,6 @@
 # 英文版
 
-2026-12-24 加入。範圍是推薦頁 `/en/` 和站點頁 `/en/station/<站碼>`。城市的一天、研究和推薦方法只有中文。
+2026-12-24 加入推薦頁 `/en/` 和站點頁 `/en/station/<站碼>`，2026-12-25 加入城市的一天 `/en/city`。研究和推薦方法只有中文。
 
 ## 怎麼運作
 
@@ -16,11 +16,12 @@
 | 條件、選單、欄位 | `src/home/words.ts` |
 | 推薦頁 | `src/home/words-home.ts` |
 | 站點頁 | `src/station/words.ts` |
+| 城市的一天 | `src/city/words.ts` |
 | 推薦理由 | `src/home/reason.ts` |
 | 一天的熱門度句子 | `src/lib/heat.ts` |
 | 41 站特色 | `src/data/features-en.json`，中文原文對英文 |
 
-前三個檔的英文和中文用同一個型別，少翻一句，型別檢查會報錯。改了某一站的中文特色，要同時改 `features-en.json`，再執行：
+前四個檔的英文和中文用同一個型別，少翻一句，型別檢查會報錯。改了某一站的中文特色，要同時改 `features-en.json`，再執行：
 
 ```bash
 node scripts/export_station_info.mjs

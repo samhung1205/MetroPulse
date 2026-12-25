@@ -31,14 +31,14 @@ export function pageLinks(info: StationInfo, c: { station: string; from?: string
   const home = (name: string) => t.root + '/?' + new URLSearchParams({ from: code(name), days: c.days, time_period: c.period, preference: c.preference });
   const about = (path: string) => path + '?' + new URLSearchParams({ station: code(c.station), ...shared });
   return {
-    home: home(c.from ?? c.station), start: home(c.station), city: about('/city'), study: about('/study'),
+    home: home(c.from ?? c.station), start: home(c.station), city: about(t.root + '/city'), study: about('/study'),
     station: (name = c.station) => `${t.root}/station/${code(name)}?${new URLSearchParams(shared)}`,
   };
 }
 /** 站名、英文站名和特色。英文頁讀翻好的那一份，中文站名在每一份都是索引。 */
 export const INFO = `/data/station-info${LANG === 'en' ? '-en' : ''}.json`;
 /** 畫面上寫的站名。 */
-export const labelOf = (info: StationInfo) => (name: string) => LANG === 'en' ? info.stations[name].en : name;
+export const labelOf = (info: StationInfo) => (name: string) => LANG === 'en' && name ? info.stations[name].en : name;
 /** 切換語言時帶著同樣的條件。 */
 export const wireLang = () => all('a.lang').forEach(a => { (a as HTMLAnchorElement).search = location.search; });
 export const wireNav = (links: { home: string; city: string; study: string }) => all('a[data-page]').forEach(a => a.setAttribute('href', links[a.dataset.page as 'home']));

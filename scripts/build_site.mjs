@@ -9,18 +9,18 @@ import { bundle } from './local_app.mjs'
 
 export const OUT = 'scripts/output/site.nosync'
 export async function siteFiles() {
-  const { module: home } = await bundle('src/home/page.ts'), { module: station } = await bundle('src/station/page.ts')
+  const { module: home } = await bundle('src/home/page.ts'), { module: station } = await bundle('src/station/page.ts'), { module: city } = await bundle('src/city/page.ts')
   const list = dir => readdirSync('public/' + dir).filter(f => f.endsWith('.json')).map(f => dir + '/' + f)
   const months = readdirSync('public/data').filter(d => /^\d{6}$/.test(d))
   const pages = {
     'index.html': home.renderHome(),
     'study.html': (await bundle('src/study/page.ts')).module.renderStudy(),
-    'city.html': (await bundle('src/city/page.ts')).module.renderCity(),
+    'city.html': city.renderCity(),
     'method.html': (await bundle('src/method/page.ts')).module.renderMethod(),
     // Without 404.html, Pages answers every unknown path, including a missing data file, with the homepage and status 200.
     '404.html': home.renderNotFound(),
     // English. Pages answers an unknown address with the closest 404.html.
-    'en/index.html': home.renderHome('en'), 'en/404.html': home.renderNotFound('en'),
+    'en/index.html': home.renderHome('en'), 'en/city.html': city.renderCity('en'), 'en/404.html': home.renderNotFound('en'),
     ...Object.fromEntries(station.STATION_CODES.map(code => [`en/station/${code}.html`, station.renderStation(code, 'en')])),
     // One per code, so /station/R10 and /station/BL12 both work.
     ...Object.fromEntries(station.STATION_CODES.map(code => [`station/${code}.html`, station.renderStation(code)])),

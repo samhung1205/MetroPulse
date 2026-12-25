@@ -20,7 +20,7 @@ type Names = [string, string][];
 
 const zh = {
   html: 'zh-Hant-TW',
-  /** 推薦頁和站點頁的網址開頭。 */
+  /** 英文頁的網址開頭。 */
   root: '',
   /** 切換到另一種語言的連結。 */
   other: { text: 'EN', label: 'Read this page in English', html: 'en' },
