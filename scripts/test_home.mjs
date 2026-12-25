@@ -39,7 +39,10 @@ const info = json(INFO), od = name => json('public' + decodeURIComponent(odFile(
 
 // 3. The 75 queries, and 「不限」 for the 15 origins, on the month that report used.
 const BASE = '202608', base = monthRanks(BASE)
-const ask = (origin, preference, period = 'afternoon', n = 5) => recommendFrom({ ranks: base, flows: monthFlows(BASE, origin, period), info, origin, period, preference }, n)
+// That report had scores for 41 stations, before the other 78 were added.
+const info41 = { ...info, stations: Object.fromEntries(Object.entries(info.stations).map(([n, s]) => [n, s.checked ? { ...s, features: undefined } : s])) }
+assert.equal(Object.values(info41.stations).filter(s => s.features).length, 41)
+const ask = (origin, preference, period = 'afternoon', n = 5) => recommendFrom({ ranks: base, flows: monthFlows(BASE, origin, period), info: info41, origin, period, preference }, n)
 const chosen = await compare(), key = Object.fromEntries(Object.entries(chosen.preferences).map(([k, v]) => [v, k]))
 assert.equal(chosen.queries.length, 75)
 const same = (got, want, label) => {
@@ -75,7 +78,7 @@ for (const origin of total.stations) {
         assert.equal(heat.raw === null, e.pagerank === null)
         if (heat.raw !== null) { assert.equal(e.pagerank, total.pagerank[kind][period][i]); assert(Math.abs(heat.raw - e.pagerank / e.average) < 1e-4) }
         if (often.raw !== null) { assert(Math.abs(e.share - counts[i] / left) < 1e-12); assert(Math.abs(often.raw - e.share / e.pagerank) < 1e-4) }
-        if (ring.includes(p.name) || fresh.includes(p.name)) assert(heat.raw === null && often.raw === null && !p.why)
+        if (ring.includes(p.name) || fresh.includes(p.name)) assert(heat.raw === null && often.raw === null)
         if (preference !== 'all') assert(p.score_breakdown.preference_match.raw >= 0.6)
         // The reason only says what is true of this station, and never calls a quieter time popular.
         const asked = { origin, when: '這時', preference, wish: '美食' }, said = reasonParts(p, asked), text = reason(p, asked)

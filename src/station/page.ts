@@ -15,12 +15,13 @@ const ORDER = ['attraction', 'food', 'shopping', 'family', 'nightlife'];
 export function renderStation(code: string, lang: Lang = 'zh'): string | null {
   const found = Object.entries(stations).find(([, s]) => s.codes.includes(code));
   if (!found) return null;
-  const [name, s] = found, t = words[lang], x = about[lang], shown = lang === 'en' ? s.en : name, n = esc(shown), features = ORDER.filter(k => s.features?.[k]);
+  const [name, s] = found, t = words[lang], x = about[lang], shown = lang === 'en' ? s.en : name, n = esc(shown), kind = (k: string) => t.preferences.find(p => p[0] === k)![1];
+  const features = ORDER.filter(k => s.features?.[k][1]), none = ORDER.filter(k => !features.includes(k));
   // 特色是網站原有的文字，原文照放；英文是逐句翻譯，少一句就停。
   const said = (text: string) => lang === 'en' ? (en as Record<string, string>)[text] ?? (() => { throw new Error('no English for ' + text); })() : text;
-  const todo = features.length
-    ? `<dl>${features.map(k => `<div><dt>${t.preferences.find(p => p[0] === k)![1]}</dt><dd>${esc(said(s.features![k][1]))}</dd></div>`).join('')}</dl><p class="note">${x.byHand}</p>`
-    : `<p class="empty">${x.empty}</p>`;
+  const todo = (features.length ? `<dl>${features.map(k => `<div><dt>${kind(k)}</dt><dd>${esc(said(s.features![k][1]))}</dd></div>`).join('')}</dl>` : '')
+    + (none.length ? `<p class="${features.length ? 'note' : 'empty'}">${x.none(features.length ? none.map(kind) : [])}</p>` : '')
+    + `<p class="note">${s.checked ? x.fromWeb : x.byHand}</p>`;
   const title = esc(t.station(shown));
   // 站名放大到剛好放得下。英文可以在空格換行，所以看最長的字，每個字母大約半個字寬。
   const size = lang === 'en' ? Math.max(4, Math.max(...shown.split(/[ /]/).map(w => w.length)) * .54).toFixed(2) : [...name].length;

@@ -79,7 +79,7 @@ with sync_playwright() as pw:
             want = [] if name in LACK else ranks(name)
             if shown != want or page.evaluate('document.documentElement.scrollWidth') > width or page.evaluate(OVER) not in ('', 'none'): wrong.append([name, shown, page.evaluate(OVER)])
             if name in LACK and ('資料不足' not in body or page.locator('#ridge path').count() or re.search(r'第 ?\d+ ?名', body)): wrong.append([name, '資料不足'])
-            if ('尚未整理' in text(page, 'section:has(#todo)')) != ('features' not in s): wrong.append([name, '特色'])
+            if ('沒有查到' in text(page, 'section:has(#todo)')) != any(not f[1] for f in s['features'].values()): wrong.append([name, '特色'])
             if page.locator('#picks li').count() != 3: wrong.append([name, '推薦'])
         check('119 站逐頁：名次、山稜不壓標題、資料不足、特色', not wrong, wrong[:6])
         check('資料不足的站', LACK == [n for n, s in zip(TOTAL['stations'], TOTAL['status']) if s], LACK)

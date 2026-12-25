@@ -746,7 +746,7 @@ INSERT OR IGNORE INTO station_tags (station_id, tag_category, tag_score, tag_rea
 ('R02', 'family', 0.7, '象山步道親子健行、自然觀察'),
 
 -- === 北投 R11 ===
-('R22', 'attraction', 0.9, '北投溫泉博物館、地熱谷、北投圖書館'),
+('R22', 'attraction', 0.9, '地熱谷、北投圖書館'),
 ('R22', 'food', 0.6, '北投市場、溫泉區餐廳'),
 ('R22', 'shopping', 0.3, '溫泉伴手禮'),
 ('R22', 'nightlife', 0.3, '溫泉旅館泡湯'),

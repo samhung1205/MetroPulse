@@ -1,6 +1,6 @@
 /**
  * 四頁共用的中英文字：條件、站名、月份、選單和欄位。推薦頁的在 words-home.ts，站點頁的在 station/words.ts。
- * en 的型別就是 zh，少翻一句，型別檢查會報錯。站名和 41 站特色的英文在 /data/station-info-en.json。
+ * en 的型別就是 zh，少翻一句，型別檢查會報錯。站名和 車站特色的英文在 /data/station-info-en.json。
  */
 import data from '../data/month.json';
 import type { NetworkTrip } from '../lib/network';

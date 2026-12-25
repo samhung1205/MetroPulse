@@ -27,18 +27,23 @@ for (const [file, want] of [[CITY, ['/?', '/city', '/data/station-info', '/data/
   assert.doesNotMatch(js.text, /分鐘|\/api|openstreetmap|osm\b/i)
 }
 
-// 2. One page per station code. Features are the site's own words, or 「尚未整理」.
+// 2. One page per station code. Features are the site's own words. A kind with nothing found is named in one line.
 assert.equal(STATION_CODES.length, 136); assert.equal(renderStation('X99'), null)
 const escape = s => s.replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`)
-let missing = 0
+const noted = s => Object.values(s.features).map(f => f[1]).filter(Boolean), KIND = Object.fromEntries(words.zh.preferences)
+let checked = 0
 for (const [name, s] of Object.entries(info)) for (const code of s.codes) {
   const html = renderStation(code), shown = [...html.matchAll(/<dd>(.*?)<\/dd>/g)].map(m => m[1])
   assert(html.includes(`data-station="${escape(name)}"`) && s.codes.every(c => html.includes('>' + c + '</span>')))
-  assert.deepEqual([...shown].sort(), Object.values(s.features ?? {}).map(f => escape(f[1])).sort())
-  assert.equal(html.includes('尚未整理'), !s.features); if (!s.features && code === s.codes[0]) missing++
+  assert.deepEqual([...shown].sort(), noted(s).map(escape).sort())
+  const none = Object.entries(s.features).filter(([, f]) => !f[1]).map(([k]) => KIND[k])
+  assert(Object.values(s.features).every(f => f[1] ? f[0] > (s.checked ? .2 : 0) : f[0] === .2)); assert(s.checked || !none.length, name)
+  const line = html.match(/沒有查到代表性的地點：([^<]*)</)?.[1].split('、') ?? (html.includes('五種特色都沒有查到') ? Object.values(KIND).filter(k => none.includes(k)) : [])
+  assert.deepEqual(line.sort(), none.sort(), name); assert.equal(html.includes('依 2026 年 12 月查到的網路資料整理'), !!s.checked)
+  if (s.checked && code === s.codes[0]) checked++
   assert.doesNotMatch(html, /分鐘|待補/); assert.match(html, /不是即時人潮/)
 }
-assert.equal(missing, 78)
+assert.equal(checked, 78)
 // The same 136 pages in English. Every feature has a translation, and what is still Chinese is marked as Chinese.
 const enInfo = json('public/data/station-info-en.json').stations, chinese = /[\u2e80-\u9fff]/
 assert.equal(read('public/data/station-info-en.json'), stationInfoEn())
@@ -46,10 +51,10 @@ assert.equal(renderStation('X99', 'en'), null); assert.deepEqual(Object.keys(enI
 for (const [name, s] of Object.entries(info)) {
   const e = enInfo[name]
   assert.deepEqual([e.en, e.codes, Object.entries(e.features ?? {}).map(([k, f]) => [k, f[0]])], [s.en, s.codes, Object.entries(s.features ?? {}).map(([k, f]) => [k, f[0]])], name)
-  for (const [, text] of Object.values(e.features ?? {})) assert(text && !chinese.test(text), name)
+  for (const [k, [, text]] of Object.entries(e.features)) assert(!!text === !!s.features[k][1] && !chinese.test(text), name)
   for (const code of s.codes) {
     const html = renderStation(code, 'en'), shown = [...html.matchAll(/<dd>(.*?)<\/dd>/g)].map(m => m[1])
-    assert.deepEqual([...shown].sort(), Object.values(e.features ?? {}).map(f => escape(f[1])).sort()); assert.equal(html.includes('No notes for this station yet'), !s.features)
+    assert.deepEqual([...shown].sort(), noted(e).map(escape).sort()); assert.equal(html.includes('Nothing notable found for'), Object.values(e.features).some(f => !f[1]))
     for (const page of [html, renderStation(code)]) for (const [lang, path] of [['zh-Hant-TW', ''], ['en', '/en']]) assert(page.includes(`<link rel="alternate" hreflang="${lang}" href="https://metro-go.pages.dev${path}/station/${s.codes[0]}">`), code)
     assert.match(html, /not live crowding/); assert(html.includes(`<link rel="canonical" href="/en/station/${s.codes[0]}">`))
     assert.doesNotMatch(html.replace(/<(\w+)[^>]*lang="zh-Hant-TW"[^>]*>.*?<\/\1>/gs, '').replace(/data-station="[^"]*"/, ''), chinese, code)
@@ -110,4 +115,4 @@ assert.match(renderStudy(), /名單不同，不代表哪一種比較好/); asser
 const { module: { renderHome } } = await bundle('src/home/page.ts')
 for (const html of [renderHome('en'), renderCity('en'), renderMethod('en'), renderStudy('en'), renderStation('R28', 'en')]) assert(html.replace(/<[^>]+>/g, '').includes(`Taipei Rapid Transit Corporation (臺北大眾捷運股份有限公司), 2025–${HOME_MONTH.slice(0, 4)}, 臺北捷運每日分時各站OD流量統計資料`) && html.includes('The Open Data is made available to the public under the Open Government Data License') && html.includes('https://data.gov.tw/license'))
 for (const html of [renderHome(), renderCity(), renderMethod(), renderStudy(), renderStation('R28')]) assert(html.replace(/<[^>]+>/g, '').includes(`臺北大眾捷運股份有限公司 2025–${HOME_MONTH.slice(0, 4)} 年「臺北捷運每日分時各站OD流量統計資料」。此開放資料依政府資料開放授權條款 (Open Government Data License) 進行公眾釋出，使用者於遵守本條款各項規定之前提下，得利用之。政府資料開放授權條款：https://data.gov.tw/license`))
-console.log('Pages OK: 136 station pages,', missing, 'without features,', lack.length, 'without arrivals:', lack.join(' '))
+console.log('Pages OK: 136 station pages,', checked, 'with features from web pages,', lack.length, 'without arrivals:', lack.join(' '))

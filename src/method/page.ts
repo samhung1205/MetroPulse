@@ -62,7 +62,7 @@ const chinese = () => `<main id="main" class="in">
       <span>− 0.20 × norm(旅行成本)</span>
     </div>
     <dl>
-      <div><dt>偏好</dt><dd>網站原有的車站特色分數，0 到 1，和 PageRank 無關。目前 41 站有分數，其他站不會出現在五種偏好的推薦裡。選「不限」時取五種分數的平均，不設 0.6 門檻，沒有分數的站這一項不加分。</dd></div>
+      <div><dt>偏好</dt><dd>網站原有的車站特色分數，0 到 1，和 PageRank 無關。指定偏好時，只列分數達 0.6 的站。選「不限」時取五種分數的平均，不設 0.6 門檻。沒有查到代表性地點的項目給 0.2。</dd></div>
       <div><dt>旅行成本</dt><dd>每搭一站計 1 點，每次轉乘另計 3 點，採總點數最低的路徑。轉乘成本是模型假設，不代表分鐘數。</dd></div>
     </dl>
     <p>符合的站不足三個時會說明原因，不拿低分的站湊數。</p>
@@ -89,7 +89,7 @@ const chinese = () => `<main id="main" class="in">
 <section class="part">
   <h2>這套公式的限制</h2>
   <div>
-    <p>車站特色分數由人工設定，沒有逐筆來源，正在審核。權重沒有用真實使用者驗證，只能說結果更貼近特色分數、更多元，不能說推薦更準。</p>
+    <p>車站特色分數由人工設定。78 站依 2026 年 12 月的網路資料整理，其他 41 站沒有逐筆來源，還在審核。權重沒有用真實使用者驗證，只能說結果更貼近特色分數、更多元，不能說推薦更準。</p>
     <p>旅行成本會讓近的站佔優勢。特色分數高又在市中心的站，例如西門，仍然常拿第一。</p>
   </div>
 </section>
@@ -149,7 +149,7 @@ const english = () => `<main id="main" class="in">
       <span>− 0.20 × norm(travel cost)</span>
     </div>
     <dl>
-      <div><dt>Preference</dt><dd>This site's own score for what a station offers, from 0 to 1. It has nothing to do with PageRank. So far 41 stations have scores, and the others never appear under the five preferences. "Any" uses the average of the five scores without the 0.6 limit, and a station without scores gets nothing for this part.</dd></div>
+      <div><dt>Preference</dt><dd>This site's own score for what a station offers, from 0 to 1. It has nothing to do with PageRank. Under a chosen preference, only stations scoring 0.6 or more are listed. "Any" uses the average of the five scores without the 0.6 limit. Where nothing notable was found, the score is 0.2.</dd></div>
       <div><dt>Travel cost</dt><dd>Each stop costs 1 point and each change another 3. The route with the fewest points is used. The cost of a change is an assumption of the model, not a travel time.</dd></div>
     </dl>
     <p>When fewer than three stations fit, the page says why. It does not fill the list with low scores.</p>
@@ -176,7 +176,7 @@ const english = () => `<main id="main" class="in">
 <section class="part">
   <h2>Limits of this formula</h2>
   <div>
-    <p>The station scores were set by hand, without a source for each one, and are under review. The weights have not been tested with real users. We can say the results follow the station scores more closely and are more varied, not that the suggestions are more accurate.</p>
+    <p>The station scores were set by hand. 78 stations are based on web pages found in December 2026. The other 41 have no source for each score and are still under review. The weights have not been tested with real users. We can say the results follow the station scores more closely and are more varied, not that the suggestions are more accurate.</p>
     <p>Travel cost favours stations close to you. Central stations with high scores, such as Ximen, still often come first.</p>
   </div>
 </section>
