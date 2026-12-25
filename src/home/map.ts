@@ -40,7 +40,7 @@ const wrap = (s: string) => {
 /** 英文字母大約多寬（字級的幾倍）。 */
 const wide = (c: string) => /[ijlI.,/' -]/.test(c) ? .32 : /[ftr]/.test(c) ? .4 : /[mwMW]/.test(c) ? .9 : /[A-Z]/.test(c) ? .7 : .59;
 /** 圖上的字。兩行的站名以 y 為中心上下排開。 */
-const written = (text: string, x: number) => { const rows = text.split('\n'); return rows.length < 2 ? esc(text) : rows.map((t, i) => `<tspan x="${x.toFixed(1)}" dy="${i ? 1.05 : -.52}em">${esc(t)}</tspan>`).join(''); };
+export const written = (text: string, x: number) => { const rows = text.split('\n'); return rows.length < 2 ? esc(text) : rows.map((t, i) => `<tspan x="${x.toFixed(1)}" dy="${i ? 1.05 : -.52}em">${esc(t)}</tspan>`).join(''); };
 
 export function createMap(names: Record<string, { codes: string[]; features?: unknown }>, label: (name: string) => string = n => n, long = false) {
   const stations: MapStation[] = Object.entries(names).map(([name, s]) => {

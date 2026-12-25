@@ -94,10 +94,20 @@ assert(middle({ heat: [2, 1, 1, 1, 1, 1] }) < middle({ heat: [1, 1, 1, 1, 1, 1] 
 const doc = read(REPORT); assert(doc.includes(await report()))
 const { module: { renderMethod } } = await bundle('src/method/page.ts'), { module: { renderStudy } } = await bundle('src/study/page.ts')
 for (const html of [renderMethod(), renderStudy()]) { assert.doesNotMatch(html, /幾乎一樣|href="\/api"/); assert.equal((html.match(/比較準/g) ?? []).length, 1) }
-assert.match(renderStudy(), /名單不同，不代表哪一種比較好/)
+assert.match(renderStudy(), /名單不同，不代表哪一種比較好/); assert.match(renderStudy('en'), /A different list does not mean a better one/); assert.match(renderStudy('en'), /does not mean PageRank is more accurate/)
+// The method page in both languages: the same headings, paragraphs, tables, formulas and numbers.
+{
+  const main = h => h.slice(h.indexOf('<main'), h.indexOf('<footer')), [zh, en] = [renderMethod(), renderMethod('en')].map(main)
+  const tags = h => (h.match(/<\/?(section|h[1-6]|p|div|dl|dt|dd|table|thead|tbody|tr|th|td|details|summary|ul|ol|li)\b/g) ?? []).join(' ')
+  assert.equal(tags(en), tags(zh))
+  const numbers = h => (h.replace(/<caption>.*?<\/caption>/gs, '').replace(/<[^>]+>/g, ' ').match(/\d+\.\d+%?|\d+%/g) ?? []).sort()
+  assert(numbers(zh).length > 40); assert.deepEqual(numbers(en), numbers(zh))
+  assert.doesNotMatch(renderMethod('en').replace(/<(\w+)[^>]*lang="zh-Hant-TW"[^>]*>.*?<\/\1>/gs, ''), /[\u2e80-\u9fff]|undefined/); assert.match(en, /not live crowding/)
+  for (const page of [renderMethod(), renderMethod('en')]) for (const [lang, path] of [['zh-Hant-TW', '/method'], ['en', '/en/method']]) assert(page.includes(`<link rel="alternate" hreflang="${lang}" href="https://metro-go.pages.dev${path}">`))
+}
 
 // 5. The attribution follows the annex of the licence, on every page with data.
 const { module: { renderHome } } = await bundle('src/home/page.ts')
-for (const html of [renderHome('en'), renderStation('R28', 'en')]) assert(html.replace(/<[^>]+>/g, '').includes(`Taipei Rapid Transit Corporation (臺北大眾捷運股份有限公司), 2025–${HOME_MONTH.slice(0, 4)}, 臺北捷運每日分時各站OD流量統計資料`) && html.includes('The Open Data is made available to the public under the Open Government Data License') && html.includes('https://data.gov.tw/license'))
+for (const html of [renderHome('en'), renderCity('en'), renderMethod('en'), renderStudy('en'), renderStation('R28', 'en')]) assert(html.replace(/<[^>]+>/g, '').includes(`Taipei Rapid Transit Corporation (臺北大眾捷運股份有限公司), 2025–${HOME_MONTH.slice(0, 4)}, 臺北捷運每日分時各站OD流量統計資料`) && html.includes('The Open Data is made available to the public under the Open Government Data License') && html.includes('https://data.gov.tw/license'))
 for (const html of [renderHome(), renderCity(), renderMethod(), renderStudy(), renderStation('R28')]) assert(html.replace(/<[^>]+>/g, '').includes(`臺北大眾捷運股份有限公司 2025–${HOME_MONTH.slice(0, 4)} 年「臺北捷運每日分時各站OD流量統計資料」。此開放資料依政府資料開放授權條款 (Open Government Data License) 進行公眾釋出，使用者於遵守本條款各項規定之前提下，得利用之。政府資料開放授權條款：https://data.gov.tw/license`))
 console.log('Pages OK: 136 station pages,', missing, 'without features,', lack.length, 'without arrivals:', lack.join(' '))

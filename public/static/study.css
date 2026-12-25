@@ -171,3 +171,28 @@ sub{font-size:.62em;line-height:0}
   .calc tbody td:nth-child(6){grid-row:1;grid-column:4}
   .calc tfoot :is(th,td){border:0}.calc tfoot th{grid-column:1/4}.calc tfoot td{grid-column:4}
 }
+
+/* 英文版：時段的名稱比較長，窄的時候只寫幾點到幾點，名稱留給螢幕閱讀器 */
+[lang=en] .periods{margin-left:-12px}[lang=en] .periods button{padding-inline:12px}
+[lang=en] .periods b{font:600 19px/1.2 Cormorant,serif}
+[lang=en] :is(.picked b,#top b,.gaps h3,.weights b){font-family:Cormorant,serif;font-size:21px;line-height:1.15}
+[lang=en] .picked b{font-size:30px}
+[lang=en] .scatter .names span{font:inherit}
+[lang=en] .cols span{white-space:nowrap}[lang=en] .study details:not(.calc) thead th{white-space:normal;vertical-align:bottom}
+@media (min-width:768px){[lang=en] .range .control{width:clamp(170px,18vw,290px)}[lang=en] .range .value{min-width:0}}
+[lang=en] .study .days{grid-template-columns:repeat(2,116px)}
+[lang=en] .pair .split:has(.event){display:grid;gap:0}
+@media (max-width:1019px){
+  [lang=en] .periods b{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+  [lang=en] .periods span{font-size:20px}
+}
+@media (max-width:767px){
+  [lang=en] .periods{margin:0}[lang=en] .periods button{position:relative;padding-inline:0}
+  [lang=en] .periods span{font-size:18px}
+}
+@media (max-width:479px){
+  [lang=en] .gaps{grid-template-columns:1fr;gap:20px}[lang=en] .cols span{font-size:13.5px}
+  [lang=en] summary{display:flex;align-items:center;line-height:1.35;padding-block:6px}[lang=en] summary::after{flex:none}
+}
+@media (max-width:359px){.scatter .gx:nth-last-child(2){display:none}[lang=en] .cols span{font-size:12.5px;letter-spacing:-.3px}}
+@media (max-width:639px){[lang=en] .calc tbody td:nth-child(4)::before{content:"Scaled "}}

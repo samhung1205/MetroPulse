@@ -76,7 +76,7 @@ const en: typeof zh = {
   allText: 'These are actual trips. They ignore what you feel like doing and do not change the suggestions. ', allAlso: 'This stop is also in For you.',
   basis: (span, n, days) => `Based on ${n} days ${days}, ${span}. `,
   pagerank: 'The suggestions use PageRank, which works out how important each station is from where people travel. Stops further away score lower.',
-  intro: station => `About ${station}`, whyTitle: name => `Why <em>${name}</em>`, numbers: 'Where these numbers come from (in Chinese)',
+  intro: station => `About ${station}`, whyTitle: name => `Why <em>${name}</em>`, numbers: 'Where these numbers come from',
   mapLabel: (from, list) => `Metro map, starting from ${from}${list.length ? ': ' + list.map((n, i) => `${i + 1} ${n}`).join(', ') : ''}`,
   startFrom: name => `Start from ${name}`, fromTo: (from, to) => `${from} to ${to}`, tapStation: 'Tap a station to start from there instead.',
 };

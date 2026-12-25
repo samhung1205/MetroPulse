@@ -31,7 +31,7 @@ export function pageLinks(info: StationInfo, c: { station: string; from?: string
   const home = (name: string) => t.root + '/?' + new URLSearchParams({ from: code(name), days: c.days, time_period: c.period, preference: c.preference });
   const about = (path: string) => path + '?' + new URLSearchParams({ station: code(c.station), ...shared });
   return {
-    home: home(c.from ?? c.station), start: home(c.station), city: about(t.root + '/city'), study: about('/study'),
+    home: home(c.from ?? c.station), start: home(c.station), city: about(t.root + '/city'), study: about(t.root + '/study'),
     station: (name = c.station) => `${t.root}/station/${code(name)}?${new URLSearchParams(shared)}`,
   };
 }

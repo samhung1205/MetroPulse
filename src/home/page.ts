@@ -15,10 +15,9 @@ export const HOME_PREFERENCES = words.zh.preferences;
 export const TONES: Record<string, string> = { morning_peak: 'day', morning: 'day', noon: 'day', afternoon: 'dusk', evening_peak: 'dusk', night: 'night' };
 
 const cross = '<svg aria-hidden="true" width="20" height="20" viewBox="0 0 20 20"><path d="M2 2 18 18M18 2 2 18" stroke="currentColor" stroke-width="2"/></svg>';
-/** 研究和推薦方法還沒有英文，所以不放進英文的主選單，改在頁尾標明是中文。 */
 const PAGES: Record<Lang, [string, string, string][]> = {
   zh: [['home', '/', '推薦'], ['city', '/city', '城市的一天'], ['study', '/study', '研究']],
-  en: [['home', '/en/', 'Suggestions'], ['city', '/en/city', 'A day in the city']],
+  en: [['home', '/en/', 'Suggestions'], ['city', '/en/city', 'A day in the city'], ['study', '/en/study', 'Research']],
 };
 /** 連結的條件由各頁的程式補上，見 shared.ts 的 wireNav。 */
 export const nav = (current?: string, lang: Lang = 'zh') => PAGES[lang].map(([id, href, name]) => `<a href="${href}" data-page="${id}"${id === current ? ' aria-current="page"' : ''}>${name}</a>`).join('');
@@ -33,7 +32,7 @@ export const menu = (current?: string, kind = '', lang: Lang = 'zh', other?: str
   <div class="nav" id="menu" popover>
     <div class="nav-box">
       <div class="nav-head"><b lang="zh-Hant-TW">順路</b><button type="button" class="menu-open" popovertarget="menu" popovertargetaction="hide" aria-label="${words[lang].closeMenu}">${bars}</button></div>
-      <nav${kind} aria-label="${words[lang].mainMenu}">${nav(current, lang)}${lang === 'zh' ? `<a class="more" href="/method"${current === 'method' ? ' aria-current="page"' : ''}>推薦方法</a>` : ''}</nav>
+      <nav${kind} aria-label="${words[lang].mainMenu}">${nav(current, lang)}<a class="more" href="${words[lang].root}/method"${current === 'method' ? ' aria-current="page"' : ''}>${words[lang].method}</a></nav>
     </div>
     <button type="button" class="shade" popovertarget="menu" popovertargetaction="hide" tabindex="-1" aria-hidden="true"></button>
   </div>
@@ -95,7 +94,7 @@ const footerEn = (first: string) => `<footer>
   <p>${first}</p>
   <p>Data: Taipei Rapid Transit Corporation (<span lang="zh-Hant-TW">臺北大眾捷運股份有限公司</span>), ${DATA_YEARS}, <a href="https://data.taipei/dataset/detail?id=63f31c7e-7fc3-418b-bd82-b95158755b4d" lang="zh-Hant-TW" hreflang="zh-Hant-TW">臺北捷運每日分時各站OD流量統計資料</a> (hourly trips between stations). ${LICENSE_NOTICE_EN} Open Government Data License: <a href="https://data.gov.tw/license">https://data.gov.tw/license</a></p>
   <p>Shunlu prepared and calculated these figures. The data provider has not endorsed them.</p>
-  <p><span>More in Chinese:</span><a href="/study" data-page="study" lang="zh-Hant-TW" hreflang="zh-Hant-TW">研究</a><a href="/method" lang="zh-Hant-TW" hreflang="zh-Hant-TW">推薦方法</a><span>Powered by MetroPulse</span></p>
+  <p><a href="/en/method">${words.en.method}</a><span>Powered by MetroPulse</span></p>
 </footer>
 <noscript><p class="note in">${words.en.needScript}</p></noscript>`;
 export const footer = (first: string, lang: Lang = 'zh') => lang === 'en' ? footerEn(first) : `<footer>
@@ -108,7 +107,7 @@ export const footer = (first: string, lang: Lang = 'zh') => lang === 'en' ? foot
 
 export function renderNotFound(lang: Lang = 'zh'): string {
   const x = lang === 'en'
-    ? { title: 'Page not found', text: 'The address may be mistyped, or there is no station with that code.', links: '<a class="go" href="/en/">Find your next stop</a><a class="box" href="/en/city">A day in the city</a>', note: 'There is nothing at this address.' }
+    ? { title: 'Page not found', text: 'The address may be mistyped, or there is no station with that code.', links: '<a class="go" href="/en/">Find your next stop</a><a class="box" href="/en/city">A day in the city</a><a class="box" href="/en/study">Research</a>', note: 'There is nothing at this address.' }
     : { title: '找不到這個頁面', text: '網址可能打錯了，或是沒有這個站碼。', links: '<a class="go" href="/">找下一站</a><a class="box" href="/city">城市的一天</a><a class="box" href="/study">研究</a>', note: '這個網址沒有內容。' };
   return `${head(words[lang].title(x.title), x.note, 'none', '', lang)}
 <body class="page lost">
